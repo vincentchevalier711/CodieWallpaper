@@ -51,7 +51,7 @@ On Linux your desktop wallpaper is **not** replaced: the character stands on the
 - **Automatic pause on fullscreen or maximized windows, and game detection**: KDE Wayland only.
 - **No tray icon** (GNOME without the AppIndicator extension): run the AppImage again to open the settings, or with `--chat`, `--mic` or `--quit`. You can bind these to system shortcuts.
 - **Push-to-talk**: one press starts listening, silence or a second press sends.
-- **Screen capture** on Wayland uses Spectacle (KDE) or grim (wlroots); elsewhere the system asks for permission.
+- **Screen capture** on Wayland uses Spectacle (KDE) or grim (wlroots); elsewhere the system asks for permission. “Look at the game” only captures the game window, in the foreground (KDE only), never the whole screen.
 - The transparent area of the window also receives clicks, so keep desktop icons out from under it.
 
 ## Running from source

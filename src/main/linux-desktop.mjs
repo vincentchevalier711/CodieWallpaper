@@ -55,3 +55,5 @@ export async function getSources(opts, only = null) {
   return out;
 }
 export const hasCaptureTool = () => !!tool;
+// Identifiants que l'outil sait capturer.
+export const toolSourceIds = () => (tool ? SOURCES[tool].map(([id]) => id) : []);

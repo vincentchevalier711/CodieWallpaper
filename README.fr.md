@@ -61,7 +61,7 @@ Sous Linux, le fond d’écran de ton bureau n’est **pas** remplacé : le pers
 - **Pause automatique en plein écran ou fenêtre agrandie, et détection des jeux** : KDE Wayland seulement.
 - **Sans icône dans la barre des tâches** (GNOME sans l’extension AppIndicator) : relance l’AppImage pour ouvrir les réglages, ou avec `--chat`, `--mic` ou `--quit`. Tu peux les associer à des raccourcis du système.
 - **Appuyer pour parler** : un appui lance l’écoute ; le silence ou un second appui envoie.
-- **Capture d’écran** : sous Wayland, avec Spectacle (KDE) ou grim (wlroots) ; ailleurs, le système demande l’autorisation.
+- **Capture d’écran** : sous Wayland, avec Spectacle (KDE) ou grim (wlroots) ; ailleurs, le système demande l’autorisation. « Regarder le jeu » ne capture que la fenêtre du jeu, au premier plan (KDE seulement), jamais tout l’écran.
 - La zone transparente de la fenêtre reçoit aussi les clics : évite de la placer sur les icônes du bureau.
 
 ## Installation (développement)

@@ -3,7 +3,8 @@
 // sans interrompre une conversation en cours. Les captures restent en mémoire : seule l'image
 // envoyée au Pod quitte l'application, et rien n'est enregistré sur le Pod
 // par défaut (retention « none »).
-import { getSources, hasCaptureTool } from './linux-desktop.mjs';
+import { getSources, hasCaptureTool, toolSourceIds } from './linux-desktop.mjs';
+import { shareSource } from '../shared/capture-source.mjs';
 import { ChatQueue, TwitchChat } from './twitch.mjs';
 import { t } from '../shared/i18n.mjs';
 import { judge, fillPhrase, Grouper, InterruptLimiter } from '../shared/stream-events.mjs';
@@ -90,10 +91,10 @@ export class ScreenShare {
   }
 
   async capture(sourceId = this.config().sourceId) {
-    // Outil de capture système : seule la source voulue est prise.
-    const want = hasCaptureTool() ? (/^(screen|window):(current|all|active):/.test(sourceId ?? '') ? sourceId : 'screen:current:0') : null;
+    // Outil de capture système : seule la source voulue est prise, jamais plus large.
+    const want = hasCaptureTool() ? shareSource(toolSourceIds(), sourceId) : null;
+    if (hasCaptureTool() && !want) throw new Error('source de capture indisponible : choisis-en une autre dans les réglages');
     const list = await getSources({ types: ['screen', 'window'], thumbnailSize: { width: 1920, height: 1920 }, fetchWindowIcons: false }, want && (id => id === want));
-    if (want && !list.length) list.push(...await getSources({ thumbnailSize: { width: 1920 } }));
     const src = list.find(s => s.id === sourceId) ?? list.find(s => s.id.startsWith('screen'));
     if (!src) throw new Error('aucune source de capture');
     if (src.thumbnail.isEmpty()) throw new Error('capture vide (fenêtre réduite ?)');
