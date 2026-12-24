@@ -1,36 +1,168 @@
-# Builds the Windows installer and the Linux AppImage and attaches them to the release.
+# Prépare une release : onglet Actions › Release › Run workflow (branche main).
+#
+#   1. Lit la version dans package.json et vérifie son changelog.
+#   2. Lance les tests. Rien n'est compilé si l'un d'eux échoue.
+#   3. Compile l'installateur Windows, et l'AppImage Linux dès que package.json
+#      contient « build.linux ».
+#   4. Joint les fichiers à une release en BROUILLON, à relire puis publier à la main.
+#      GitHub crée alors le tag et ajoute le code source en .zip.
+#
+# Stockage : les fichiers vont directement dans la release. Ni artefact ni cache
+# Actions, donc rien ne s'accumule. Un brouillon incomplet est supprimé.
 name: Release
 
 on:
-  release:
-    types: [published]
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            target: --win
-            files: dist/*.exe
-          - os: ubuntu-latest
-            target: --linux AppImage
-            files: dist/*.AppImage
-    runs-on: ${{ matrix.os }}
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.info.outputs.version }}
+      systems: ${{ steps.info.outputs.systems }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: info
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .version package.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Version invalide : $version"; exit 1; }
+          for lang in en fr; do
+            [ -f "release-src/changelog-$version.$lang.md" ] || { echo "::error::release-src/changelog-$version.$lang.md est absent"; exit 1; }
+          done
+          tags=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$version" --jq '.[].ref')
+          if grep -qx "refs/tags/v$version" <<< "$tags"; then
+            echo "::error::La version $version est déjà publiée : augmente « version » dans package.json"; exit 1
+          fi
+          systems='["windows-latest"]'
+          if jq -e .build.linux package.json > /dev/null; then systems='["windows-latest","ubuntu-latest"]'; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "systems=$systems" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: prepare
+    strategy:
+      matrix:
+        os: ${{ fromJSON(needs.prepare.outputs.systems) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: npm
+          package-manager-cache: false
       - run: npm ci
-      - run: npm run dist -- ${{ matrix.target }} --publish never
-      - run: gh release upload "$TAG" ${{ matrix.files }} --clobber
-        shell: bash
+      - run: npm test
+
+  draft:
+    needs: [prepare, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Crée le brouillon
+        run: |
+          # Un brouillon de la même version est remplacé ; une release publiée, jamais.
+          state=$(gh release view "v$VERSION" --json isDraft --jq .isDraft 2> /dev/null || echo none)
+          if [ "$state" = false ]; then echo "::error::La release v$VERSION est déjà publiée"; exit 1; fi
+          if [ "$state" = true ]; then gh release delete "v$VERSION" --yes; fi
+          {
+            tail -n +2 "release-src/changelog-$VERSION.en.md"
+            printf '\n<details>\n<summary>Français</summary>\n\n'
+            tail -n +2 "release-src/changelog-$VERSION.fr.md"
+            printf '\n</details>\n'
+          } > "$RUNNER_TEMP/notes.md"
+          gh release create "v$VERSION" --draft --target "$GITHUB_SHA" --title "Codie Wallpaper $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+
+  build:
+    needs: [prepare, draft]
+    permissions:
+      contents: write
+    strategy:
+      matrix:
+        os: ${{ fromJSON(needs.prepare.outputs.systems) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      # electron-builder compile pour le système de la machine.
+      - run: npm run dist -- --publish never
+      - name: Joint le fichier au brouillon
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          shopt -s nullglob
+          files=(dist/*.exe dist/*.AppImage)
+          [ ${#files[@]} -eq 1 ] || { echo "::error::Un seul fichier attendu, trouvé : ${files[*]:-aucun}"; exit 1; }
+          gh release upload "v$VERSION" "${files[0]}"
+
+  checksums:
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - name: Ajoute SHA256SUMS.txt
+        run: |
+          mkdir files && cd files
+          gh release download "v$VERSION"
+          sha256sum * > ../SHA256SUMS.txt
+          gh release upload "v$VERSION" ../SHA256SUMS.txt
+          url=$(gh release view "v$VERSION" --json url --jq .url)
+          { echo "Brouillon prêt : $url"; echo; echo '```'; cat ../SHA256SUMS.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  # Compilation ratée ou annulée : pas de brouillon incomplet qui traîne.
+  cleanup:
+    needs: [prepare, draft, build, checksums]
+    if: always() && needs.draft.result == 'success' && needs.checksums.result != 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - run: |
+          if [ "$(gh release view "v$VERSION" --json isDraft --jq .isDraft)" = true ]; then gh release delete "v$VERSION" --yes; fi
