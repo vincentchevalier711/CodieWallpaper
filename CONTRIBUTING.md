@@ -17,6 +17,12 @@ Les contributions sont bienvenues. Pour le port Linux, voir [`docs/LINUX.md`](do
 - **Contenus** : pas de modèle de personnage (`.vrm`), d'animation ni d'image que tu n'as pas le droit de diffuser.
 - **Données personnelles** : retire les adresses IP, jetons et conversations des journaux et des captures avant de les publier.
 
+**Publier une version** (mainteneur)
+
+1. Dans une pull request : augmente `version` dans `package.json` et ajoute `release-src/changelog-<version>.en.md` et `.fr.md`.
+2. Une fois la pull request fusionnée dans `main` : onglet **Actions › Release › Run workflow**. Les tests passent, puis les installateurs sont compilés et joints à une release en brouillon.
+3. Onglet **Releases** : essaie les fichiers du brouillon, puis **Publish release**. GitHub crée le tag et ajoute le code source en `.zip`.
+
 ## English
 
 Contributions are welcome. For the Linux port, see [`docs/LINUX.md`](docs/LINUX.md).
@@ -33,3 +39,9 @@ Contributions are welcome. For the Linux port, see [`docs/LINUX.md`](docs/LINUX.
 - **Language**: code comments and interface text are in French, and the French text is the translation key. If you don't write French, propose your text in English in the pull request.
 - **Assets**: no character model (`.vrm`), animation or image you are not allowed to redistribute.
 - **Personal data**: remove IP addresses, tokens and conversations from logs and screenshots before posting them.
+
+**Publishing a version** (maintainer)
+
+1. In a pull request: raise `version` in `package.json` and add `release-src/changelog-<version>.en.md` and `.fr.md`.
+2. Once it is merged into `main`: **Actions › Release › Run workflow**. The tests run, then the installers are built and attached to a draft release.
+3. **Releases** tab: try the files from the draft, then **Publish release**. GitHub creates the tag and adds the source code as a `.zip`.
