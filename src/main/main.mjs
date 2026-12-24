@@ -335,6 +335,8 @@ function createWallpaper() {
   wallpaperWin = new BrowserWindow({
     x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height,
     frame: false, show: false, skipTaskbar: true, focusable: false, resizable: false,
+    // Sans cela, Electron 46 garde une bordure invisible de 8 px : le fond ne remplit plus l'écran.
+    thickFrame: false,
     backgroundColor: '#000000', hasShadow: false, roundedCorners: false,
     webPreferences: { preload: PRELOAD, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' },
   });
