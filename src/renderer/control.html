@@ -325,6 +325,7 @@
     <label class="check head"><input type="checkbox" id="shareScreenOn"> <b>Commenter l’écran</b></label>
     <div id="screenOpts">
       <div class="sources" id="sources" translate="no"></div>
+      <button type="button" id="sharePick" hidden>Choisir la fenêtre ou l’écran…</button>
       <div class="row2">
         <label class="field">Fréquence
           <select id="shareInterval">
@@ -435,6 +436,7 @@
   <section>
     <h2>Regarder le jeu</h2>
     <div class="opt"><label class="check"><input type="checkbox" id="gaOn"> <b>Laisser le personnage voir le jeu</b></label><p class="help">Des captures de la fenêtre du jeu sont envoyées au Pod pour qu’il les décrive. Ne choisis jamais une fenêtre qui affiche des informations privées.</p></div>
+    <div class="opt" id="gaPickRow" hidden><button type="button" id="gaPick">Rechoisir la fenêtre du jeu</button><p class="help">La fenêtre est demandée à la prochaine capture, puis retenue pour ce jeu.</p></div>
     <div class="opt"><label class="check"><input type="checkbox" id="gaForeground"> Seulement quand le jeu est au premier plan</label><p class="help">Pas de capture quand tu passes sur une autre fenêtre (navigateur, messagerie).</p></div>
     <div class="opt"><label class="check"><input type="checkbox" id="gaPodTool"> Elle peut regarder quand tu le lui demandes au Pod</label><p class="help">Codie Wallpaper déclare au Pod un outil « regarder le jeu » : dis-lui « regarde mon jeu » ou « qu’est-ce que tu vois ? », même sans toucher au PC. Utilise une place d’outil sur le Pod.</p></div>
     <div class="opt"><label class="check"><input type="checkbox" id="gaFollowUp"> Se souvenir de la dernière capture pendant 5 minutes</label><p class="help">Pour « et là, je fais quoi ? » juste après. Seule sa description est gardée, en mémoire, jamais l’image.</p></div>

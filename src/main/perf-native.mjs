@@ -3,9 +3,13 @@
 // Tout passe par koffi (Win32 + PDH) : aucun utilitaire externe, et rien de
 // propre à un fabricant de carte graphique (compteurs WDDM « GPU Engine »).
 import koffi from 'koffi';
+import * as linux from './perf-linux.mjs';
 
-const user32 = koffi.load('user32.dll');
-const kernel32 = koffi.load('kernel32.dll');
+const LINUX = process.platform === 'linux';
+// Hors Windows, les fonctions Win32 sont remplacées par des coquilles jamais appelées.
+const load = name => (process.platform === 'win32' ? koffi.load(name) : { func: () => () => 0 });
+const user32 = load('user32.dll');
+const kernel32 = load('kernel32.dll');
 
 const RECT = koffi.struct('PERF_RECT', { left: 'int32', top: 'int32', right: 'int32', bottom: 'int32' });
 const EnumProc = koffi.proto('bool __stdcall PerfEnumWindowsProc(intptr h, intptr l)');
@@ -25,7 +29,7 @@ const K32EnumProcesses = kernel32.func('bool __stdcall K32EnumProcesses(_Out_ ui
 
 let DwmGetWindowAttribute = null;
 try {
-  DwmGetWindowAttribute = koffi.load('dwmapi.dll').func('int32 __stdcall DwmGetWindowAttribute(intptr h, uint32 attr, _Out_ uint32 *val, uint32 size)');
+  DwmGetWindowAttribute = load('dwmapi.dll').func('int32 __stdcall DwmGetWindowAttribute(intptr h, uint32 attr, _Out_ uint32 *val, uint32 size)');
 } catch { /* sans DWM : on ne détecte pas les fenêtres masquées (cloaked) */ }
 
 const GWL_EXSTYLE = -20;
@@ -64,6 +68,7 @@ function exeOf(pid) {
 
 // Noms (minuscules) des exécutables en cours ; le cache suit les PID vivants.
 export function runningProcesses() {
+  if (LINUX) return linux.runningProcesses();
   const pids = new Uint32Array(4096), needed = [0];
   if (!K32EnumProcesses(pids, pids.byteLength, needed)) return new Map();
   const alive = new Map();
@@ -76,6 +81,7 @@ function titleOf(h) { const buf = new Uint16Array(256); return wide(buf, GetWind
 
 // Fenêtre au premier plan : { exe, title, pid } (profils de jeu).
 export function foregroundWindow() {
+  if (LINUX) return linux.foregroundWindow();
   const h = GetForegroundWindow();
   if (!h) return null;
   const pid = pidOf(h);
@@ -87,6 +93,7 @@ export function foregroundWindow() {
 
 // Rectangle d'une fenêtre affichée (null si fermée, cachée ou réduite), en pixels physiques.
 export function windowRect(hwnd) {
+  if (LINUX) return linux.windowRect();
   if (!hwnd || !IsWindowVisible(hwnd) || IsIconic(hwnd)) return null;
   const r = {};
   return GetWindowRect(hwnd, r) ? { x: r.left, y: r.top, width: r.right - r.left, height: r.bottom - r.top } : null;
@@ -94,6 +101,7 @@ export function windowRect(hwnd) {
 
 // Fenêtres d'applications visibles et titrées (choisir un jeu ouvert).
 export function listAppWindows(ownPids = new Set()) {
+  if (LINUX) return linux.listAppWindows(ownPids);
   const out = [];
   const r = {};
   const cb = koffi.register(h => {
@@ -113,6 +121,7 @@ export function listAppWindows(ownPids = new Set()) {
 }
 
 export function foregroundExe() {
+  if (LINUX) return linux.foregroundExe();
   const h = GetForegroundWindow();
   return h ? exeOf(pidOf(h)) : '';
 }
@@ -122,6 +131,7 @@ export function foregroundExe() {
 // Renvoie { fullscreen, covered, window } : une fenêtre visible couvre tout
 // l'écran (plein écran) ou toute la zone de travail (fenêtre agrandie).
 export function coverage(monitor, work, ownPids = new Set()) {
+  if (LINUX) return linux.coverage(monitor, work, ownPids);
   const r = {};
   let fullscreen = null, covered = null;
   const covers = (a, b) => r.left <= b.x + 2 && r.top <= b.y + 2 && r.right >= b.x + b.width - 2 && r.bottom >= b.y + b.height - 2 && a;
@@ -168,7 +178,7 @@ const PDH_FMT_DOUBLE = 0x200, PDH_FMT_NOCAP100 = 0x8000;
 const INSTANCE = /pid_(\d+)_luid_(0x[0-9a-f]+_0x[0-9a-f]+)_phys_\d+_eng_\d+_engtype_(.*)$/i;
 
 export class GpuCounters {
-  constructor() { this.q = null; this.c = null; this.error = null; }
+  constructor() { this.q = null; this.c = null; this.error = null; this.linux = LINUX ? new linux.LinuxGpu() : null; }
 
   open() {
     if (this.q) return true;
@@ -186,12 +196,14 @@ export class GpuCounters {
   }
 
   close() {
+    this.linux?.reset();
     if (this.q) loadPdh().close(this.q);
     this.q = this.c = null;
   }
 
   // { load, adapters: Map(luid -> %), byPid: Map(pid -> %) }, sans les PID exclus ; null si indisponible.
   sample(excludePids = new Set()) {
+    if (this.linux) return aggregate(this.linux.items(), excludePids);
     if (!this.open()) return null;
     const p = pdh;
     if (p.collect(this.q)) return null;

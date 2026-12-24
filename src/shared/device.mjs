@@ -17,8 +17,8 @@ export class DeviceError extends Error {
   constructor(status, code, message) { super(message || code || `HTTP ${status}`); this.status = status; this.code = code; }
 }
 
-// Le secret est chiffré avec la protection de données Windows quand on tourne
-// sous Electron (safeStorage) ; en ligne de commande il est stocké en clair
+// Le secret est chiffré avec une clé protégée par le système quand on tourne
+// sous Electron (vault.mjs) ; en ligne de commande il est stocké en clair
 // dans le profil de l'utilisateur.
 let protector = null;
 export function setProtector(p) { protector = p; }

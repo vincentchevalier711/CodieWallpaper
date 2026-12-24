@@ -342,7 +342,7 @@ function renderPerf() {
 function addPerfApp(exe, when = 'running') {
   exe = String(exe ?? '').trim().split(/[\\/]/).pop().toLowerCase();
   if (!exe) return;
-  if (!exe.includes('.')) exe += '.exe';
+  if (!exe.includes('.') && navigator.platform.startsWith('Win')) exe += '.exe';
   const c = perfCfg();
   if (c.apps.some(a => a.exe === exe)) return status(t('{app} est déjà dans la liste.', { app: exe }));
   setPerf({ apps: [...c.apps, { exe, when }] });
@@ -381,7 +381,7 @@ async function refreshPerf() {
     name.translate = false;
     name.textContent = `${p.exe} ${p.value} %`;
     chip.append(name);
-    if (p.exe.endsWith('.exe') && !known.has(p.exe)) {
+    if ((p.exe.endsWith('.exe') || !navigator.platform.startsWith('Win')) && !known.has(p.exe)) {
       const add = document.createElement('button');
       add.textContent = '+'; add.title = t('Mettre en pause quand cette application utilise le GPU');
       add.onclick = () => addPerfApp(p.exe, 'gpu');

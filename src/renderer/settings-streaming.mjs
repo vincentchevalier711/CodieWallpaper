@@ -57,6 +57,10 @@ function renderObs() {
   for (const [id, k] of Object.entries(OBS_SLIDERS)) if (document.activeElement !== $(id)) $(id).value = c[k];
 }
 
+api.screenPortal?.().then(on => { $('sharePick').hidden = $('gaPickRow').hidden = !on; }).catch(() => {});
+$('sharePick').onclick = () => api.screenRepick('share').catch(() => {}).then(loadSources);
+$('gaPick').onclick = () => api.screenRepick('game').catch(() => {});
+
 async function loadSources() {
   const box = $('sources');
   sourcesLoaded = true;

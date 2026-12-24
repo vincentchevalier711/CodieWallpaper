@@ -101,6 +101,7 @@ export class GameCompanion {
     // Jeu au premier plan, ou affiché derrière la discussion (autre écran) : capture de l'écran recadrée.
     const rect = !isGame && this.active?.hwnd ? windowRect(this.active.hwnd) : null;
     const win = isGame ? { ...fg, foreground: true } : { hwnd: this.active?.hwnd, title: this.active?.title, rect, foreground: !!rect };
+    win.key = `game:${this.active?.profile.exe.toLowerCase() ?? ''}`;
     try {
       const { img, how } = await captureGame(win);
       if (how !== this.lastHow) { this.lastHow = how; this.log(`jeu : capture par ${how}`); }

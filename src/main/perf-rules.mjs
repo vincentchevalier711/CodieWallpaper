@@ -23,7 +23,7 @@ export const resumeThreshold = t => Math.max(5, t - 25);
 
 export function normalizeExe(s) {
   let e = String(s ?? '').trim().replace(/^"|"$/g, '').split(/[\\/]/).pop().toLowerCase();
-  if (e && !e.includes('.')) e += '.exe';
+  if (e && !e.includes('.') && globalThis.process?.platform === 'win32') e += '.exe';
   return e;
 }
 

@@ -2,16 +2,16 @@
 
 *[Français](README.fr.md)*
 
-Shows your CODE27 Pod character as an **animated wallpaper on Windows**, behind the desktop icons.
+Shows your CODE27 Pod character on your desktop: an **animated wallpaper behind the icons on Windows**, a **movable transparent window on Linux**.
 
 > **Unofficial community app.** It is not made or endorsed by CODE27.
 > It only uses the Pod's public local network API (`codie-openapi`).
 > **The Pod's official animations are not included**: the API doesn't allow downloading them.
 > The app ships its own idle animations, and **the community can add more** (see below).
 
-![Codie Wallpaper](release-src/banner/banniere-en.jpg)
+Original code by CVincent, see [CodieHub](https://codiehub.com/en/workshop/works/0a3f47d4-51b7-4ae9-b16f-ef315181b169)
 
-**Linux:** the app is Windows-only for now. A port is open to contributors: start with [`docs/LINUX.md`](docs/LINUX.md).
+![Codie Wallpaper](release-src/banner/banniere-en.jpg)
 
 ## Features
 
@@ -33,11 +33,41 @@ Shows your CODE27 Pod character as an **animated wallpaper on Windows**, behind 
 
 Outside content (chat, stream events, screenshots, images) can **never** trigger a tool. This rule cannot be turned off.
 
+## Linux (AppImage)
+
+```sh
+chmod +x Codie-Wallpaper-*.AppImage
+./Codie-Wallpaper-*.AppImage
+```
+
+On Linux your desktop wallpaper is **not** replaced: the character stands on the desktop in a transparent window. Drag it to move it; the tray icon sets its size and “always on top”. Scenes and backgrounds do not apply.
+
+| Desktop | How the window is placed | Notes |
+|---|---|---|
+| KDE Plasma 6, Wayland | native Wayland window, placed by a KWin script loaded while the app runs | tested on Plasma 6.8 |
+| GNOME, Sway, Hyprland… (Wayland) | XWayland | global shortcuts and gaze only react over XWayland windows |
+| X11 sessions | EWMH window manager | transparency needs a compositor |
+
+- **Automatic pause on fullscreen or maximized windows, and game detection**: KDE Wayland only.
+- **No tray icon** (GNOME without the AppIndicator extension): run the AppImage again to open the settings, or with `--chat`, `--mic` or `--quit`. You can bind these to system shortcuts.
+- **Push-to-talk**: one press starts listening, silence or a second press sends.
+- **Screen capture** on Wayland goes through `xdg-desktop-portal` and PipeWire: you pick a window or screen in the system dialog, and the app only sees that one. The choice is remembered (one for screen sharing, one per game) and can be changed in the settings.
+- The transparent area of the window also receives clicks, so keep desktop icons out from under it.
+
 ## Running from source
 
-You need Windows 10 or 11 and Node.js 20 or later.
+Build scripts (output in `dist/`):
 
-```powershell
+| Target | On Linux | On Windows |
+|---|---|---|
+| Linux AppImage | `./build_linux.sh` | not supported, use WSL |
+| Windows installer | `./build_windows.sh` (needs wine) | `build_windows.bat` |
+
+Building the AppImage needs a Linux environment. On Windows we recommend WSL: run `./build_linux.sh` inside it, with Node.js installed in WSL.
+
+You need Linux, or Windows 10 or 11, and Node.js 22.12 or newer.
+
+```sh
 npm install
 npm start
 ```
@@ -103,7 +133,7 @@ Settings › **Performance**.
 | GPU load | **Other** programs exceed the threshold (75% by default) for 3 s. | After 15 s below a lower threshold (25 points less) |
 | Applications | An app from your list is open, in the foreground, or **using the GPU** (more than 10%). | Immediately, or after 15 s of calm for GPU use |
 
-GPU load comes from Windows' own counters, so it works with NVIDIA, AMD and Intel. The Pod connection stays open, and the character comes back to life while it speaks.
+GPU load comes from Windows' own counters, or on Linux from `/proc` (AMD, Intel) and `nvidia-smi`, so it works with NVIDIA, AMD and Intel. The Pod connection stays open, and the character comes back to life while it speaks.
 
 ## Character for OBS
 
@@ -135,7 +165,7 @@ Read [`CONTRIBUTING.md`](CONTRIBUTING.md#english) first. Code comments and inter
 | `npm test` | Runs the tests. |
 | `npm run storybook` | Opens the real interface pages with a fake Pod. |
 | `npm run studio` | Opens the animation studio on its own. |
-| `npm run dist` | Builds the Windows installer in `dist/`. |
+| `npm run dist` | Builds for the current system in `dist/`: AppImage on Linux, installer on Windows. |
 | `npm run i18n` | Extracts the French text and translates what is missing with a local Ollama model. |
 
 - **Translations**: the French text is the key, as in `t('Discussion')`. Translations were made automatically, so corrections are welcome in `src/locales/`.
@@ -144,7 +174,7 @@ Read [`CONTRIBUTING.md`](CONTRIBUTING.md#english) first. Code comments and inter
 ## Privacy
 
 - The app only talks to your Pod on your local network, unless you turn on a streaming platform, a web MCP server or a code agent.
-- Keys, tokens and the pairing credential are encrypted with Windows data protection.
+- Keys, tokens and the pairing credential are encrypted with Windows data protection, or the system keyring on Linux (without one the protection is weak).
 - Microphone audio is only sent to the Pod while you speak.
 - Photos and streaming screenshots are sent to your Pod so it can describe them.
 - Subtitles and the OBS character are only served on `127.0.0.1`.
@@ -153,7 +183,7 @@ Read [`CONTRIBUTING.md`](CONTRIBUTING.md#english) first. Code comments and inter
 
 - Tested on Windows 11 24H2. Older versions use another desktop integration method, which has not been tested yet.
 - The "maximized window" pause applies as soon as a window covers the wallpaper's screen, even if you are working on the other screen.
-- Diagnostic log: `%APPDATA%\codie-wallpaper\wallpaper.log`.
+- Diagnostic log: `wallpaper.log` in `%APPDATA%\codie-wallpaper` (Windows) or `~/.config/codie-wallpaper` (Linux).
 
 ## License
 

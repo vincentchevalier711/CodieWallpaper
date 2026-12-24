@@ -7,14 +7,14 @@ const base = (over = {}) => ({ now: 0, locked: false, suspended: false, onBatter
 
 test('normalise les noms d’exécutables', () => {
   assert.equal(normalizeExe('C:\\Program Files\\Blender\\Blender.exe'), 'blender.exe');
-  assert.equal(normalizeExe('"ollama"'), 'ollama.exe');
+  assert.equal(normalizeExe('"ollama"'), process.platform === 'win32' ? 'ollama.exe' : 'ollama');
   assert.equal(normalizeExe('  '), '');
 });
 
 test('configuration : seuil borné, applications nettoyées', () => {
   const c = perfConfig({ gpuThreshold: 5, apps: [{ exe: 'Code' }, { exe: '' }, { exe: 'x.exe', when: 'bogus' }] });
   assert.equal(c.gpuThreshold, 20);
-  assert.deepEqual(c.apps, [{ exe: 'code.exe', when: 'running' }, { exe: 'x.exe', when: 'running' }]);
+  assert.deepEqual(c.apps, [{ exe: process.platform === 'win32' ? 'code.exe' : 'code', when: 'running' }, { exe: 'x.exe', when: 'running' }]);
   assert.deepEqual(needs(perfConfig({ enabled: false })), { windows: false, processes: false, foreground: false, gpu: false, power: false });
 });
 

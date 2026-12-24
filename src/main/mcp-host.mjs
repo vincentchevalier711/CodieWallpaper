@@ -81,7 +81,7 @@ export class McpManager {
   async open(sv, { interactive = false } = {}) {
     const sec = normSecret(this.secret(sv.id));
     const timeout = (p, ms, what) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what)), ms))]);
-    const client = () => new Client({ name: 'codie-wallpaper', version: '2.0.0' });
+    const client = () => new Client({ name: 'codie-wallpaper', version: '2.1.0' });
     if (sv.kind !== 'http') {
       const transport = new StdioClientTransport({ command: sv.command, args: sv.args ?? [], env: { ...process.env, ...(sv.env ?? {}), ...sec.env }, stderr: 'pipe' });
       let errText = '';

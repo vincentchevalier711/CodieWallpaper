@@ -1,6 +1,6 @@
 {
   "name": "codie-wallpaper",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "description": "Animated 3D wallpaper for your CODE27 Pod character, with chat, screen commentary, Twitch reactions and a scene editor. Unofficial community app.",
   "type": "module",
@@ -10,7 +10,7 @@
     "pair": "node scripts/pair.mjs",
     "device": "node scripts/device-cli.mjs",
     "test": "node --test \"test/**/*.test.mjs\"",
-    "dist": "electron-builder --win --x64",
+    "dist": "electron-builder --x64",
     "i18n": "node scripts/i18n-extract.mjs && node scripts/i18n-translate.mjs",
     "fool": "electron scripts/play-fool.mjs",
     "studio": "electron src/studio/standalone.mjs",
@@ -32,12 +32,12 @@
     "ws": "^8.23.3"
   },
   "devDependencies": {
-    "electron": "^33.2.0",
-    "electron-builder": "^25.1.8"
+    "electron": "^46.0.0-beta.7",
+    "electron-builder": "^26.18.0"
   },
   "allowScripts": {
-    "electron@33.4.11": true,
-    "koffi@2.16.4": true
+    "koffi@2.16.4": true,
+    "electron@46.0.0-beta.7": true
   },
   "author": "Codie Wallpaper contributors",
   "license": "MIT",
@@ -58,6 +58,7 @@
     "files": [
       "src/**/*",
       "build/icon.ico",
+      "build/icon.png",
       "package.json",
       "LICENSE",
       "!**/*.test.mjs",
@@ -111,8 +112,25 @@
         "name": "Codie Wallpaper Scene",
         "description": "Codie Wallpaper scene",
         "icon": "build/icon.ico",
-        "role": "Editor"
+        "role": "Editor",
+        "mimeType": "application/x-codiescene"
       }
-    ]
+    ],
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "Utility",
+      "artifactName": "Codie-Wallpaper-${version}-${arch}.${ext}"
+    },
+    "toolsets": {
+      "appimage": "1.0.3"
+    }
   }
 }

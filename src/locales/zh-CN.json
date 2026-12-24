@@ -2467,5 +2467,15 @@
   "Yo 🤟 (pouce, index, auriculaire)": "Yo 🤟 (拇指、食指、小指)",
   "Zoom": "缩放",
   "Zoom de la frise : molette sur la frise (Maj + molette ou bouton droit glissé pour naviguer), touches + et −, 0 pour tout voir": "时间轴缩放：在时间轴上滚动滚轮（Shift + 滚轮或右键拖拽以导航），使用 + 和 − 键，按 0 查看完整画面",
-  "Zoomer la frise (+)": "放大时间轴 (+)"
+  "Zoomer la frise (+)": "放大时间轴 (+)",
+  "Toujours au premier plan": "总在最前",
+  "Taille du personnage": "角色大小",
+  "Petit": "小",
+  "Moyen": "中",
+  "Grand": "大",
+  "Choisir la fenêtre ou l’écran…": "选择窗口或屏幕…",
+  "Rechoisir la fenêtre du jeu": "重新选择游戏窗口",
+  "La fenêtre est demandée à la prochaine capture, puis retenue pour ce jeu.": "下次截图时会询问窗口，之后为该游戏记住。",
+  "Source choisie": "已选来源",
+  "Choisir la fenêtre": "选择窗口"
 }

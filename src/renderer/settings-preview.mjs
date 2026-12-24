@@ -230,6 +230,15 @@ async function renderGame() {
   const st = PREVIEW ? null : await api.gameStatus?.().catch(() => null);
   const activeExe = st?.active?.exe?.toLowerCase();
   const box = $('gameProfiles');
+  // Wayland : la fenêtre du système demande quelle fenêtre filmer, dès le choix du jeu ;
+  // sans fenêtre choisie (false), le profil n'est pas ajouté.
+  const portal = !PREVIEW && await api.screenPortal?.().catch(() => false);
+  const pickWindow = exe => api.screenRepick('game', exe).then(() => true, () => false);
+  const newProfile = async (exe, name) => {
+    if (portal && !await pickWindow(exe)) return;
+    gameEdit = { exe, name, mode: 'private', genre: 'auto', persona: '', launch: [], closeWithGame: false, enabled: true, index: -1 };
+    renderGame();
+  };
   const saveProfiles = list => { save('companion', { profiles: list }); renderAll(); };
   const cards = c.profiles.map((p, i) => {
     const card = el('div', 'card');
@@ -253,6 +262,7 @@ async function renderGame() {
     acts.append(btn(t('Modifier…'), 'ghost', () => { gameEdit = { ...structuredClone(p), index: i }; renderGame(); }),
       btn(p.enabled === false ? t('Activer') : t('Désactiver'), 'ghost', () => { const list = [...c.profiles]; list[i] = { ...p, enabled: p.enabled === false }; saveProfiles(list); }),
       btn(t('Retirer'), 'ghost', () => { if (confirm(t('Retirer le profil « {name} » ?', { name: p.name || p.exe }))) saveProfiles(c.profiles.filter((_, j) => j !== i)); }));
+    if (portal) acts.append(btn(t('Choisir la fenêtre'), 'ghost', () => pickWindow(p.exe)));
     card.append(acts);
     if (p.enabled === false) card.style.opacity = '.55';
     return card;
@@ -264,8 +274,7 @@ async function renderGame() {
     const file = PREVIEW ? 'C:\\Jeux\\MonJeu.exe' : await api.gamePickFile('game').catch(() => null);
     if (!file) return;
     const exe = file.split(/[\\/]/).pop();
-    gameEdit = { exe, name: exe.replace(/\.exe$/i, ''), mode: 'private', genre: 'auto', persona: '', launch: [], closeWithGame: false, enabled: true, index: -1 };
-    renderGame();
+    await newProfile(exe, exe.replace(/\.exe$/i, ''));
   };
   $('gpFromRunning').onclick = async () => {
     const wins = PREVIEW ? [{ exe: 'eldenring.exe', title: 'ELDEN RING' }, { exe: 'chrome.exe', title: 'Navigateur' }] : await api.gameWindows().catch(() => []);
@@ -279,7 +288,7 @@ async function renderGame() {
       const row = el('div', 'route');
       row.style.gridTemplateColumns = '1fr auto';
       const nm = el('span'); nm.append(w.title, el('small', '', w.exe));
-      row.append(nm, btn(t('Choisir'), 'ghost mini', () => { gameEdit = { exe: w.exe, name: w.title.slice(0, 40), mode: 'private', genre: 'auto', persona: '', launch: [], closeWithGame: false, enabled: true, index: -1 }; renderGame(); }));
+      row.append(nm, btn(t('Choisir'), 'ghost mini', () => newProfile(w.exe, w.title.slice(0, 40))));
       list.append(row);
     }
     if (!seen.size) list.append(el('p', 'muted', t('Aucune nouvelle fenêtre : lance ton jeu, puis réessaie.')));

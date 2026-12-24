@@ -2,7 +2,7 @@
 
 *En français : ce guide liste ce qui est propre à Windows dans le code et propose un ordre de travail pour un port Linux.*
 
-**Status: not started.** The app has only ever run on Windows. This page comes from reading the code, not from running it on Linux: treat it as a starting point and correct it as you go.
+**Status: done, as an AppImage** (see the Linux section of the [README](../README.md#linux-appimage)). On Linux the character lives in a movable transparent window above the desktop rather than replacing the wallpaper. Tested on KDE Plasma 6 (Wayland); not tested on GNOME, Sway or Hyprland. The rest of this page is the analysis written before the port, kept for reference.
 
 ## What should carry over
 

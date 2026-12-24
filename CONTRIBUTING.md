@@ -2,10 +2,10 @@
 
 *[English below](#english)*
 
-Les contributions sont bienvenues. Pour le port Linux, commence par [`docs/LINUX.md`](docs/LINUX.md).
+Les contributions sont bienvenues. Pour le port Linux, voir [`docs/LINUX.md`](docs/LINUX.md).
 
 1. Crée un fork, puis une branche par sujet.
-2. `npm install`, puis `npm start` (Node.js 20 ou plus récent). L'organisation du code est décrite dans le [README](README.fr.md#pour-les-contributeurs).
+2. `npm install`, puis `npm start` (Node.js 22.12 ou plus récent). L'organisation du code est décrite dans le [README](README.fr.md#pour-les-contributeurs).
 3. Lance `npm test` avant d'ouvrir la pull request, et ajoute des tests pour toute logique pure.
 
 **Règles du projet**
@@ -19,10 +19,10 @@ Les contributions sont bienvenues. Pour le port Linux, commence par [`docs/LINUX
 
 ## English
 
-Contributions are welcome. For the Linux port, start with [`docs/LINUX.md`](docs/LINUX.md).
+Contributions are welcome. For the Linux port, see [`docs/LINUX.md`](docs/LINUX.md).
 
 1. Fork the repository and use one branch per topic.
-2. `npm install`, then `npm start` (Node.js 20+). The code layout is described in the [README](README.md#for-contributors).
+2. `npm install`, then `npm start` (Node.js 22.12+). The code layout is described in the [README](README.md#for-contributors).
 3. Run `npm test` before opening a pull request, and add tests for any pure logic.
 
 **Project rules**

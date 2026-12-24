@@ -6,7 +6,8 @@
 // conversion de types de pointeurs koffi.
 import koffi from 'koffi';
 
-const user32 = koffi.load('user32.dll');
+// Windows seulement : sous Linux, des coquilles jamais appelées (voir main.mjs).
+const user32 = process.platform === 'win32' ? koffi.load('user32.dll') : { func: () => () => 0 };
 const FindWindowW = user32.func('intptr __stdcall FindWindowW(str16 cls, str16 name)');
 const FindWindowExW = user32.func('intptr __stdcall FindWindowExW(intptr parent, intptr after, str16 cls, str16 name)');
 const SendMessageTimeoutW = user32.func('intptr __stdcall SendMessageTimeoutW(intptr h, uint32 msg, uintptr w, intptr l, uint32 flags, uint32 timeout, _Out_ uintptr *result)');

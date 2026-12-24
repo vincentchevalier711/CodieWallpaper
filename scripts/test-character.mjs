@@ -3,12 +3,13 @@
 //   npx electron scripts/test-character.mjs
 import { app, safeStorage } from 'electron';
 import { Device, API, appHome, setProtector } from '../src/shared/device.mjs';
+import * as vault from '../src/main/vault.mjs';
 import { CharacterService } from '../src/main/character.mjs';
 
 app.disableHardwareAcceleration();
 app.setPath('userData', appHome());
 app.whenReady().then(async () => {
-  setProtector({ encrypt: s => safeStorage.encryptString(s).toString('base64'), decrypt: s => safeStorage.decryptString(Buffer.from(s, 'base64')) });
+  if (await vault.init(safeStorage, appHome())) setProtector(vault);
   const dev = Device.fromSaved();
   const cs = new CharacterService({ dev: () => dev, onModel: m => console.log('onModel', m.vrm), emit: () => {} });
   try {

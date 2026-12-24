@@ -2467,5 +2467,15 @@
   "Yo 🤟 (pouce, index, auriculaire)": "Yo 🤟 (pulgar, índice y meñique)",
   "Zoom": "Zoom",
   "Zoom de la frise : molette sur la frise (Maj + molette ou bouton droit glissé pour naviguer), touches + et −, 0 pour tout voir": "Zoom de la línea de tiempo: rueda sobre la línea de tiempo (Mayús + rueda o botón derecho arrastrado para navegar), teclas + y −, 0 para ver todo",
-  "Zoomer la frise (+)": "Acercar la línea de tiempo (+)"
+  "Zoomer la frise (+)": "Acercar la línea de tiempo (+)",
+  "Toujours au premier plan": "Siempre visible",
+  "Taille du personnage": "Tamaño del personaje",
+  "Petit": "Pequeño",
+  "Moyen": "Mediano",
+  "Grand": "Grande",
+  "Choisir la fenêtre ou l’écran…": "Elegir ventana o pantalla…",
+  "Rechoisir la fenêtre du jeu": "Volver a elegir la ventana del juego",
+  "La fenêtre est demandée à la prochaine capture, puis retenue pour ce jeu.": "La ventana se pide en la próxima captura y se recuerda para este juego.",
+  "Source choisie": "Fuente elegida",
+  "Choisir la fenêtre": "Elegir ventana"
 }

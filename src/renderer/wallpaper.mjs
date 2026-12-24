@@ -24,6 +24,8 @@ const PREVIEW = new URLSearchParams(location.search).has('preview');
 // Source navigateur OBS : personnage seul, fond transparent, éclairage neutre.
 const OBS = !!window.codie.obs;
 if (OBS) document.body.classList.add('obs');
+// Linux : fenêtre transparente posée sur le bureau, déplacée en la faisant glisser.
+if (new URLSearchParams(location.search).has('overlay')) document.documentElement.classList.add('overlay');
 if (PREVIEW) document.body.classList.add('preview');
 
 const lookTarget = new THREE.Object3D();
@@ -97,6 +99,25 @@ function resize() {
 }
 window.addEventListener('resize', () => { resize(); renderLayers(); });
 
+// Fenêtre déplacée (Linux) : le personnage et la caméra parcourent ensemble le
+// même chemin dans le monde 3D. À l'écran rien ne bouge dans la fenêtre, mais
+// les cheveux et les vêtements (spring bones) subissent l'inertie.
+const sway = { x: 0, y: 0, toX: 0, toY: 0 };
+const SWAY = 0.3; // intensité : à 1, un geste vif retourne les vêtements
+window.codie.on('window:move', ({ dx, dy }) => {
+  if (Math.hypot(dx, dy) > 600) return; // saut (autre écran, repositionnement) : pas d'à-coup
+  const perPixel = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / window.innerHeight * SWAY;
+  sway.toX += dx * perPixel;
+  sway.toY -= dy * perPixel;
+});
+// Les positions arrivent par à-coups : on les rejoint en douceur.
+function followWindow(dt) {
+  const k = Math.min(1, dt * 15), x = (sway.toX - sway.x) * k, y = (sway.toY - sway.y) * k;
+  sway.x += x; sway.y += y;
+  camera.position.x += x; camera.position.y += y;
+  vrm?.scene.position.set(sway.x, sway.y, 0);
+}
+
 // Cadrage : la caméra vise le haut du corps ; le zoom rapproche, le décalage
 // déplace le personnage à l'écran (en part de l'écran, indépendant du zoom).
 function applyView() {
@@ -114,6 +135,7 @@ function applyView() {
   const tilt = THREE.MathUtils.degToRad(v.tilt ?? 0);
   camera.position.set(0, focusY + Math.sin(tilt) * dist, Math.cos(tilt) * dist);
   camera.lookAt(0, focusY, 0);
+  camera.position.x += sway.x; camera.position.y += sway.y;
   camera.setViewOffset(w, h, -v.x * w / 2, v.y * h / 2, w, h);
   camera.updateProjectionMatrix();
   if (vrm) vrm.scene.rotation.y = THREE.MathUtils.degToRad(v.rotation) + (vrm.meta?.metaVersion === '0' ? Math.PI : 0);
@@ -450,14 +472,17 @@ function animate(t, dt) {
     const at = gaze === 'cursor' ? cursor : pl.gazePoint;
     const ndc = new THREE.Vector3(at.x * 2 - 1, -(at.y * 2 - 1), 0.5).unproject(camera);
     const dir = ndc.sub(camera.position).normalize();
-    const pt = camera.position.clone().add(dir.multiplyScalar(camera.position.z));
+    // Point visé sur un plan devant le visage : sur celui du personnage, quelques
+    // centimètres d'écart avec les yeux suffisaient à les pousser à fond.
+    const plane = Math.min(modelHeight * 0.5, camera.position.z * 0.5);
+    const pt = camera.position.clone().add(dir.multiplyScalar((camera.position.z - plane) / -dir.z));
     lookTarget.position.lerp(pt, 0.15);
   } else if (gaze === 'neutral') {
     // Sans cible, les yeux reviennent doucement au centre et suivent la tête.
     if (vrm?.lookAt) { vrm.lookAt.yaw *= 0.85; vrm.lookAt.pitch *= 0.85; }
-    lookTarget.position.set(0, modelHeight * 0.9, 3);
+    lookTarget.position.set(sway.x, sway.y + modelHeight * 0.9, 3);
   } else {
-    lookTarget.position.lerp(new THREE.Vector3(0, modelHeight * 0.9, 3), 0.1);
+    lookTarget.position.lerp(new THREE.Vector3(sway.x, sway.y + modelHeight * 0.9, 3), 0.1);
   }
   if (PREVIEW) showGazeMarker(gaze === 'point' ? pl.gazePoint : null);
   presenceCheck(performance.now());
@@ -500,6 +525,7 @@ function loop(now) {
   const t = clock.elapsedTime;
   animate(t, dt);
   if (layerEls.size) parallax();
+  followWindow(dt);
   vrm?.update(dt);
   renderer.render(scene, camera);
 }

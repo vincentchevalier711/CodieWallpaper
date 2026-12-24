@@ -5,13 +5,14 @@
 import { app, safeStorage } from 'electron';
 import fs from 'node:fs';
 import { Device, API, appHome, setProtector } from '../src/shared/device.mjs';
+import * as vault from '../src/main/vault.mjs';
 import { ChatService } from '../src/main/chat.mjs';
 
 app.disableHardwareAcceleration();
 app.setPath('userData', appHome());
 const wav = process.argv[process.argv.length - 1];
 app.whenReady().then(async () => {
-  setProtector({ encrypt: s => safeStorage.encryptString(s).toString('base64'), decrypt: s => safeStorage.decryptString(Buffer.from(s, 'base64')) });
+  if (await vault.init(safeStorage, appHome())) setProtector(vault);
   try {
     const dev = Device.fromSaved();
     const slot = (await dev.get(`${API}/slot`)).slot_number;

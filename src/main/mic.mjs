@@ -97,6 +97,9 @@ export class MicService {
     if (this.turn?.latched) { this.endUtterance(true); return; } // second appui : envoi
     if (this.turn) return;
     this.startUtterance();
+    // Linux : le relâchement d'un raccourci global n'est pas signalé ; l'appui
+    // ouvre l'écoute jusqu'au silence ou à un second appui.
+    if (!GetAsyncKeyState) { if (this.turn) this.latch(this.turn); return; }
     const vk = mainKeyVk(toAccelerator(c.hotkey));
     if (!vk || !GetAsyncKeyState) return;
     clearInterval(this.pollTimer);

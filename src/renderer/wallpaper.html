@@ -6,6 +6,7 @@
 <title>Codie Wallpaper</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1d2a center / cover no-repeat; cursor: default; }
+  html.overlay, html.overlay body { background: transparent; -webkit-app-region: drag; cursor: move; }
   canvas { position: fixed; inset: 0; display: block; width: 100vw; height: 100vh; z-index: 1; transition: opacity var(--fade, .6s) ease; }
   #bgVideo { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: cover; z-index: 0; }
   /* Calques d'une scène : sous le personnage (arrière-plan) ou dessus (avant-plan). */

@@ -1,10 +1,11 @@
 import { app, BrowserWindow, WebContentsView, ipcMain, Menu, Tray, nativeImage, nativeTheme, safeStorage, screen, dialog, shell, globalShortcut } from 'electron';
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import os from 'node:os';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Device, appHome, loadDevice, saveDevice, setProtector, listDevices, activateDevice, forgetDevice, renameDevice } from '../shared/device.mjs';
+import * as vault from './vault.mjs';
 import { discoverPods } from '../shared/discovery.mjs';
 import { exportModel, importLocalVrm, listCustomModels, listLocalVrms } from '../shared/models.mjs';
 import { registerStudioScheme, setupStudio, openStudio } from './studio.mjs';
@@ -30,6 +31,9 @@ import { parseMcpConfig } from '../shared/mcp-config.mjs';
 import { runAgent } from './agents.mjs';
 import { TwitchBot, twitchDeviceStart, twitchDeviceWait, YouTubeChat, KickChat, StreamerBot } from './platforms.mjs';
 import { listAppWindows } from './perf-native.mjs';
+import { KwinBridge } from './kwin-bridge.mjs';
+import { setStacking } from './x11-state.mjs';
+import { linuxStartsAtLogin, linuxSetStartAtLogin, usesPortal, portalCapture, portalForget } from './linux-desktop.mjs';
 import { detectEmotion, parseModelEmotion, FACE } from '../shared/emotions.mjs';
 import { PERF_DEFAULTS, normalizeExe } from './perf-rules.mjs';
 import { DemoDevice, prepareDemoHome } from './demo.mjs';
@@ -44,6 +48,21 @@ const SETTINGS = () => path.join(appHome(), 'settings.json');
 // Les données d'Electron (dont la clé de chiffrement de Windows) vont dans le
 // même dossier que celles de l'application, quel que soit son nom installé.
 app.setPath('userData', appHome());
+const LINUX = process.platform === 'linux';
+const WIN = process.platform === 'win32';
+const KDE = LINUX && /KDE/i.test(process.env.XDG_CURRENT_DESKTOP ?? '');
+const KWIN = KDE && !!process.env.WAYLAND_DISPLAY;
+const ICON = path.join(here, '..', '..', 'build', WIN ? 'icon.ico' : 'icon.png');
+if (LINUX) {
+  // Raccourcis globaux sous Wayland : portail du bureau.
+  app.commandLine.appendSwitch('enable-features', 'GlobalShortcutsPortal');
+  // Hors Plasma, seul X11 (ou XWayland) permet de placer la fenêtre du
+  // personnage ; ce choix se fait avant le démarrage, d'où la relance.
+  if (!KDE && process.env.WAYLAND_DISPLAY && !process.argv.some(a => a.startsWith('--ozone-platform'))) {
+    spawn(process.env.APPIMAGE || process.execPath, [...process.argv.slice(1), '--ozone-platform=x11'], { detached: true, stdio: 'inherit' }).unref();
+    app.exit(0);
+  }
+}
 // Captures d'écran automatiques (CODIE_WP_SHOTS=dossier) : fenêtres cachées, rien sur le bureau.
 const SHOTS = process.env.CODIE_WP_SHOTS || null;
 if (SHOTS) process.env.CODIE_WP_HIDDEN = '1';
@@ -144,7 +163,7 @@ function modernWindow(opts) {
     titleBarStyle: 'hidden',
     titleBarOverlay: overlay(),
     ...(MICA ? { backgroundMaterial: 'mica', backgroundColor: '#00000000' } : { backgroundColor: dark ? '#1c1c22' : '#f3f3f6' }),
-    icon: path.join(here, '..', '..', 'build', 'icon.ico'),
+    icon: ICON,
     webPreferences: { preload: PRELOAD },
     ...opts,
   });
@@ -210,21 +229,104 @@ const loginItemOpts = () => app.isPackaged
   : { path: process.execPath, args: [app.getAppPath(), '--autostart'] };
 // executableWillLaunchAtLogin tient compte de la désactivation dans le Gestionnaire des tâches.
 function isStartAtLogin() {
+  if (LINUX) return linuxStartsAtLogin();
   const s = app.getLoginItemSettings(loginItemOpts());
   return !!(s.executableWillLaunchAtLogin ?? s.openAtLogin);
 }
-function setStartAtLogin(on) { app.setLoginItemSettings({ openAtLogin: !!on, enabled: !!on, ...loginItemOpts() }); }
+function setStartAtLogin(on) { if (LINUX) return linuxSetStartAtLogin(on); app.setLoginItemSettings({ openAtLogin: !!on, enabled: !!on, ...loginItemOpts() }); }
 
 // Rectangle physique de l'écran choisi, relatif au coin haut-gauche de
 // l'écran virtuel (origine de la WorkerW).
 function physicalBounds(d) {
+  if (!WIN) return d.bounds;
   const all = screen.getAllDisplays().map(x => screen.dipToScreenRect(null, x.bounds));
   const minX = Math.min(...all.map(r => r.x)), minY = Math.min(...all.map(r => r.y));
   const r = screen.dipToScreenRect(null, d.bounds);
   return { x: r.x - minX, y: r.y - minY, width: r.width, height: r.height };
 }
 
+// ---- Linux : le personnage seul, posé sur le bureau -------------------------------------
+// Le fond d'écran du système n'est pas remplacé : une fenêtre transparente, que
+// l'on déplace à la souris, affiche seulement le personnage.
+const CHARACTER_TITLE = 'Codie Character';
+const CHARACTER_SIZES = { s: [300, 500], m: [420, 700], l: [600, 1000] };
+let kwinBridge = null, characterRect = null, characterRev = 0;
+
+function characterGeometry() {
+  const area = targetDisplay().workArea;
+  const [width, height] = CHARACTER_SIZES[settings.characterSize] ?? CHARACTER_SIZES.m;
+  const h = Math.min(height, area.height), pos = settings.characterPos;
+  // Position gardée si elle est encore visible ; sinon, en bas à droite de l'écran choisi.
+  const visible = pos && screen.getAllDisplays().some(d => pos.x + width / 2 >= d.bounds.x && pos.x + width / 2 < d.bounds.x + d.bounds.width && pos.y + h / 2 >= d.bounds.y && pos.y + h / 2 < d.bounds.y + d.bounds.height);
+  return { x: visible ? pos.x : area.x + area.width - width - 40, y: visible ? pos.y : area.y + area.height - h, width, height: h };
+}
+function rememberCharacter(rect) {
+  // Le déplacement anime la physique (cheveux, vêtements) du modèle.
+  const dx = rect.x - (characterRect?.x ?? rect.x), dy = rect.y - (characterRect?.y ?? rect.y);
+  if (dx || dy) wallpaperWin?.webContents.send('window:move', { dx, dy });
+  characterRect = rect;
+  if (settings.characterPos?.x === rect.x && settings.characterPos?.y === rect.y) return;
+  settings.characterPos = { x: rect.x, y: rect.y };
+  saveSettings();
+}
+// Cadrage propre à la fenêtre : personnage centré, ni décor ni arrière-plan.
+const overlayState = s => (LINUX ? { ...s, settings: { ...s.settings, offsetX: 0, offsetY: 0, scene: null }, background: { type: 'transparent' }, scene: null } : s);
+function sendCursor(p, b) {
+  wallpaperWin?.webContents.send('cursor', { x: (p.x - b.x) / b.width, y: (p.y - b.y) / b.height });
+}
+
+function createCharacterOverlay() {
+  const g = characterGeometry();
+  characterRect = g;
+  characterRev++;
+  const win = wallpaperWin = new BrowserWindow({
+    ...g, title: CHARACTER_TITLE, transparent: true, frame: false, hasShadow: false, resizable: false, maximizable: false,
+    fullscreenable: false, skipTaskbar: true, show: false, backgroundColor: '#00000000', icon: ICON,
+    webPreferences: { preload: PRELOAD, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' },
+  });
+  win.setMenu(null);
+  win.on('page-title-updated', e => e.preventDefault()); // le script KWin reconnaît la fenêtre à son titre
+  win.on('closed', () => { if (wallpaperWin === win) wallpaperWin = null; });
+  win.webContents.on('console-message', (_e, level, message, line, source) => {
+    fs.appendFileSync(path.join(appHome(), 'wallpaper.log'), `${new Date().toISOString()} [${level}] ${message} (${path.basename(source || '')}:${line})\n`);
+  });
+  win.loadFile(R('wallpaper.html'), { query: { overlay: '1' } });
+  win.once('ready-to-show', () => {
+    win.showInactive();
+    desktopMode = KWIN ? 'kwin' : 'x11';
+    if (KWIN) {
+      kwinBridge ??= new KwinBridge({
+        title: CHARACTER_TITLE,
+        want: () => ({ ...characterGeometry(), above: !!settings.characterAbove, rev: characterRev }),
+        onReport: ({ cursor, me, rev }) => {
+          if (me && rev === characterRev) rememberCharacter(me);
+          if (settings.lookAtCursor && !perfPause.paused && characterRect) sendCursor(cursor, characterRect);
+        },
+      });
+      kwinBridge.start().catch(e => { desktopMode = `erreur: ${e.message}`; fs.appendFileSync(path.join(appHome(), 'wallpaper.log'), `kwin : ${e.message}\n`); });
+    } else {
+      placeX11(win);
+      win.on('move', () => rememberCharacter(win.getBounds()));
+    }
+    pushState();
+    sendPerfPause();
+  });
+}
+// Sans KWin : position et niveau demandés au gestionnaire de fenêtres.
+function placeX11(win) {
+  win.setBounds(characterGeometry());
+  try { setStacking(win, !!settings.characterAbove); }
+  catch (e) { win.setAlwaysOnTop(!!settings.characterAbove); fs.appendFileSync(path.join(appHome(), 'wallpaper.log'), `x11 : ${e.message}\n`); }
+}
+// Taille, écran ou niveau changés.
+function placeCharacter() {
+  if (!wallpaperWin || wallpaperWin.isDestroyed()) return;
+  characterRev++;
+  if (!KWIN) placeX11(wallpaperWin);
+}
+
 function createWallpaper() {
+  if (LINUX) return createCharacterOverlay();
   const d = targetDisplay();
   wallpaperWin = new BrowserWindow({
     x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height,
@@ -289,6 +391,7 @@ function createWallpaper() {
 
 let placedAt = null;
 function placeWallpaper() {
+  if (LINUX) { placeCharacter(); if (!chosenDisplay()) waitForChosenDisplay(); return; }
   // Pas encore attachée au bureau : ready-to-show placera la fenêtre.
   if (!wallpaperWin || wallpaperWin.isDestroyed() || !placedAt) return;
   const bounds = physicalBounds(targetDisplay());
@@ -303,9 +406,9 @@ function placeWallpaper() {
 
 // Position du curseur relative à la fenêtre (0..1), pour le regard.
 setInterval(() => {
-  if (!wallpaperWin || wallpaperWin.isDestroyed() || !settings.lookAtCursor || perfPause.paused) return;
-  const p = screen.getCursorScreenPoint(), b = targetDisplay().bounds;
-  wallpaperWin.webContents.send('cursor', { x: (p.x - b.x) / b.width, y: (p.y - b.y) / b.height });
+  // KWin : la position de la souris arrive par le script (Wayland ne la donne pas).
+  if (KWIN || !wallpaperWin || wallpaperWin.isDestroyed() || !settings.lookAtCursor || perfPause.paused) return;
+  sendCursor(screen.getCursorScreenPoint(), LINUX ? wallpaperWin.getBounds() : targetDisplay().bounds);
 }, 50);
 
 // Réglages : point central, une page par sujet (page = connexion, streaming…).
@@ -318,7 +421,7 @@ function createControl(page = null) {
   }
   controlWin = modernWindow({ width: 980, height: 760, minWidth: 720, minHeight: 520, title: t('Codie Wallpaper – Réglages') });
   controlWin.loadFile(R('control.html'), page ? { query: { page } } : undefined);
-  if (process.env.CODIE_WP_CAPTURE) controlWin.once('show', () => fs.appendFileSync(path.join(appHome(), 'wallpaper.log'), `control ${JSON.stringify(screen.dipToScreenRect(controlWin, controlWin.getBounds()))}\n`));
+  if (process.env.CODIE_WP_CAPTURE) controlWin.once('show', () => fs.appendFileSync(path.join(appHome(), 'wallpaper.log'), `control ${JSON.stringify(controlWin.getBounds())}\n`));
   controlWin.on('closed', () => { controlWin = null; });
 }
 
@@ -403,7 +506,7 @@ function createStudio() {
   setupStudio({
     t, i18n: () => ({ lang: getLanguage(), dict: getDictionary() }),
     onLibraryChanged: animationsChanged, model: () => settings.model?.vrm ?? null,
-    icon: path.join(here, '..', '..', 'build', 'icon.ico'), hidden: !!process.env.CODIE_WP_HIDDEN,
+    icon: ICON, hidden: !!process.env.CODIE_WP_HIDDEN,
   });
   openStudio();
 }
@@ -413,7 +516,7 @@ function createChat() {
   const b = settings.chatBounds ?? {};
   chatWin = modernWindow({ width: b.width ?? 440, height: b.height ?? 700, x: b.x, y: b.y, minWidth: 340, minHeight: 420, title: t('Discussion') });
   chatWin.loadFile(R('chat.html'));
-  if (process.env.CODIE_WP_CAPTURE) chatWin.once('show', () => fs.appendFileSync(path.join(appHome(), 'wallpaper.log'), `chat ${JSON.stringify(screen.dipToScreenRect(chatWin, chatWin.getBounds()))}\n`));
+  if (process.env.CODIE_WP_CAPTURE) chatWin.once('show', () => fs.appendFileSync(path.join(appHome(), 'wallpaper.log'), `chat ${JSON.stringify(chatWin.getBounds())}\n`));
   const remember = () => { if (!chatWin.isMaximized() && !chatWin.isMinimized()) { settings.chatBounds = chatWin.getBounds(); saveSettings(); } };
   chatWin.on('resize', remember);
   chatWin.on('move', remember);
@@ -443,15 +546,22 @@ const offlineFile = () => path.join(appHome(), 'offline-chat.bin');
 let offline = null, offlineTimer = null;
 function offlineItems() {
   if (offline) return offline;
-  try { offline = JSON.parse(safeStorage.decryptString(fs.readFileSync(offlineFile()))); } catch { offline = []; }
+  try {
+    const f = fs.readFileSync(offlineFile()), s = f.toString('utf8');
+    offline = JSON.parse(vault.decrypt(s.startsWith('k1:') ? s : f.toString('base64')));
+  } catch {
+    offline = [];
+    // Illisible (chiffrée par une version précédente) : gardée de côté avant d'être remplacée.
+    try { fs.copyFileSync(offlineFile(), `${offlineFile()}.old`, fs.constants.COPYFILE_EXCL); } catch { /* rien à garder */ }
+  }
   if (!Array.isArray(offline)) offline = [];
   return offline;
 }
 function saveOffline() {
   clearTimeout(offlineTimer);
   offlineTimer = setTimeout(() => {
-    if (!safeStorage.isEncryptionAvailable()) return; // pas de chiffrement : rien sur le disque
-    fs.writeFile(offlineFile(), safeStorage.encryptString(JSON.stringify(offline ?? [])), () => {});
+    if (!vault.ready()) return; // pas de chiffrement : rien sur le disque
+    fs.writeFile(offlineFile(), vault.encrypt(JSON.stringify(offline ?? [])), () => {});
   }, 1500);
 }
 const OFF_LABEL = { game: '📷 Capture du jeu', screen: '🖥 Commentaire de l’écran', twitch: '💬 Chat du stream', event: '' };
@@ -786,7 +896,7 @@ function createEditor(id = null) {
 function pushState() {
   const s = { settings, background: wallpaperBackground(), desktopMode, device: deviceState(), scene: activeScene(), memory: memoryState() };
   pushPreview();
-  wallpaperWin?.webContents.send('state', s);
+  wallpaperWin?.webContents.send('state', overlayState(s));
   obsChar.pushState();
   controlWin?.webContents.send('state', s);
   chatWin?.webContents.send('state', s);
@@ -795,9 +905,10 @@ function pushState() {
 
 function createTray() {
   if (!tray) {
-    const icon = nativeImage.createFromPath(path.join(here, '..', '..', 'build', 'icon.ico'));
+    const icon = nativeImage.createFromPath(ICON);
     tray = new Tray(icon.isEmpty() ? nativeImage.createEmpty() : icon);
     tray.on('double-click', createControl);
+    if (LINUX) tray.on('click', () => createControl());
   }
   tray.setToolTip('Codie Wallpaper');
   tray.setContextMenu(Menu.buildFromTemplate([
@@ -807,6 +918,10 @@ function createTray() {
     { label: t('Éditeur de scène…'), click: () => createEditor(settings.scene ?? null) },
     { label: t('Studio d’animation…'), click: createStudio },
     { label: t('Jeu du Fou…'), click: createFool },
+    ...(LINUX ? [
+      { label: t('Toujours au premier plan'), type: 'checkbox', checked: !!settings.characterAbove, click: item => { settings.characterAbove = item.checked; saveSettings(); placeCharacter(); } },
+      { label: t('Taille du personnage'), submenu: [['s', t('Petit')], ['m', t('Moyen')], ['l', t('Grand')]].map(([id, label]) => ({ label, type: 'radio', checked: (settings.characterSize ?? 'm') === id, click: () => { settings.characterSize = id; saveSettings(); placeCharacter(); } })) },
+    ] : []),
     { label: t('Recharger le fond d’écran'), click: () => { wallpaperWin?.destroy(); createWallpaper(); } },
     { type: 'separator' },
     { label: t('Quitter'), click: () => app.quit() },
@@ -1008,7 +1123,7 @@ function integrationsCfg() {
 function decryptSecret(id) {
   const enc = settings.mcpSecrets?.[id];
   if (!enc) return null;
-  try { return safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(Buffer.from(enc, 'base64')) : null; } catch { return null; }
+  try { return vault.decrypt(enc); } catch { return null; }
 }
 // Jetons de connexion par compte (OAuth), chiffrés comme les clés.
 const oauthCache = new Map();
@@ -1018,7 +1133,7 @@ function oauthStore(id) {
       if (!oauthCache.has(id)) {
         const enc = settings.mcpOAuth?.[id];
         let v = {};
-        try { if (enc) v = JSON.parse(safeStorage.decryptString(Buffer.from(enc, 'base64'))); } catch { v = {}; }
+        try { if (enc) v = JSON.parse(vault.decrypt(enc)); } catch { v = {}; }
         oauthCache.set(id, v);
       }
       return oauthCache.get(id);
@@ -1026,8 +1141,8 @@ function oauthStore(id) {
     set: patch => {
       const v = { ...oauthCache.get(id), ...patch };
       oauthCache.set(id, v);
-      if (!safeStorage.isEncryptionAvailable()) return;
-      settings = { ...settings, mcpOAuth: { ...settings.mcpOAuth, [id]: safeStorage.encryptString(JSON.stringify(v)).toString('base64') } };
+      if (!vault.ready()) return;
+      settings = { ...settings, mcpOAuth: { ...settings.mcpOAuth, [id]: vault.encrypt(JSON.stringify(v)) } };
       saveSettings();
     },
   };
@@ -1183,10 +1298,10 @@ const platCfg = () => ({ kick: {}, youtube: {}, tiktok: {}, streamerbot: { host:
 function secretGet(name) {
   const enc = settings.platformSecrets?.[name];
   if (!enc) return null;
-  try { return JSON.parse(safeStorage.decryptString(Buffer.from(enc, 'base64'))); } catch { return null; }
+  try { return JSON.parse(vault.decrypt(enc)); } catch { return null; }
 }
 function secretSet(name, value) {
-  const enc = value == null ? undefined : safeStorage.encryptString(JSON.stringify(value)).toString('base64');
+  const enc = value == null ? undefined : vault.encrypt(JSON.stringify(value));
   settings = { ...settings, platformSecrets: { ...settings.platformSecrets, [name]: enc } };
   saveSettings();
 }
@@ -1235,8 +1350,8 @@ function postReply(turn) {
 let prereqCache = null;
 async function mcpPrereqs() {
   if (prereqCache && Date.now() - prereqCache.at < 60000) return prereqCache.v;
-  const has = cmd => new Promise(r => execFile('where', [cmd], { windowsHide: true }, err => r(!err)));
-  const [node, uv, docker, python] = await Promise.all([has('npx'), has('uvx'), has('docker'), has('python')]);
+  const has = cmd => new Promise(r => execFile(WIN ? 'where' : 'which', [cmd], { windowsHide: true }, err => r(!err)));
+  const [node, uv, docker, python] = await Promise.all([has('npx'), has('uvx'), has('docker'), has(WIN ? 'python' : 'python3')]);
   const L = process.env.LOCALAPPDATA ?? '', P = process.env.ProgramFiles ?? 'C:\\Program Files', P86 = process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)';
   const find = list => list.find(f => { try { return fs.existsSync(f); } catch { return false; } }) ?? null;
   const browsers = {
@@ -1244,6 +1359,11 @@ async function mcpPrereqs() {
     msedge: find([path.join(P86, 'Microsoft', 'Edge', 'Application', 'msedge.exe'), path.join(P, 'Microsoft', 'Edge', 'Application', 'msedge.exe')]),
     brave: find([path.join(P, 'BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe'), path.join(L, 'BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe')]),
   };
+  if (LINUX) {
+    browsers.chrome = find(['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser']);
+    browsers.msedge = find(['/usr/bin/microsoft-edge', '/usr/bin/microsoft-edge-stable']);
+    browsers.brave = find(['/usr/bin/brave', '/usr/bin/brave-browser']);
+  }
   const v = { node, uv, docker, python, browsers };
   prereqCache = { at: Date.now(), v };
   return v;
@@ -1266,7 +1386,8 @@ const perf = new PerformanceMonitor({
   // Écran du fond d'écran, en pixels physiques (coordonnées d'écran Windows).
   target: () => {
     if (!wallpaperWin || wallpaperWin.isDestroyed()) return null;
-    const d = targetDisplay();
+    const d = LINUX && characterRect ? screen.getDisplayMatching(characterRect) : targetDisplay();
+    if (!WIN) return { monitor: d.bounds, work: d.workArea };
     return { monitor: screen.dipToScreenRect(null, d.bounds), work: screen.dipToScreenRect(null, d.workArea) };
   },
   ownPids: () => new Set([process.pid, ...app.getAppMetrics().map(m => m.pid)]),
@@ -1295,7 +1416,8 @@ function applyLanguage() {
 ipcMain.handle('state', async e => {
   try {
     if (previewView && e.sender === previewView.webContents) return { ok: true, data: previewState() };
-    return { ok: true, data: { settings, background: wallpaperBackground(), desktopMode, device: deviceState(), scene: activeScene(), memory: memoryState() } };
+    const data = { settings, background: wallpaperBackground(), desktopMode, device: deviceState(), scene: activeScene(), memory: memoryState() };
+    return { ok: true, data: e.sender === wallpaperWin?.webContents ? overlayState(data) : data };
   } catch (err) { return { ok: false, error: err.message }; }
 });
 
@@ -1389,7 +1511,7 @@ ipcMain.handle('settings:set', ok(patch => {
   }
   settings = { ...settings, ...patch };
   saveSettings();
-  if (displayChanged) placeWallpaper();
+  if (displayChanged) { delete settings.characterPos; placeWallpaper(); }
   if (patch.screenShare) { share.reconfigure(); syncOverlay(); }
   if (patch.performance) perf.reconfigure();
   if (patch.voiceInput || patch.companion) mic.apply();
@@ -1558,6 +1680,14 @@ function demoSources() {
     thumb: nativeImage.createFromPath(f).resize({ width: 240, quality: 'good' }).toDataURL(),
   }));
 }
+// Portail Wayland : oublier un choix (« game: » ou « share »), puis redemander le partage.
+ipcMain.handle('screen:portal', ok(() => usesPortal && !DEMO));
+ipcMain.handle('screen:repick', ok(async (kind, exe) => {
+  const key = kind === 'share' ? 'share' : `game:${String(exe ?? '').toLowerCase()}`; // sans exe : tous les jeux
+  await portalForget(key);
+  if (kind === 'share' || exe) await portalCapture(key, 1600);
+  return true;
+}));
 ipcMain.handle('screen:status', ok(() => share.status));
 ipcMain.handle('screen:toggle', ok(async on => { if (on) await startShare(); else share.stop(); return share.status; }));
 ipcMain.handle('screen:now', ok(async () => { if (!shareSlot) shareSlot = await currentSlot(); return share.tick(true); }));
@@ -1586,7 +1716,7 @@ ipcMain.handle('emotion:test', ok(emotion => showEmotion(emotion, { holdMs: 3000
 // Compagnon de jeu
 ipcMain.handle('game:windows', ok(() => listAppWindows(new Set([process.pid, ...app.getAppMetrics().map(m => m.pid)]))));
 ipcMain.handle('game:pickFile', ok(async kind => {
-  const r = await dialog.showOpenDialog(controlWin, { title: kind === 'app' ? t('Application à lancer avec le jeu') : t('Exécutable du jeu'), filters: [{ name: t('Programmes'), extensions: kind === 'app' ? ['exe', 'lnk', 'bat', 'cmd', 'url'] : ['exe'] }] });
+  const r = await dialog.showOpenDialog(controlWin, { title: kind === 'app' ? t('Application à lancer avec le jeu') : t('Exécutable du jeu'), ...(WIN ? { filters: [{ name: t('Programmes'), extensions: kind === 'app' ? ['exe', 'lnk', 'bat', 'cmd', 'url'] : ['exe'] }] } : {}) });
   return r.canceled ? null : r.filePaths[0];
 }));
 ipcMain.handle('game:status', ok(() => ({ active: activeGame ? { name: activeGame.name, exe: activeGame.exe } : null, tools: toolHost.status })));
@@ -1606,7 +1736,7 @@ ipcMain.handle('mcp:refresh', ok(() => mcp.refresh().then(() => mcp.status())));
 // Secret d'un serveur : { key, env, headers } (ou une clé seule) ; null = tout oublier.
 function setMcpSecret(id, value) {
   if (value == null) { forgetMcpSecrets(id); return; }
-  if (!safeStorage.isEncryptionAvailable()) throw new Error(t('Chiffrement indisponible : clé non enregistrée.'));
+  if (!vault.ready()) throw new Error(t('Chiffrement indisponible : clé non enregistrée.'));
   let obj = typeof value === 'string' ? { key: value } : value;
   // Modification : une valeur null garde celle déjà enregistrée ; clé non fournie = gardée.
   if (obj.merge) {
@@ -1615,7 +1745,7 @@ function setMcpSecret(id, value) {
     obj = { key: obj.key === undefined ? old.key : obj.key, env: keep(obj.env, old.env), headers: keep(obj.headers, old.headers) };
   }
   const v = JSON.stringify({ key: obj.key ?? null, env: obj.env ?? {}, headers: obj.headers ?? {} });
-  settings = { ...settings, mcpSecrets: { ...settings.mcpSecrets, [id]: safeStorage.encryptString(v).toString('base64') } };
+  settings = { ...settings, mcpSecrets: { ...settings.mcpSecrets, [id]: vault.encrypt(v) } };
   saveSettings();
 }
 ipcMain.handle('mcp:setSecret', ok((id, value) => { setMcpSecret(id, value); return true; }));
@@ -1635,7 +1765,7 @@ ipcMain.handle('mcp:test', ok(async (draft, secret) => {
 ipcMain.handle('mcp:login', ok(id => mcp.login(id)));
 ipcMain.handle('mcp:prereqs', ok(() => mcpPrereqs()));
 ipcMain.handle('mcp:importClaude', ok(() => {
-  const f = path.join(process.env.APPDATA ?? '', 'Claude', 'claude_desktop_config.json');
+  const f = path.join(process.env.APPDATA || path.join(os.homedir(), '.config'), 'Claude', 'claude_desktop_config.json');
   if (!fs.existsSync(f)) throw new Error(t('Configuration de Claude Desktop introuvable.'));
   const servers = JSON.parse(fs.readFileSync(f, 'utf8')).mcpServers ?? {};
   // Les variables d'environnement et en-têtes (souvent des clés) partent dans le secret chiffré.
@@ -1681,7 +1811,7 @@ ipcMain.handle('lights:saved', ok(() => { controlWin?.webContents.send('lights:s
 ipcMain.handle('app:info', ok(() => ({ version: app.getVersion(), home: appHome(), electron: process.versions.electron, packaged: app.isPackaged })));
 ipcMain.handle('app:openFolder', ok(() => shell.openPath(appHome())));
 ipcMain.handle('perf:pickApp', ok(async () => {
-  const r = await dialog.showOpenDialog(controlWin, { title: t('Choisir une application'), filters: [{ name: t('Applications'), extensions: ['exe'] }] });
+  const r = await dialog.showOpenDialog(controlWin, { title: t('Choisir une application'), ...(WIN ? { filters: [{ name: t('Applications'), extensions: ['exe'] }] } : {}) });
   return r.canceled ? null : normalizeExe(r.filePaths[0]);
 }));
 ipcMain.handle('window:env', ok(() => ({ mica: MICA, titlebar: TITLEBAR_H })));
@@ -1715,14 +1845,9 @@ ipcMain.handle('voice:pickFile', ok(async () => {
 ipcMain.handle('voice:upload', ok(opts => characters.uploadVoice(opts)));
 ipcMain.handle('device:api', ok((method, sub, body) => dev().request(method, `/v1/api/data/user${sub}`, body)));
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   setLanguage(resolveLanguage(settings.language, app.getLocale()));
-  if (safeStorage.isEncryptionAvailable()) {
-    setProtector({
-      encrypt: s => safeStorage.encryptString(s).toString('base64'),
-      decrypt: s => safeStorage.decryptString(Buffer.from(s, 'base64')),
-    });
-  }
+  if (await vault.init(safeStorage, appHome())) setProtector(vault);
   if (!SHOTS) createTray();
   // Le démarrage automatique peut aussi être coupé dans le Gestionnaire des tâches.
   try { settings.startAtLogin = isStartAtLogin(); } catch { /* non pris en charge */ }
@@ -1927,7 +2052,9 @@ app.on('second-instance', (_e, argv) => {
   const f = sceneArg(argv);
   if (f) openSceneFile(f);
   else if (argv.includes('--chat')) createChat();
+  else if (argv.includes('--mic')) mic.toggle();
+  else if (argv.includes('--quit')) app.quit();
   else createControl();
 });
-app.on('will-quit', () => { globalShortcut.unregisterAll(); lightsBridge?.stop(); game.stop(); mcp.closeAll(); });
+app.on('will-quit', () => { kwinBridge?.stop(); globalShortcut.unregisterAll(); lightsBridge?.stop(); game.stop(); mcp.closeAll(); });
 app.on('window-all-closed', e => e.preventDefault?.());

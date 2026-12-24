@@ -3,6 +3,7 @@
 // premier plan, on capture l'écran qui l'affiche et on recadre sur sa fenêtre. La capture
 // de fenêtre ne sert qu'en secours (jeu en arrière-plan).
 import { desktopCapturer, screen } from 'electron';
+import { usesPortal, portalCapture } from './linux-desktop.mjs';
 import { cropPlan, scaleCrop } from '../shared/capture-crop.mjs';
 
 // Image presque entièrement noire (capture refusée par le jeu ou la carte graphique).
@@ -32,8 +33,14 @@ async function fromWindow(win) {
   return src && !src.thumbnail.isEmpty() ? src.thumbnail : null;
 }
 
-// win : { hwnd, title, rect, foreground } ; renvoie { img, how } ou lève une erreur parlante.
+// win : { hwnd, title, rect, foreground, key } ; renvoie { img, how } ou lève une erreur parlante.
 export async function captureGame(win) {
+  // Wayland : la fenêtre choisie pour ce jeu (clé), au premier plan ou non.
+  if (usesPortal) {
+    const img = await portalCapture(win.key, 1600);
+    if (!img.isEmpty() && !isBlack(img)) return { img, how: 'portail' };
+    throw new Error('capture vide (fenêtre réduite ?)');
+  }
   if (win?.foreground && win.rect) {
     const img = await fromScreen(win.rect);
     if (img && !isBlack(img)) return { img, how: 'écran' };

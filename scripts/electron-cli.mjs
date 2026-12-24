@@ -2,7 +2,8 @@
 //   npx electron scripts/electron-cli.mjs GET /character/model/animation-bindings [json] [--out fichier]
 import { app, safeStorage } from 'electron';
 import fs from 'node:fs';
-import { Device, API, setProtector } from '../src/shared/device.mjs';
+import { Device, API, setProtector, appHome } from '../src/shared/device.mjs';
+import * as vault from '../src/main/vault.mjs';
 
 app.disableHardwareAcceleration();
 // Même dossier que l'app : la clé de safeStorage y est stockée.
@@ -13,10 +14,7 @@ const out = outIdx >= 0 ? args.splice(outIdx, 2)[1] : null;
 const [method = 'GET', sub = '/system', body] = args;
 
 app.whenReady().then(async () => {
-  setProtector({
-    encrypt: s => safeStorage.encryptString(s).toString('base64'),
-    decrypt: s => safeStorage.decryptString(Buffer.from(s, 'base64')),
-  });
+  if (await vault.init(safeStorage, appHome())) setProtector(vault);
   try {
     const dev = Device.fromSaved();
     if (!dev) throw new Error('Pas appairé');

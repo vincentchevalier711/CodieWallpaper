@@ -35,6 +35,8 @@ contextBridge.exposeInMainWorld('codie', {
   chatHistory: (slot, cursor) => call('chat:history', slot, cursor),
   chatSend: (slot, text, image) => call('chat:send', slot, text, image),
   screenSources: () => call('screen:sources'),
+  screenPortal: () => call('screen:portal'),
+  screenRepick: (kind, exe) => call('screen:repick', kind, exe),
   screenStatus: () => call('screen:status'),
   screenToggle: on => call('screen:toggle', on),
   screenNow: () => call('screen:now'),

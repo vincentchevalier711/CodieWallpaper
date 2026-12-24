@@ -3,6 +3,7 @@
 // Aucune conversation n'est lancée.   npx electron scripts/test-tools.mjs
 import { app, safeStorage } from 'electron';
 import { Device, appHome, setProtector } from '../src/shared/device.mjs';
+import * as vault from '../src/main/vault.mjs';
 import { ToolHost } from '../src/main/tool-host.mjs';
 
 app.disableHardwareAcceleration();
@@ -12,7 +13,7 @@ const SPEC = { name: 'look_at_game', version: '1', risk: 'read', idempotent: tru
   parameters: { type: 'object', additionalProperties: false, properties: { question: { type: 'string', maxLength: 300, description: 'What the user wants to know.' }, follow_up: { type: 'boolean', description: 'True for a question about the last screenshot.' } } },
   result_schema: { type: 'object', additionalProperties: false, properties: { status: { type: 'string', description: 'looking or cached' }, description: { type: 'string' }, message: { type: 'string' } } } };
 app.whenReady().then(async () => {
-  setProtector({ encrypt: s => safeStorage.encryptString(s).toString('base64'), decrypt: s => safeStorage.decryptString(Buffer.from(s, 'base64')) });
+  if (await vault.init(safeStorage, appHome())) setProtector(vault);
   const dev = Device.fromSaved();
   const id = '0b6f1c2e-8d4a-4c3b-9e71-5a2f6d8c4b19';
   const host = new ToolHost({ dev: () => dev, id: () => id, tools: () => [{ spec: SPEC, handler: async () => ({ status: 'succeeded', data: { status: 'cached', description: 'test' } }) }], log: m => console.log('hôte :', m) });

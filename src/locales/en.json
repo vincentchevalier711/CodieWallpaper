@@ -2467,5 +2467,15 @@
   "Yo 🤟 (pouce, index, auriculaire)": "Yo 🤟 (thumb, index, pinky)",
   "Zoom": "Zoom",
   "Zoom de la frise : molette sur la frise (Maj + molette ou bouton droit glissé pour naviguer), touches + et −, 0 pour tout voir": "Timeline zoom: scroll wheel on the timeline (Shift + scroll or right-click drag to navigate), + and − keys, 0 to view all",
-  "Zoomer la frise (+)": "Zoom in the timeline (+)"
+  "Zoomer la frise (+)": "Zoom in the timeline (+)",
+  "Toujours au premier plan": "Always on top",
+  "Taille du personnage": "Character size",
+  "Petit": "Small",
+  "Moyen": "Medium",
+  "Grand": "Large",
+  "Choisir la fenêtre ou l’écran…": "Choose window or screen…",
+  "Rechoisir la fenêtre du jeu": "Choose the game window again",
+  "La fenêtre est demandée à la prochaine capture, puis retenue pour ce jeu.": "The window is asked for at the next capture, then remembered for this game.",
+  "Source choisie": "Chosen source",
+  "Choisir la fenêtre": "Choose window"
 }

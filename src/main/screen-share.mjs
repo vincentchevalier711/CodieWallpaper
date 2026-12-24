@@ -4,6 +4,7 @@
 // envoyée au Pod quitte l'application, et rien n'est enregistré sur le Pod
 // par défaut (retention « none »).
 import { desktopCapturer } from 'electron';
+import { usesPortal, portalCapture, portalHas } from './linux-desktop.mjs';
 import { ChatQueue, TwitchChat } from './twitch.mjs';
 import { t } from '../shared/i18n.mjs';
 import { judge, fillPhrase, Grouper, InterruptLimiter } from '../shared/stream-events.mjs';
@@ -83,6 +84,12 @@ export class ScreenShare {
   }
 
   async sources() {
+    // Portail : seule la source déjà choisie ; ouvrir les réglages ne doit rien demander.
+    if (usesPortal) {
+      if (!await portalHas('share')) return [];
+      const img = await portalCapture('share');
+      return [{ id: 'portal', name: t('Source choisie'), kind: 'window', thumb: img.resize({ width: 240 }).toDataURL() }];
+    }
     const list = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 240, height: 135 }, fetchWindowIcons: false });
     return list
       .filter(s => !/^(Codie Wallpaper|Discussion)/.test(s.name))
@@ -90,6 +97,11 @@ export class ScreenShare {
   }
 
   async capture(sourceId = this.config().sourceId) {
+    if (usesPortal) {
+      const img = await portalCapture('share');
+      if (img.isEmpty()) throw new Error('capture vide (fenêtre réduite ?)');
+      return { img, name: t('Source choisie'), id: 'portal' };
+    }
     const list = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 1920, height: 1920 }, fetchWindowIcons: false });
     const src = list.find(s => s.id === sourceId) ?? list.find(s => s.id.startsWith('screen'));
     if (!src) throw new Error('aucune source de capture');
