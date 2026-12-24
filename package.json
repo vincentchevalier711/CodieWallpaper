@@ -15,7 +15,7 @@
     "fool": "electron scripts/play-fool.mjs",
     "studio": "electron src/studio/standalone.mjs",
     "studio:mcp": "node src/studio/mcp-server.mjs",
-    "predist": "node scripts/vendor-three.mjs",
+    "predist": "npm test && node scripts/vendor-three.mjs",
     "storybook": "electron src/storybook/main.mjs",
     "storybook:capture": "electron src/storybook/main.mjs --capture storybook-shots",
     "lights:mcp": "node src/main/lights-mcp.mjs"
