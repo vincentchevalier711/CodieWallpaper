@@ -45,11 +45,11 @@
 
 <script>
   const TEXT = {
-    fr: { tag: 'Ton personnage vit sur ton bureau.', f: ['Fond d’écran', 'Discussion', 'Scènes', 'Streaming'], bas: 'Gratuit, pour Windows 10 et 11' },
-    en: { tag: 'Your character lives on your desktop.', f: ['Wallpaper', 'Chat', 'Scenes', 'Streaming'], bas: 'Free, for Windows 10 and 11' },
-    ja: { tag: 'あなたのキャラが、デスクトップで暮らす。', f: ['壁紙', 'チャット', 'シーン', '配信'], bas: '無料、Windows 10 / 11 対応', font: 'Yu Gothic UI' },
-    'zh-CN': { tag: '你的角色，住在你的桌面上。', f: ['动态壁纸', '聊天', '场景', '直播'], bas: '免费，支持 Windows 10 和 11', font: 'Microsoft YaHei UI' },
-    es: { tag: 'Tu personaje vive en tu escritorio.', f: ['Fondo', 'Chat', 'Escenas', 'Streaming'], bas: 'Gratis, para Windows 10 y 11' },
+    fr: { tag: 'Ton personnage vit sur ton bureau.', f: ['Fond d’écran', 'Discussion', 'Scènes', 'Streaming'], bas: 'Gratuit, pour Windows 10, 11 et Linux' },
+    en: { tag: 'Your character lives on your desktop.', f: ['Wallpaper', 'Chat', 'Scenes', 'Streaming'], bas: 'Free, for Windows 10, 11 and Linux' },
+    ja: { tag: 'あなたのキャラが、デスクトップで暮らす。', f: ['壁紙', 'チャット', 'シーン', '配信'], bas: '無料、Windows 10 / 11・Linux 対応', font: 'Yu Gothic UI' },
+    'zh-CN': { tag: '你的角色，住在你的桌面上。', f: ['动态壁纸', '聊天', '场景', '直播'], bas: '免费，支持 Windows 10、11 和 Linux', font: 'Microsoft YaHei UI' },
+    es: { tag: 'Tu personaje vive en tu escritorio.', f: ['Fondo', 'Chat', 'Escenas', 'Streaming'], bas: 'Gratis, para Windows 10, 11 y Linux' },
   };
   const lang = new URLSearchParams(location.search).get('lang') || 'fr';
   const T = TEXT[lang] ?? TEXT.en;
