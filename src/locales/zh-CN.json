@@ -2477,5 +2477,22 @@
   "Rechoisir la fenêtre du jeu": "重新选择游戏窗口",
   "La fenêtre est demandée à la prochaine capture, puis retenue pour ce jeu.": "下次截图时会询问窗口，之后为该游戏记住。",
   "Source choisie": "已选来源",
-  "Choisir la fenêtre": "选择窗口"
+  "Choisir la fenêtre": "选择窗口",
+  "Mises à jour": "更新",
+  "Nouvelles versions": "新版本",
+  "Installer automatiquement": "自动安装",
+  "M’avertir seulement": "仅通知我",
+  "Ne pas vérifier": "不检查",
+  "Codie Wallpaper consulte ses versions publiées sur GitHub au démarrage, au réveil du PC et une fois par jour. En automatique, la nouvelle version s’installe au démarrage ou à la fermeture, jamais pendant un jeu ou un live.": "Codie Wallpaper 会在启动时、电脑唤醒时以及每天一次检查 GitHub 上发布的版本。自动模式下，新版本会在启动或退出时安装，绝不会在游戏或直播期间进行。",
+  "Rechercher une mise à jour": "检查更新",
+  "Installer la version {v} et redémarrer": "安装版本 {v} 并重新启动",
+  "Téléchargement de la version {v}…": "正在下载版本 {v}…",
+  "La version {v} est prête : elle s’installera à la fermeture, ou tout de suite depuis le menu de l’icône.": "版本 {v} 已就绪：将在退出时安装，也可以通过托盘图标菜单立即安装。",
+  "La version {v} est disponible : installe-la depuis le menu de l’icône.": "版本 {v} 可用：请通过托盘图标菜单安装。",
+  "Codie Wallpaper est à jour.": "Codie Wallpaper 已是最新版本。",
+  "Vérification impossible : {e}": "无法检查：{e}",
+  "Disponible seulement dans l’application installée.": "仅在已安装的应用中可用。",
+  "Recherche…": "正在检查…",
+  "Dernière vérification : {d}": "上次检查：{d}",
+  "Les secrets de l’application sont illisibles : déverrouille le trousseau du système, puis relance Codie Wallpaper. Si le problème persiste, supprime le fichier vault.key du dossier des données ; il faudra réappairer le Pod et ressaisir tes clés.": "无法读取应用的机密信息：请解锁系统密钥环，然后重新启动 Codie Wallpaper。如果问题仍然存在，请删除数据文件夹中的 vault.key 文件；之后需要重新配对 Pod 并重新输入密钥。"
 }

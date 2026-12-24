@@ -41,6 +41,7 @@ Code original de CVincent, voir [CodieHub](https://codiehub.com/en/workshop/work
 - **Studio d’animation** (Réglages › Animations, ou l’icône de la barre des tâches) : crée ou retouche des animations sur ton personnage (IK ou squelette, préréglages de mains, expressions, capture de pose depuis la webcam ou une vidéo, respiration automatique réglable, en cycles égaux, ajoutée à la lecture et à l’export sans créer de clés ; boucle avec clé fantôme sur la dernière image ; son de référence (mp3, wav…) joué pendant la lecture avec sa forme d’onde sous la frise, non exporté ; frise zoomable à la molette et navigable ; vidéo ou image de capture affichée en fond de la vue, calée sur la frise ; caméra verrouillable et 9 angles enregistrables, touches 1 à 9 ; outils déplacer et tourner, touches T et R, avec un transformateur dans le coin de la vue), puis envoie-les au fond d’écran en `.vrma`. Projets `.codieanim` dans `%APPDATA%\codie-wallpaper\anim-editor\projets`. Claude peut t’aider dans le studio par MCP (`npm run studio:mcp`).
 - **Accueil** : au premier démarrage, une scène par défaut et, une fois le Pod appairé, le choix du personnage à afficher.
 - **Le Pod est trouvé tout seul sur le réseau** (mDNS), même si son adresse IP change.
+- **Mises à jour automatiques** depuis les releases GitHub (application installée seulement) : installer automatiquement, avertir seulement ou ne pas vérifier.
 - **5 langues** : français, English, 日本語, 简体中文, Español (Réglages › menu de langue ; par défaut, la langue de Windows).
 
 ## Linux (AppImage)

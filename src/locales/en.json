@@ -2477,5 +2477,22 @@
   "Rechoisir la fenêtre du jeu": "Choose the game window again",
   "La fenêtre est demandée à la prochaine capture, puis retenue pour ce jeu.": "The window is asked for at the next capture, then remembered for this game.",
   "Source choisie": "Chosen source",
-  "Choisir la fenêtre": "Choose window"
+  "Choisir la fenêtre": "Choose window",
+  "Mises à jour": "Updates",
+  "Nouvelles versions": "New versions",
+  "Installer automatiquement": "Install automatically",
+  "M’avertir seulement": "Only notify me",
+  "Ne pas vérifier": "Do not check",
+  "Codie Wallpaper consulte ses versions publiées sur GitHub au démarrage, au réveil du PC et une fois par jour. En automatique, la nouvelle version s’installe au démarrage ou à la fermeture, jamais pendant un jeu ou un live.": "Codie Wallpaper checks its published versions on GitHub at startup, when the PC wakes up and once a day. In automatic mode, the new version installs at startup or on exit, never during a game or a live stream.",
+  "Rechercher une mise à jour": "Check for updates",
+  "Installer la version {v} et redémarrer": "Install version {v} and restart",
+  "Téléchargement de la version {v}…": "Downloading version {v}…",
+  "La version {v} est prête : elle s’installera à la fermeture, ou tout de suite depuis le menu de l’icône.": "Version {v} is ready: it will install on exit, or right away from the tray icon menu.",
+  "La version {v} est disponible : installe-la depuis le menu de l’icône.": "Version {v} is available: install it from the tray icon menu.",
+  "Codie Wallpaper est à jour.": "Codie Wallpaper is up to date.",
+  "Vérification impossible : {e}": "Could not check: {e}",
+  "Disponible seulement dans l’application installée.": "Only available in the installed app.",
+  "Recherche…": "Checking…",
+  "Dernière vérification : {d}": "Last checked: {d}",
+  "Les secrets de l’application sont illisibles : déverrouille le trousseau du système, puis relance Codie Wallpaper. Si le problème persiste, supprime le fichier vault.key du dossier des données ; il faudra réappairer le Pod et ressaisir tes clés.": "The app’s secrets cannot be read: unlock the system keyring, then restart Codie Wallpaper. If the problem persists, delete the vault.key file from the data folder; you will need to pair the Pod and enter your keys again."
 }

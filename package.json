@@ -26,6 +26,7 @@
     "@pixiv/three-vrm": "^3.4.0",
     "@pixiv/three-vrm-animation": "^3.6.1",
     "bonjour-service": "^1.4.4",
+    "electron-updater": "^6.8.11",
     "fflate": "^0.8.2",
     "koffi": "^2.10.0",
     "three": "^0.170.0",
@@ -48,6 +49,11 @@
   },
   "bugs": "https://github.com/vincentchevalier711/CodieWallpaper/issues",
   "build": {
+    "publish": {
+      "provider": "github",
+      "owner": "vincentchevalier711",
+      "repo": "CodieWallpaper"
+    },
     "appId": "community.codie.wallpaper",
     "productName": "Codie Wallpaper",
     "copyright": "Copyright © 2026 Codie Wallpaper contributors",

@@ -29,6 +29,7 @@ Original code by CVincent, see [CodieHub](https://codiehub.com/en/workshop/works
 - **Automatic pause** when nobody can see the wallpaper or another program needs the GPU.
 - **Built-in idle animations**, breathing, blinking, eyes that follow the mouse, and a greeting when the mouse comes back.
 - **Automatic Pod discovery** on the network (mDNS), even if its IP address changes.
+- **Automatic updates** from GitHub releases (installed app only): install automatically, only notify, or never check.
 - **5 languages**: French, English, Japanese, Simplified Chinese and Spanish.
 
 Outside content (chat, stream events, screenshots, images) can **never** trigger a tool. This rule cannot be turned off.

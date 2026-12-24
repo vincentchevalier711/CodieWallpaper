@@ -36,6 +36,7 @@ function render() {
   }
   $('lookAtCursor').checked = !!settings.lookAtCursor;
   $('startAtLogin').checked = !!settings.startAtLogin;
+  $('updateMode').value = settings.updates ?? 'auto';
   $('animBuiltin').checked = settings.animBuiltin !== false;
   $('speech').value = settings.speech ?? 'client';
   $('animGreet').checked = !!settings.animGreet;
@@ -58,6 +59,7 @@ for (const id of SLIDERS) {
 }
 $('lookAtCursor').onchange = e => set({ lookAtCursor: e.target.checked });
 $('startAtLogin').onchange = e => set({ startAtLogin: e.target.checked });
+$('updateMode').onchange = e => set({ updates: e.target.value });
 $('animBuiltin').onchange = e => set({ animBuiltin: e.target.checked });
 $('speech').onchange = e => set({ speech: e.target.value });
 $('animGreet').onchange = e => set({ animGreet: e.target.checked });
@@ -471,6 +473,25 @@ api.appInfo().then(i => {
   }));
 }).catch(() => {});
 $('openFolder').onclick = () => api.openAppFolder();
+
+// ---- Mises à jour ----
+let update = null;
+function renderUpdate(s) {
+  update = s;
+  const v = { v: s.version };
+  const ready = ['available', 'ready'].includes(s.state);
+  $('updateBtn').textContent = ready ? t('Installer la version {v} et redémarrer', v) : t('Rechercher une mise à jour');
+  $('updateBtn').disabled = !s.supported || ['checking', 'downloading'].includes(s.state);
+  $('updateState').textContent = !s.supported ? t('Disponible seulement dans l’application installée.')
+    : s.state === 'checking' ? t('Recherche…')
+    : s.state === 'downloading' ? t('Téléchargement de la version {v}…', v)
+    : s.state === 'error' ? t('Vérification impossible : {e}', { e: s.error })
+    : s.state === 'none' ? t('Codie Wallpaper est à jour.')
+    : !ready && s.lastCheck ? t('Dernière vérification : {d}', { d: new Date(s.lastCheck).toLocaleString() }) : '';
+}
+$('updateBtn').onclick = () => (['available', 'ready'].includes(update?.state) ? api.updateInstall() : api.updateCheck()).catch(e => status(e.message, true));
+api.on('updates', renderUpdate);
+api.updateStatus().then(renderUpdate).catch(() => {});
 
 // Page de départ : ?page=…, sinon la dernière ouverte (Connexion si aucun Pod).
 const wanted = new URLSearchParams(location.search).get('page');

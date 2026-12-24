@@ -2479,5 +2479,22 @@
   "Rechoisir la fenêtre du jeu",
   "La fenêtre est demandée à la prochaine capture, puis retenue pour ce jeu.",
   "Source choisie",
-  "Choisir la fenêtre"
+  "Choisir la fenêtre",
+  "Mises à jour",
+  "Nouvelles versions",
+  "Installer automatiquement",
+  "M’avertir seulement",
+  "Ne pas vérifier",
+  "Codie Wallpaper consulte ses versions publiées sur GitHub au démarrage, au réveil du PC et une fois par jour. En automatique, la nouvelle version s’installe au démarrage ou à la fermeture, jamais pendant un jeu ou un live.",
+  "Rechercher une mise à jour",
+  "Installer la version {v} et redémarrer",
+  "Téléchargement de la version {v}…",
+  "La version {v} est prête : elle s’installera à la fermeture, ou tout de suite depuis le menu de l’icône.",
+  "La version {v} est disponible : installe-la depuis le menu de l’icône.",
+  "Codie Wallpaper est à jour.",
+  "Vérification impossible : {e}",
+  "Disponible seulement dans l’application installée.",
+  "Recherche…",
+  "Dernière vérification : {d}",
+  "Les secrets de l’application sont illisibles : déverrouille le trousseau du système, puis relance Codie Wallpaper. Si le problème persiste, supprime le fichier vault.key du dossier des données ; il faudra réappairer le Pod et ressaisir tes clés."
 ]

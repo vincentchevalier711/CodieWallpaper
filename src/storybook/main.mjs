@@ -126,6 +126,9 @@ const handlers = {
   'tools:slots': () => ({ ours: 2, others: 2, online: 'online', plugin: false }),
   'tools:log': () => [{ at: Date.now() - 120000, who: 'ComfyUI', tool: 'generate_image', result: 'réussi', ms: 14000 }],
   'platforms:status': () => ({ twitchBot: { state: 'off', connected: false, login: null }, youtube: { state: 'off' }, kick: { state: 'off' }, streamerbot: { state: 'off' }, youtubeKey: false }),
+  'updates:status': () => story.updates ?? { supported: true, state: 'none', version: null, error: null, lastCheck: 0 },
+  'updates:check': () => story.updates ?? { supported: true, state: 'none', version: null, error: null, lastCheck: 0 },
+  'updates:install': () => null,
   'app:info': () => ({ version: JSON.parse(fs.readFileSync(path.join(SRC, '..', 'package.json'), 'utf8')).version, electron: process.versions.electron, home: '%APPDATA%\\codie-wallpaper', packaged: false }),
 };
 const channels = [...fs.readFileSync(PRELOAD, 'utf8').matchAll(/call\('([^']+)'/g)].map(m => m[1]);
