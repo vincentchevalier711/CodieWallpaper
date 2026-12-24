@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import * as vault from '../src/main/vault.mjs';
+import { saveDevice, setProtector } from '../src/shared/device.mjs';
 
 // Faux safeStorage : préfixe « v1 » ; locked imite un trousseau verrouillé.
 const store = (locked = false) => ({
@@ -28,5 +29,25 @@ test('coffre : aller-retour, anciens secrets, clé jamais écrasée', async () =
   assert.equal(await vault.init(store(true), dir), false);
   assert.deepEqual(fs.readFileSync(path.join(dir, 'vault.key')), before);
   assert.throws(() => vault.encrypt('x'));
+  assert.equal(vault.isLocked(), true);
+  assert.equal(await vault.init({ ...store(), isAsyncEncryptionAvailable: async () => false }, dir), false);
+  assert.equal(vault.isLocked(), true, 'trousseau absent mais clé existante');
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('coffre verrouillé : le secret du Pod n’est jamais écrit en clair', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'codie-vault-'));
+  const home = process.env.CODIE_WALLPAPER_HOME;
+  process.env.CODIE_WALLPAPER_HOME = dir;
+  try {
+    await vault.init(store(), dir);
+    await vault.init(store(true), dir);
+    setProtector(vault);
+    assert.throws(() => saveDevice({ deviceId: 'd', secret: 'tres-secret' }), /illisibles/);
+    assert.deepEqual(fs.readdirSync(dir), ['vault.key']);
+  } finally {
+    setProtector(null);
+    if (home === undefined) delete process.env.CODIE_WALLPAPER_HOME; else process.env.CODIE_WALLPAPER_HOME = home;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

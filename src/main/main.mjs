@@ -1,4 +1,4 @@
-import { app, BrowserWindow, WebContentsView, ipcMain, Menu, Tray, nativeImage, nativeTheme, safeStorage, screen, dialog, shell, globalShortcut } from 'electron';
+import { app, BrowserWindow, WebContentsView, ipcMain, Menu, Tray, nativeImage, nativeTheme, safeStorage, screen, dialog, shell, globalShortcut, powerMonitor, Notification } from 'electron';
 import { execFile, spawn } from 'node:child_process';
 import os from 'node:os';
 import fs from 'node:fs';
@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Device, appHome, loadDevice, saveDevice, setProtector, listDevices, activateDevice, forgetDevice, renameDevice } from '../shared/device.mjs';
 import * as vault from './vault.mjs';
+import { UpdateService } from './updates.mjs';
 import { discoverPods } from '../shared/discovery.mjs';
 import { exportModel, importLocalVrm, listCustomModels, listLocalVrms } from '../shared/models.mjs';
 import { registerStudioScheme, setupStudio, openStudio } from './studio.mjs';
@@ -48,6 +49,8 @@ const SETTINGS = () => path.join(appHome(), 'settings.json');
 // Les données d'Electron (dont la clé de chiffrement de Windows) vont dans le
 // même dossier que celles de l'application, quel que soit son nom installé.
 app.setPath('userData', appHome());
+// Même identifiant que le raccourci installé : Windows l'exige pour afficher les notifications.
+if (process.platform === 'win32' && app.isPackaged) app.setAppUserModelId('community.codie.wallpaper');
 const LINUX = process.platform === 'linux';
 const WIN = process.platform === 'win32';
 const KDE = LINUX && /KDE/i.test(process.env.XDG_CURRENT_DESKTOP ?? '');
@@ -73,6 +76,7 @@ const DEFAULTS = {
   model: null,            // { vrm, character, outfit, slot, cloth }
   displayId: null,        // écran du fond d'écran (null = principal)
   displayLabel: null,     // nom du moniteur choisi, si son id change (pilote, câble)
+  updates: 'auto',        // mises à jour : auto | notify (avertir seulement) | off
   startAtLogin: false,    // lancer au démarrage de Windows (reflète le réglage système)
   offsetX: 0.25,          // -1..1, part de la largeur
   offsetY: 0,             // -1..1, part de la hauteur
@@ -924,8 +928,45 @@ function createTray() {
     ] : []),
     { label: t('Recharger le fond d’écran'), click: () => { wallpaperWin?.destroy(); createWallpaper(); } },
     { type: 'separator' },
+    ...updateMenu(),
     { label: t('Quitter'), click: () => app.quit() },
   ]));
+}
+
+// ---- Mises à jour (releases GitHub) ---------------------------------------------------
+const updates = new UpdateService({
+  file: path.join(appHome(), 'updates.json'),
+  // Application installée seulement ; jamais en développement, en démo ni pendant les tests cachés.
+  supported: app.isPackaged && !process.env.CODIE_WP_DEMO && !process.env.CODIE_WP_HIDDEN && (WIN || (LINUX && !!process.env.APPIMAGE)),
+  mode: () => settings.updates,
+  // Jeu, stream, conversation ou fenêtre ouverte (travail non enregistré) : ne pas redémarrer.
+  busy: () => !!game.active || !!share.status.enabled || chat.active.size > 0 || BrowserWindow.getAllWindows().some(w => w !== wallpaperWin && w.isVisible()),
+  load: async () => (await import('electron-updater')).default.autoUpdater,
+  onChange: s => { if (tray) createTray(); controlWin?.webContents.send('updates', s); },
+  onAvailable: s => {
+    if (game.active || share.status.enabled) return; // le menu de l'icône l'indique déjà
+    notifyUpdate(s.state === 'ready' ? t('La version {v} est prête : elle s’installera à la fermeture, ou tout de suite depuis le menu de l’icône.', { v: s.version }) : t('La version {v} est disponible : installe-la depuis le menu de l’icône.', { v: s.version }));
+  },
+  log: line => fs.appendFile(path.join(appHome(), 'wallpaper.log'), `${new Date().toISOString()} ${line}\n`, () => {}),
+});
+function notifyUpdate(body) { if (Notification.isSupported()) new Notification({ title: 'Codie Wallpaper', body, icon: ICON, silent: true }).show(); }
+function updateMenu() {
+  const { supported, state, version } = updates.status;
+  if (!supported) return [];
+  const item = ['available', 'ready'].includes(state) ? { label: t('Installer la version {v} et redémarrer', { v: version }), click: () => updates.install() }
+    : state === 'downloading' ? { label: t('Téléchargement de la version {v}…', { v: version }), enabled: false }
+    : { label: t('Rechercher une mise à jour'), enabled: state !== 'checking', click: async () => {
+      const s = await updates.check('manual');
+      if (s.state === 'none') notifyUpdate(t('Codie Wallpaper est à jour.'));
+      else if (s.state === 'error') notifyUpdate(t('Vérification impossible : {e}', { e: s.error }));
+    } };
+  return [item, { type: 'separator' }];
+}
+function startUpdates() {
+  if (!updates.supported) return;
+  updates.check('startup');
+  setInterval(() => updates.check('daily'), 3600e3);
+  powerMonitor.on('resume', () => setTimeout(() => updates.check('wake'), 30e3)); // le temps que le réseau revienne
 }
 
 // ---- Micro du PC ---------------------------------------------------------------------
@@ -1514,6 +1555,7 @@ ipcMain.handle('settings:set', ok(patch => {
   if (displayChanged) { delete settings.characterPos; placeWallpaper(); }
   if (patch.screenShare) { share.reconfigure(); syncOverlay(); }
   if (patch.performance) perf.reconfigure();
+  if (patch.updates !== undefined) updates.reconfigure();
   if (patch.voiceInput || patch.companion) mic.apply();
   if (patch.companion && (patch.companion.paused === true) !== wasPaused) onCommentsPaused(patch.companion.paused === true);
   if (patch.companion) syncTools();
@@ -1567,6 +1609,7 @@ ipcMain.handle('animations:play', ok(id => { wallpaperWin?.webContents.send('ani
 ipcMain.handle('animations:openFolder', ok(() => shell.openPath(ANIM_DIR())));
 
 ipcMain.handle('device:pairRequest', ok(async host => {
+  if (vault.isLocked()) throw new Error(vault.LOCKED_MESSAGE); // avant de demander un code au Pod
   device = new Device({ host });
   await device.ping();
   return device.pairRequest();
@@ -1808,6 +1851,9 @@ ipcMain.handle('lights:open', ok(async projectId => {
   if (projectId) { await openLightsReady({ hidden: false }); lightsWin?.webContents.send('lights:load', projectId); }
 }));
 ipcMain.handle('lights:saved', ok(() => { controlWin?.webContents.send('lights:saved'); }));
+ipcMain.handle('updates:status', ok(() => updates.status));
+ipcMain.handle('updates:check', ok(() => updates.check('manual')));
+ipcMain.handle('updates:install', ok(() => updates.install()));
 ipcMain.handle('app:info', ok(() => ({ version: app.getVersion(), home: appHome(), electron: process.versions.electron, packaged: app.isPackaged })));
 ipcMain.handle('app:openFolder', ok(() => shell.openPath(appHome())));
 ipcMain.handle('perf:pickApp', ok(async () => {
@@ -1847,7 +1893,8 @@ ipcMain.handle('device:api', ok((method, sub, body) => dev().request(method, `/v
 
 app.whenReady().then(async () => {
   setLanguage(resolveLanguage(settings.language, app.getLocale()));
-  if (await vault.init(safeStorage, appHome())) setProtector(vault);
+  // Coffre verrouillé : il reste branché, pour refuser l'enregistrement plutôt que d'écrire en clair.
+  if (await vault.init(safeStorage, appHome()) || vault.isLocked()) setProtector(vault);
   if (!SHOTS) createTray();
   // Le démarrage automatique peut aussi être coupé dans le Gestionnaire des tâches.
   try { settings.startAtLogin = isStartAtLogin(); } catch { /* non pris en charge */ }
@@ -1875,6 +1922,7 @@ app.whenReady().then(async () => {
   if (process.env.CODIE_WP_RENDER) { renderCharacter(process.env.CODIE_WP_RENDER).catch(e => fs.appendFileSync(path.join(appHome(), 'wallpaper.log'), `rendu : ${e.stack}\n`)).finally(() => app.exit(0)); return; }
   if (SHOTS) { runScreenshots(SHOTS).catch(e => fs.appendFileSync(path.join(appHome(), 'wallpaper.log'), `captures : ${e.stack}\n`)).finally(() => app.exit(0)); return; }
   if (!process.env.CODIE_WP_HIDDEN) { createWallpaper(); waitForChosenDisplay(); perf.start(); }
+  startUpdates();
   if (!SHOTS) { mic.apply(); game.start(); if (!DEMO) mcp.refresh().catch(() => {}); }
   // Diagnostic caché : CODIE_WP_MICTEST=1 note dans le journal les micros et le niveau pendant 4 s (rien n'est envoyé).
   if (process.env.CODIE_WP_MICTEST) setTimeout(async () => {

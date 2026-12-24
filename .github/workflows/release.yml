@@ -129,7 +129,10 @@ jobs:
           shopt -s nullglob
           files=(dist/*.exe dist/*.AppImage)
           [ ${#files[@]} -eq 1 ] || { echo "::error::Un seul fichier attendu, trouvé : ${files[*]:-aucun}"; exit 1; }
-          gh release upload "v$VERSION" "${files[0]}"
+          # latest*.yml (version et empreinte) : lu par les mises à jour automatiques.
+          meta=(dist/latest*.yml)
+          [ ${#meta[@]} -eq 1 ] || { echo "::error::latest.yml absent ou en double : ${meta[*]:-aucun}"; exit 1; }
+          gh release upload "v$VERSION" "${files[0]}" "${meta[0]}" dist/*.blockmap
 
   checksums:
     needs: [prepare, build]

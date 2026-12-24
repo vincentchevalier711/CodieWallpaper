@@ -134,6 +134,7 @@ export const STORIES = [
   { id: 'settings-pod-lights', group: 'Réglages', title: 'Pod : lumières', ...settingsPage('pod'), scrollTo: '#lightsOn', wait: 2800 },
   { id: 'settings-pod-offline', group: 'Réglages', title: 'Pod : injoignable', ...settingsPage('pod'), api: { '*': { error: 'connect ETIMEDOUT 192.168.1.42:8081' } } },
   { id: 'settings-general', group: 'Réglages', title: 'Général', ...settingsPage('general') },
+  { id: 'settings-general-maj', group: 'Réglages', title: 'Général : mise à jour prête', ...settingsPage('general', { updates: { supported: true, state: 'ready', version: '2.2.0', error: null, lastCheck: 0 } }) },
   { id: 'chat', group: 'Discussion', title: 'Conversation', page: 'chat.html', size: { width: 460, height: 760 } },
   { id: 'chat-live', group: 'Discussion', title: 'Mode streaming en direct', page: 'chat.html', size: { width: 460, height: 760 }, share: SHARE_LIVE },
   { id: 'fool', group: 'Jeu du Fou', title: 'Début de partie', page: 'fool.html', query: { seed: '12' }, size: FOOL },

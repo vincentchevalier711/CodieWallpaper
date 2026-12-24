@@ -2477,5 +2477,22 @@
   "Rechoisir la fenêtre du jeu": "ゲームのウィンドウを選び直す",
   "La fenêtre est demandée à la prochaine capture, puis retenue pour ce jeu.": "次のキャプチャ時にウィンドウを確認し、このゲーム用に記憶します。",
   "Source choisie": "選択したソース",
-  "Choisir la fenêtre": "ウィンドウを選択"
+  "Choisir la fenêtre": "ウィンドウを選択",
+  "Mises à jour": "アップデート",
+  "Nouvelles versions": "新しいバージョン",
+  "Installer automatiquement": "自動でインストール",
+  "M’avertir seulement": "通知のみ",
+  "Ne pas vérifier": "確認しない",
+  "Codie Wallpaper consulte ses versions publiées sur GitHub au démarrage, au réveil du PC et une fois par jour. En automatique, la nouvelle version s’installe au démarrage ou à la fermeture, jamais pendant un jeu ou un live.": "Codie Wallpaper は、起動時、PC のスリープ解除時、そして1日1回、GitHub で公開されたバージョンを確認します。自動の場合、新しいバージョンは起動時または終了時にインストールされ、ゲーム中や配信中には行われません。",
+  "Rechercher une mise à jour": "アップデートを確認",
+  "Installer la version {v} et redémarrer": "バージョン {v} をインストールして再起動",
+  "Téléchargement de la version {v}…": "バージョン {v} をダウンロード中…",
+  "La version {v} est prête : elle s’installera à la fermeture, ou tout de suite depuis le menu de l’icône.": "バージョン {v} の準備ができました。終了時にインストールされます。トレイアイコンのメニューからすぐにインストールすることもできます。",
+  "La version {v} est disponible : installe-la depuis le menu de l’icône.": "バージョン {v} が利用できます。トレイアイコンのメニューからインストールしてください。",
+  "Codie Wallpaper est à jour.": "Codie Wallpaper は最新です。",
+  "Vérification impossible : {e}": "確認できませんでした：{e}",
+  "Disponible seulement dans l’application installée.": "インストール版でのみ利用できます。",
+  "Recherche…": "確認中…",
+  "Dernière vérification : {d}": "最終確認：{d}",
+  "Les secrets de l’application sont illisibles : déverrouille le trousseau du système, puis relance Codie Wallpaper. Si le problème persiste, supprime le fichier vault.key du dossier des données ; il faudra réappairer le Pod et ressaisir tes clés.": "アプリの機密情報を読み取れません。システムのキーリングのロックを解除してから、Codie Wallpaper を再起動してください。問題が続く場合は、データフォルダーの vault.key ファイルを削除してください。Pod の再ペアリングとキーの再入力が必要になります。"
 }

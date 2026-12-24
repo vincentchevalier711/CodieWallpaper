@@ -6,12 +6,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const PREFIX = 'k1:';
-let key = null;
+let key = null, locked = false;
 const legacy = new Map(); // ancien chiffré (base64) -> texte clair
 
 export const ready = () => !!key;
+// La clé existe mais le système ne la rend pas : rien ne doit être enregistré en clair à sa place.
+export const isLocked = () => locked;
+export const LOCKED_MESSAGE = 'Les secrets de l’application sont illisibles : déverrouille le trousseau du système, puis relance Codie Wallpaper. Si le problème persiste, supprime le fichier vault.key du dossier des données ; il faudra réappairer le Pod et ressaisir tes clés.';
 export function encrypt(text) {
-  if (!key) throw new Error('chiffrement indisponible');
+  if (!key) throw new Error(locked ? LOCKED_MESSAGE : 'chiffrement indisponible');
   const iv = crypto.randomBytes(12);
   const c = crypto.createCipheriv('aes-256-gcm', key, iv);
   const body = Buffer.concat([c.update(text, 'utf8'), c.final()]);
@@ -42,17 +45,18 @@ function stored(dir) {
 // store : safeStorage ; dir : dossier de l'application. À attendre avant de lire un secret.
 export async function init(store, dir) {
   key = null;
+  locked = false;
   legacy.clear();
-  if (!await store.isAsyncEncryptionAvailable()) return false;
+  const file = path.join(dir, 'vault.key');
+  if (!await store.isAsyncEncryptionAvailable()) { locked = fs.existsSync(file); return false; }
   for (const v of stored(dir)) {
     try { legacy.set(v, (await store.decryptStringAsync(Buffer.from(v, 'base64'))).result); } catch { /* illisible : laissé tel quel */ }
   }
-  const file = path.join(dir, 'vault.key');
   let saved = null;
   try { saved = fs.readFileSync(file); } catch (e) { if (e.code !== 'ENOENT') throw e; }
   if (saved) {
     // Trousseau verrouillé ou clé illisible : ne jamais la remplacer, les secrets seraient perdus.
-    try { key = Buffer.from((await store.decryptStringAsync(saved)).result, 'base64'); } catch { return false; }
+    try { key = Buffer.from((await store.decryptStringAsync(saved)).result, 'base64'); } catch { locked = true; return false; }
   } else {
     const fresh = crypto.randomBytes(32);
     const sealed = await store.encryptStringAsync(fresh.toString('base64'));

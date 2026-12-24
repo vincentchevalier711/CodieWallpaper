@@ -630,6 +630,18 @@
     <label class="check"><input type="checkbox" id="startAtLogin"> Lancer au démarrage de Windows</label>
   </section>
   <section>
+    <h2>Mises à jour</h2>
+    <label class="field">Nouvelles versions
+      <select id="updateMode">
+        <option value="auto">Installer automatiquement</option>
+        <option value="notify">M’avertir seulement</option>
+        <option value="off">Ne pas vérifier</option>
+      </select>
+    </label>
+    <p class="help">Codie Wallpaper consulte ses versions publiées sur GitHub au démarrage, au réveil du PC et une fois par jour. En automatique, la nouvelle version s’installe au démarrage ou à la fermeture, jamais pendant un jeu ou un live.</p>
+    <div class="row"><button id="updateBtn" class="ghost">Rechercher une mise à jour</button> <span id="updateState" class="muted" role="status"></span></div>
+  </section>
+  <section>
     <h2>À propos</h2>
     <dl class="kv" id="aboutInfo" translate="no"></dl>
     <div class="row"><button id="openFolder" class="ghost">Ouvrir le dossier des données</button></div>

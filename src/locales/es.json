@@ -2477,5 +2477,22 @@
   "Rechoisir la fenêtre du jeu": "Volver a elegir la ventana del juego",
   "La fenêtre est demandée à la prochaine capture, puis retenue pour ce jeu.": "La ventana se pide en la próxima captura y se recuerda para este juego.",
   "Source choisie": "Fuente elegida",
-  "Choisir la fenêtre": "Elegir ventana"
+  "Choisir la fenêtre": "Elegir ventana",
+  "Mises à jour": "Actualizaciones",
+  "Nouvelles versions": "Nuevas versiones",
+  "Installer automatiquement": "Instalar automáticamente",
+  "M’avertir seulement": "Solo avisarme",
+  "Ne pas vérifier": "No comprobar",
+  "Codie Wallpaper consulte ses versions publiées sur GitHub au démarrage, au réveil du PC et une fois par jour. En automatique, la nouvelle version s’installe au démarrage ou à la fermeture, jamais pendant un jeu ou un live.": "Codie Wallpaper consulta sus versiones publicadas en GitHub al iniciar, al reactivarse el PC y una vez al día. En modo automático, la nueva versión se instala al iniciar o al cerrar, nunca durante un juego o un directo.",
+  "Rechercher une mise à jour": "Buscar actualizaciones",
+  "Installer la version {v} et redémarrer": "Instalar la versión {v} y reiniciar",
+  "Téléchargement de la version {v}…": "Descargando la versión {v}…",
+  "La version {v} est prête : elle s’installera à la fermeture, ou tout de suite depuis le menu de l’icône.": "La versión {v} está lista: se instalará al cerrar, o ahora mismo desde el menú del icono.",
+  "La version {v} est disponible : installe-la depuis le menu de l’icône.": "La versión {v} está disponible: instálala desde el menú del icono.",
+  "Codie Wallpaper est à jour.": "Codie Wallpaper está actualizado.",
+  "Vérification impossible : {e}": "No se pudo comprobar: {e}",
+  "Disponible seulement dans l’application installée.": "Disponible solo en la aplicación instalada.",
+  "Recherche…": "Buscando…",
+  "Dernière vérification : {d}": "Última comprobación: {d}",
+  "Les secrets de l’application sont illisibles : déverrouille le trousseau du système, puis relance Codie Wallpaper. Si le problème persiste, supprime le fichier vault.key du dossier des données ; il faudra réappairer le Pod et ressaisir tes clés.": "No se pueden leer los secretos de la aplicación: desbloquea el llavero del sistema y reinicia Codie Wallpaper. Si el problema continúa, borra el archivo vault.key de la carpeta de datos; tendrás que volver a emparejar el Pod e introducir tus claves."
 }
