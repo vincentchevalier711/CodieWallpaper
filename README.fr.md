@@ -35,6 +35,7 @@ Code original de CVincent, voir [CodieHub](https://codiehub.com/en/workshop/work
   - **Personnage pour OBS** : le personnage seul, sur **fond transparent** et avec un éclairage neutre, en *Source navigateur* (pas de chroma key ni de module à installer). Cadrage propre à OBS, bouche synchronisée sur la voix, voix jouée dans OBS en option.
 - **Pause automatique** (réglages › Performances) : l’animation s’arrête quand un jeu ou une vidéo est en plein écran sur l’écran du fond, qu’une fenêtre agrandie le cache, que la session est verrouillée, qu’une application de ta liste tourne (ouverte, au premier plan ou **quand elle utilise le GPU**, pratique pour Ollama ou ComfyUI) ou que les autres programmes dépassent un seuil de charge GPU. La mesure passe par les compteurs de Windows : NVIDIA, AMD et Intel. Le fond d’écran ne se compte pas lui-même, et la reprise attend 15 s de calme pour ignorer les creux entre deux étapes de génération.
 - **Interface moderne** : fenêtres sans barre de titre classique, boutons natifs de Windows, effet Mica de Windows 11, et thème clair ou sombre qui suit Windows.
+- **Mode Vivant** (studio d’animation) : un diagramme décide de ce que fait le personnage au repos, quand il change de pose (debout, à genoux) et quels gestes vont avec chaque émotion, le salut et la parole.
 - **Animations de repos intégrées** : regarder autour, pencher la tête, s’étirer, mains dans le dos, changer d’appui, petit sourire, coucou, et bâiller ou somnoler la nuit. Plus une respiration permanente, le clignement des yeux et le regard qui suit la souris.
 - **Présence** : elle te salue quand ta souris revient près d’elle.
 - **Bibliothèque d’animations de la communauté** : fichiers `.vrma`, `.fbx` (Mixamo), `.vmd` (MikuMikuDance) et packs `.zip`.
@@ -92,7 +93,7 @@ L’icône de la barre des tâches rouvre les réglages : clic droit, puis **Ré
 
 ## Ajouter des animations
 
-Les animations s’ajoutent dans la section **Bibliothèque de la communauté** : glisse-dépose des fichiers dans la fenêtre, ou utilise **Importer…**.
+Les animations s’ajoutent dans **Réglages › Animations › Mes animations** : glisse-dépose des fichiers dans la fenêtre, ou utilise **Importer…**.
 
 | Format | Origine | Remarque |
 |---|---|---|
@@ -101,17 +102,9 @@ Les animations s’ajoutent dans la section **Bibliothèque de la communauté** 
 | `.vmd` | MikuMikuDance (MMD) | Mouvements de danse MMD, convertis à l’import vers le squelette VRM : pose A des bras ramenée en pose T, IK des jambes (pieds plantés), translations de センター mises à l’échelle du personnage, voyelles et clignements vers les expressions VRM. Seules les expressions contenues dans le fichier du mouvement sont reprises : les fichiers d’expressions séparés (`face.vmd`, `lip.vmd`) ne s’importent pas seuls. |
 | `.zip` | Pack partagé par la communauté | Contient des `.vrma`, `.fbx` ou `.vmd`, et un `pack.json` facultatif. |
 
-Chaque animation peut être activée ou désactivée, et a une **catégorie** et une **fréquence** :
+Une animation ajoutée se joue une fois placée dans le diagramme du mode **Vivant** (**Réglages › Animations › Ouvrir le studio d’animation**). Chacune peut aussi être désactivée.
 
-| Catégorie | Quand elle est jouée |
-|---|---|
-| **Repos** (`idle`) | Au hasard, toutes les 5 à 15 secondes. |
-| **Salut** (`greeting`) | Quand la souris revient près du personnage, et rarement au hasard. |
-| **Nuit** (`sleepy`) | Seulement entre 23 h et 6 h. |
-| **Geste** (`gesture`) | Seulement comme geste d’une émotion (Réglages › Animations), jamais au hasard. |
-| **Parole** (`talk`) | Quand le Pod commence à parler. |
-
-La catégorie est devinée d’après le nom du fichier : `wave` et `hello` donnent Salut, `yawn` et `sleep` donnent Nuit, `talk` donne Parole. Tu peux la changer ensuite.
+La catégorie d’un pack (`idle`, `greeting`, `sleepy`, `talk` ou `gesture`) sert seulement à remplir le diagramme à sa première création.
 
 ### Créer un pack
 
@@ -131,7 +124,7 @@ Mets tes fichiers dans un `.zip`, avec un `pack.json` à la racine. Un modèle s
 }
 ```
 
-`weight` vaut entre 0,2 et 3 : plus il est grand, plus l’animation revient souvent. Tous les champs sont facultatifs.
+`weight` vaut entre 0,2 et 3 et sert de la même façon. Tous les champs sont facultatifs.
 
 **Avant de partager un pack, vérifie que tu as le droit de redistribuer ses animations.** Les animations Mixamo peuvent être utilisées dans tes projets, mais pas forcément redistribuées telles quelles. Le plus sûr est de partager des animations que tu as créées toi-même, ou dont la licence le permet.
 
