@@ -101,9 +101,21 @@ To make a pack, put your files in a `.zip` with a `pack.json` at its root. See [
 
 **Only share animations you are allowed to redistribute.** Mixamo animations can be used in your projects, but not necessarily redistributed as they are.
 
+### Alive mode
+
+Open the studio from **Settings › Animations › Open animation studio**, then choose **Alive** at the top. The diagram shows everything the character does:
+
+- **Loop**: a pose she stays in, such as standing or kneeling. Its outputs are what can happen there: idle, greeting, speech and each emotion.
+- **Play once**: one animation, then back to the loop, or on to another loop to change pose.
+- **Random group**: several animations to choose from. On the idle output, a new random delay is drawn each time.
+
+Drag an animation from the library into the diagram, then link it to an output. An emotion without a link only changes her face. The wallpaper, scenes that use the “Alive” pose and the OBS page all follow this diagram. **Default** brings back the original one, and Ctrl+Z undoes it.
+
+VRM 1 and VRM 0.x models are supported.
+
 ### Animation studio
 
-Create or edit animations on your own character: IK or skeleton, hand presets, expressions, pose capture from a webcam or a video, reference audio and video, and `.vrma` export. Claude can help through MCP (`npm run studio:mcp`).
+Create or edit animations on your own character: IK or skeleton, hand presets, expressions, pose capture from a webcam or a video, reference audio and video, and `.vrma` export. An animation can start from the character's current pose instead of a fixed one: leave the first frames without a key. Claude can help through MCP (`npm run studio:mcp`).
 
 ## Scenes
 
