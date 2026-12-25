@@ -28,7 +28,7 @@ const BONES = Object.keys(REST);
 // Une variante : durée, poids de tirage, et pour chaque os une liste de
 // [temps, dx, dy, dz] (décalage par rapport au repos, en radians). Les os
 // absents restent au repos. `face` anime des expressions : [temps, valeur].
-const IDLE_LOOP = {
+export const IDLE_LOOP = {
   duration: 6,
   bones: {
     hips: [[0, 0, 0, 0], [3, 0, 0.03, 0.015], [6, 0, 0, 0]],
@@ -163,9 +163,12 @@ function sample(keys, t) {
   return keys[keys.length - 1].slice(1);
 }
 
-// Construit un AnimationClip sur les os normalisés du VRM.
-function buildClip(name, def, vrm) {
+// Construit un AnimationClip sur les os normalisés du VRM. Les angles sont écrits
+// pour un modèle tourné vers +Z (VRM 1). Un VRM 0.x regarde vers -Z : ses axes X
+// et Z sont inversés, sinon la rotation qui baisse les bras les lève.
+export function buildClip(name, def, vrm) {
   const fps = 30, n = Math.ceil(def.duration * fps) + 1;
+  const m = vrm.meta?.metaVersion === '0' ? -1 : 1;
   const tracks = [];
   for (const bone of BONES) {
     const node = vrm.humanoid.getNormalizedBoneNode(bone);
@@ -175,6 +178,7 @@ function buildClip(name, def, vrm) {
       const t = Math.min(i / fps, def.duration);
       const d = sample(def.bones[bone], t), r = REST[bone];
       _q.setFromEuler(_e.set(r[0] + d[0], r[1] + d[1], r[2] + d[2]));
+      _q.set(_q.x * m, _q.y, _q.z * m, _q.w);
       times[i] = t;
       _q.toArray(values, i * 4);
     }
