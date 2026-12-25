@@ -114,7 +114,7 @@ Create or edit animations on your own character: IK or skeleton, hand presets, e
 The scene editor composes a complete wallpaper:
 
 - **Layers**: images, videos, colours and gradients, behind or in front of the character, with blur, blend modes and mouse parallax.
-- **Character positions**: several positions, each with its own zoom, rotation, pose and gaze.
+- **Character positions**: several positions, each with its own zoom, rotation, pose and gaze. An animation can loop or play once and move on to the next position; each position can last a set time or stay permanently, and allow speech and greeting gestures.
 - **Lighting**: ambient, key and rim lights, with presets.
 
 **Share** creates a single `.codiescene` file. Scenes only contain data: the import rejects paths outside the scene folder and unexpected file types. Examples are in [`examples/scenes`](examples/scenes).
