@@ -9,6 +9,7 @@ import { t } from '../renderer/i18n.mjs';
 import { Rig, EFFECTORS, BONE_LABEL, BODY_BONES, FINGER_BONES, isFinger, mirrorFk, mirrorFingers, mirrorName, util } from './rig.mjs';
 import { TakeStore } from './take-store.mjs';
 import { AliveUI } from './alive-ui.mjs';
+import { setupPanes } from './panes.mjs';
 import { PosePlayer, autoMove, linkedPose, moment, restPose } from '../renderer/takes.mjs';
 import { newAnimation, leadOf, evaluate, fkAt, convertMode, analyze, reduceKeys, smoothKeys, keyAt, frameOf, timeOf, frameCount, sortKeys, EXPRESSIONS, EXPRESSION_LABEL, TRACKED } from './anim.mjs';
 import { PRESETS, handRotations, presetList, resolveContact } from './hands.mjs';
@@ -1286,7 +1287,7 @@ const animTake = (breath = true) => {
 const refTake = async ref => {
   if (!ref?.id) return null;
   if (!ref.id.startsWith('stance:')) return store.load(ref.id);
-  const s = alive.alive?.stances.find(x => x.id === ref.id.slice(7));
+  const s = alive.loop(ref.id.slice(7));
   if (!s) throw new Error(t('cette pose n’existe plus'));
   return store.stance(s);
 };
@@ -1329,7 +1330,7 @@ function refreshLinkUI() {
   if (!S.anim || !alive.alive) return;
   const refs = S.anim.refs ?? {}, lead = leadOf(S.anim), sec = v => v.toFixed(2).replace('.', ',');
   const fill = (sel, ref, none) => {
-    const groups = [[t('Poses de base'), alive.stances.map(s => [`stance:${s.id}`, s.name])], [t('Mes animations'), store.items.filter(a => a.id !== S.anim.library).map(a => [`lib:${a.id}`, a.label])], [t('Mouvements intégrés'), store.builtin.map(a => [`builtin:${a.id}`, t(a.label)])]];
+    const groups = [[t('Poses de base'), alive.loops.map(s => [`stance:${s.id}`, s.name])], [t('Mes animations'), store.items.filter(a => a.id !== S.anim.library).map(a => [`lib:${a.id}`, a.label])], [t('Mouvements intégrés'), store.builtin.map(a => [`builtin:${a.id}`, t(a.label)])]];
     sel.replaceChildren(new Option(none, ''), ...groups.filter(g => g[1].length).map(([label, list]) => { const g = document.createElement('optgroup'); g.label = label; g.append(...list.map(([v, l]) => new Option(l, v))); return g; }));
     sel.value = ref?.id ?? '';
   };
@@ -1346,9 +1347,9 @@ function refreshLinkUI() {
     btn.onclick = () => setLead(id === 'leadIn' ? 'in' : 'out', !(v > 0));
   }
   $('chainBtn').textContent = S.chain ? t('⏹ Arrêter') : t('▶ Tester l’enchaînement');
-  const p = S.anim.place, at = p && alive.alive.stances.find(s => s.id === (p.stance ?? p.from));
+  const p = S.anim.place, at = p && alive.loop(p.stance);
   $('placeInfo').hidden = !at;
-  if (at) $('placeInfo').textContent = t('À l’enregistrement, elle sera placée dans le mode Vivant ({where}).', { where: p.kind === 'transition' ? `${at.name} → ${alive.name(p.to)}` : at.name });
+  if (at) $('placeInfo').textContent = t('À l’enregistrement, elle sera placée dans le mode Vivant ({where}).', { where: p.to ? `${at.name} → ${alive.name(p.to)}` : at.name });
 }
 // Test : fin de ce qui précède, animation, puis arrivée, comme à l'écran.
 function startChain() {
@@ -1389,7 +1390,7 @@ async function createLinked({ start, end, name, place, duration = 2, loop = fals
   const cameras = S.anim?.cameras, a = makeNew({ duration: loop ? 4 : duration });
   const key = (f, p) => ({ t: timeOf(a, f), body: a.mode === 'ik' ? S.rig.ikFromFk(p.fk) : p.fk, fingers: p.fingers, expr: {}, handMeta: { left: defaultHand(), right: defaultHand() } });
   const n = frameCount(a), p0 = from.poseAt(0);
-  a.keys = loop ? [key(0, p0)] : place?.kind === 'transition' ? [1 / 3, 2 / 3].map(x => key(Math.round(n * x), autoMove(S.rig, from, to, 1).poseAt(x))) : [key(LEAD, p0), key(n - LEAD, p0)];
+  a.keys = loop ? [key(0, p0)] : end && end !== start ? [1 / 3, 2 / 3].map(x => key(Math.round(n * x), autoMove(S.rig, from, to, 1).poseAt(x))) : [key(LEAD, p0), key(n - LEAD, p0)];
   Object.assign(a, { name, loop, place, category: 'gesture', refs: loop ? {} : { start: { id: start }, end: end ? { id: end } : null } });
   if (loop) a.breath = { on: true, intensity: 1, bpm: 14 };
   if (cameras) a.cameras = cameras;
@@ -1884,7 +1885,8 @@ window.addEventListener('keydown', e => {
   if (S.space === 'alive') {
     if (ctrl && (k === 'z' || k === 'y')) { e.preventDefault(); alive.history(k === 'z' && !e.shiftKey); }
     else if (k === ' ') { e.preventDefault(); $('simBtn').click(); }
-    else if (k === 'escape') closeMenus();
+    else if (k === 'delete' || k === 'backspace') { e.preventDefault(); alive.removeSelection(); }
+    else if (k === 'escape') { closeMenus(); alive.closeMenu(); }
     return;
   }
   if (ctrl && k === 'z') { e.preventDefault(); undo(); }
@@ -2100,18 +2102,18 @@ const API = {
       if (act === 'emotion') alive.emotion(a.emotion);
       else if (act === 'go') alive.goTo(a.stance);
       else if (act === 'play') await alive.preview(a.id);
-      else if (act === 'select') { if (a.to) alive.selectEdge(a.stance, a.to); else alive.selectStance(a.stance, false); }
+      else if (act === 'run') await alive.run(a.id);
+      else if (act === 'select') alive.select({ id: a.id ?? a.stance });
       else if (act === 'create') {
         // Même chemin que les boutons « Créer l'animation… » du panneau de droite.
-        const at = `stance:${a.stance}`, place = a.to ? { kind: 'transition', from: a.stance, to: a.to } : a.emotion ? { kind: 'emotion', stance: a.stance, emotion: a.emotion } : { kind: 'idle', stance: a.stance };
-        await createLinked({ start: at, end: a.to ? `stance:${a.to}` : at, name: a.name ?? alive.name(a.stance), place });
+        await alive.create(alive.prepare(a), a.name);
         return state();
       }
       else if (act === 'auto') { alive.director.auto = !!a.on; alive.renderSim(); }
       else throw new Error(`action inconnue : ${act}`);
     }
     const d = alive.director;
-    return { space: S.space, now: d.step, stance: d.stance, queue: d.queue.map(x => x.type), config: alive.alive, library: store.items.map(x => ({ id: `lib:${x.id}`, label: x.label })), builtin: store.builtin.map(x => `builtin:${x.id}`) };
+    return { space: S.space, now: d.step, stance: d.loop, config: alive.alive, library: store.items.map(x => ({ id: `lib:${x.id}`, label: x.label })), builtin: store.builtin.map(x => `builtin:${x.id}`) };
   },
   capture_pose_from_image: async a => {
     atFrame(a);
@@ -2179,6 +2181,7 @@ $('spaceSeg').firstElementChild.classList.add('on');
 buildHandsUI();
 buildCaptureUI();
 buildCamUI();
+setupPanes();
 resize();
 loop();
 (async () => {

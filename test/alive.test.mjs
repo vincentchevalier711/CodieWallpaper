@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultAlive, normalizeAlive, findRoute, Director } from '../src/shared/alive.mjs';
+import { defaultAlive, normalizeAlive, nodeOf, connect, disconnect, removeNode, layout, hiddenNodes, exHeight, GRID, Director } from '../src/shared/alive.mjs';
 import { VARIANT_LABELS } from '../src/shared/gestures.mjs';
 import { VARIANTS } from '../src/renderer/motion.mjs';
 import { Rig, util, PARENT } from '../src/studio/rig.mjs';
@@ -22,50 +22,126 @@ test('liste des mouvements intégrés à jour', () => {
   assert.deepEqual(VARIANT_LABELS, Object.fromEntries(Object.entries(VARIANTS).map(([k, v]) => [k, v.label])));
 });
 
+const mini = () => normalizeAlive({ start: 'a', nodes: [
+  { kind: 'loop', id: 'a', name: 'Debout', outs: { idle: ['g'], tired: ['down'], joy: ['up'] } },
+  { kind: 'loop', id: 'b', name: 'Assise', outs: { joy: ['via'] } },
+  { kind: 'group', id: 'g', wait: [5, 20], items: [{ id: 'builtin:wave' }, { id: 'builtin:yawn' }] },
+  { kind: 'play', id: 'down', anim: 'lib:sit.vrma', next: 'b' },
+  { kind: 'play', id: 'up', anim: 'builtin:wave' },
+  { kind: 'play', id: 'via', anim: 'builtin:wave', base: 'a' },
+] });
+const chain = (d, s) => { const out = [s]; while (out.at(-1).type !== 'rest') out.push(d.finished()); return out.map(x => x.type); };
+
 test('configuration : liens morts retirés, valeurs bornées', () => {
-  assert.equal(normalizeAlive({ stances: [] }), null);
-  const a = normalizeAlive({ start: 'x', stances: [{ id: 'a', wait: [9, 2], idles: [{ id: '../x' }, { id: 'lib:b.vrma', weight: 99 }], emotions: { joy: { mode: 'via', to: 'zz' } } }, { id: 'a' }], transitions: [{ from: 'a', to: 'b' }, { from: 'a', to: 'a' }] });
-  assert.equal(a.start, 'a'); assert.equal(a.stances.length, 1); assert.equal(a.transitions.length, 0);
-  assert.deepEqual(a.stances[0].wait, [9, 9]);
-  assert.deepEqual(a.stances[0].idles, [{ id: 'lib:b.vrma', weight: 5, upper: false }]);
-  assert.equal(a.stances[0].emotions.joy.mode, 'face');
+  assert.equal(normalizeAlive({ nodes: [] }), null);
+  const a = normalizeAlive({ start: 'x', nodes: [
+    { kind: 'loop', id: 'a', outs: { joy: ['p', 'zz', 'a'], idle: ['p', 'g'], __proto__: ['p'] } }, { kind: 'loop', id: 'a' }, { kind: 'loop', id: 'a|b' },
+    { kind: 'play', id: 'p', anim: '../x', next: 'p', base: 'g', duration: 99 },
+    { kind: 'group', id: 'g', wait: [9, 2], next: 'zz', items: [{ id: '../x' }, { id: 'lib:b.vrma', weight: 99 }] }] });
+  assert.equal(a.start, 'a'); assert.equal(a.nodes.length, 3);
+  const [l, p, g] = a.nodes;
+  assert.deepEqual(l.outs, { idle: ['g'], joy: ['p'] }, 'au repos, seulement des groupes');
+  assert.deepEqual([p.anim, p.next, p.base, p.duration], [null, null, null, 10]);
+  assert.deepEqual([g.wait, g.next, g.items], [[9, 9], null, [{ id: 'lib:b.vrma', weight: 5, upper: false }]]);
+  assert.deepEqual(normalizeAlive(JSON.parse(JSON.stringify(a))), a, 'stable après un aller-retour sur le disque');
 });
 
 test('premier démarrage : reprend la bibliothèque et les gestes des réglages', () => {
   const a = defaultAlive({ library: [{ id: 'x.vrma', enabled: true, category: 'idle', weight: 2 }, { id: 'g.vrma', enabled: true, category: 'gesture' }], emotions: { sad: { anims: [{ id: 'lib:g.vrma', weight: 1 }] } } });
-  assert.ok(a.stances[0].idles.some(x => x.id === 'lib:x.vrma'));
-  assert.ok(!a.stances[0].idles.some(x => x.id === 'lib:g.vrma'));
-  assert.equal(a.stances[0].emotions.sad.gestures[0].id, 'lib:g.vrma');
-  assert.equal(findRoute(a, 'kneel', 'sit').length, 2, 'passe par debout');
+  const idle = nodeOf(a, 'stand-idle').items.map(x => x.id);
+  assert.ok(idle.includes('lib:x.vrma')); assert.ok(!idle.includes('lib:g.vrma'));
+  assert.equal(nodeOf(a, 'stand-sad').anim, 'lib:g.vrma');
+  assert.deepEqual(normalizeAlive(JSON.parse(JSON.stringify(a))), a);
 });
 
-test('à genoux : « via » se relève, joue le geste, puis revient', () => {
-  const d = new Director(defaultAlive(), { random: () => 0.5 });
-  d.begin('kneel');
-  const s = [d.emotion('excited')];
-  while (s.at(-1).type !== 'rest') s.push(d.finished());
-  assert.deepEqual(s.map(x => x.type), ['move', 'gesture', 'move', 'rest']);
-  assert.equal(s[1].stance, 'stand'); assert.equal(d.stance, 'kneel');
-  assert.equal(d.emotion('tired'), null, 'visage seul'); assert.equal(d.step.type, 'rest');
+test('premier format : converti, réglages gardés', () => {
+  const g = [{ id: 'builtin:wave', weight: 1, upper: false }, { id: 'lib:x.vrma', weight: 2, upper: true }];
+  const a = normalizeAlive({ version: 1, start: 's', stances: [
+    { id: 's', name: 'Debout', pose: { id: 'lib:p.vrma', at: 1 }, wait: [3, 9], stay: [60, 90], idles: g, emotions: { joy: { mode: 'play', gestures: g }, sad: { mode: 'face' } } },
+    { id: 'k', name: 'Sol', emotions: { joy: { mode: 'via', to: 's', back: true } } }],
+  transitions: [{ from: 's', to: 'k', id: null, duration: 2, weight: 1 }, { from: 'k', to: 's', id: 'lib:up.vrma', weight: 0 }] });
+  const s = nodeOf(a, 's');
+  assert.deepEqual(s.pose, { id: 'lib:p.vrma', at: 1 });
+  assert.deepEqual(nodeOf(a, 's-idle').wait, [3, 9]); assert.deepEqual(nodeOf(a, 's-joy').items, g);
+  assert.equal(s.outs.sad, undefined);
+  assert.deepEqual([nodeOf(a, 's-wait-k').wait, nodeOf(a, 's-to-k').duration], [[60, 90], 2]);
+  const d = new Director(a, { random: () => 0.5 }); d.begin('k');
+  const first = d.emotion('joy');
+  assert.equal(first.id, 'lib:up.vrma', 'passage fait à la main');
+  assert.deepEqual(chain(d, first), ['play', 'move', 'play', 'move', 'rest']); assert.equal(d.loop, 'k');
+});
+
+test('une émotion peut mener à une autre boucle et y rester', () => {
+  const d = new Director(mini(), { random: () => 0 });
+  d.begin();
+  const s = d.emotion('tired');
+  assert.deepEqual([s.id, s.travel, s.edge], ['lib:sit.vrma', true, 'a|tired|down']);
+  assert.deepEqual(chain(d, s), ['play', 'move', 'rest']); assert.equal(d.loop, 'b');
+  assert.equal(d.emotion('sad'), null, 'sortie non reliée : visage seul'); assert.equal(d.step.type, 'rest');
+});
+
+test('lecture sans suite : retour à la boucle de départ, même après un détour', () => {
+  const d = new Director(mini(), { random: () => 0 });
+  d.begin();
+  assert.deepEqual(chain(d, d.emotion('joy')), ['play', 'rest']); assert.equal(d.loop, 'a');
+  d.begin('b');
+  assert.deepEqual(chain(d, d.emotion('joy')), ['move', 'play', 'move', 'rest'], 'se lève, joue, se rassoit'); assert.equal(d.loop, 'b');
 });
 
 test('une émotion reçue pendant un déplacement attend l’arrivée', () => {
-  const d = new Director(defaultAlive(), { random: () => 0.5 });
-  d.begin('kneel'); d.goTo('stand');
-  assert.equal(d.emotion('laugh'), null);
-  const next = d.finished();
-  assert.equal(next.type, 'gesture'); assert.equal(next.stance, 'stand');
+  const d = new Director(mini(), { random: () => 0 });
+  d.begin(); d.emotion('tired');
+  assert.equal(d.emotion('joy'), null);
+  assert.equal(d.finished().type, 'move');
+  const s = d.finished();
+  assert.deepEqual([s.type, s.to], ['move', 'a']); assert.equal(d.loop, 'b');
 });
 
-test('au repos : animations de la pose, puis changement de pose', () => {
-  const d = new Director(defaultAlive(), { random: () => 0.5 });
-  d.begin(); d.stay = 1e9;
-  assert.equal(d.tick(0.1), null);
-  assert.equal(d.tick(60).type, 'idle');
-  d.finished(); d.stay = 0;
-  assert.equal(d.tick(60).type, 'move');
-  d.auto = false; d.finished();
-  assert.equal(d.tick(1e6), null);
+test('groupe au repos : délai différent à chaque fois, dans la plage choisie', () => {
+  let seed = 7; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const d = new Director(mini(), { random }), waits = [], anims = [];
+  d.begin();
+  for (let i = 0; i < 200; i++) { let t = 0, s; do { t += 0.1; s = d.tick(0.1); } while (!s); waits.push(t); anims.push(s.id); assert.equal(d.finished().type, 'rest'); }
+  assert.ok(Math.min(...waits) >= 5 && Math.min(...waits) < 6.5 && Math.max(...waits) <= 20.2 && Math.max(...waits) > 18.5);
+  assert.ok(new Set(waits.map(w => w.toFixed(1))).size > 60);
+  assert.ok(anims.every((x, i) => x !== anims[i - 1]), 'jamais deux fois la même de suite');
+  d.auto = false; assert.equal(d.tick(1e6), null);
+});
+
+test('nœuds vides reliés en rond : le personnage reste au repos', () => {
+  const a = mini(); Object.assign(nodeOf(a, 'g'), { items: [], next: 'up' }); Object.assign(nodeOf(a, 'up'), { anim: null, next: 'g' });
+  const d = new Director(a); d.begin();
+  assert.equal(d.tick(99), null); assert.equal(d.emotion('joy'), null); assert.equal(d.step.type, 'rest');
+});
+
+test('relier : « au repos » reçoit un minuteur, une lecture n’a qu’une suite', () => {
+  const a = mini();
+  const timer = connect(a, 'b', 'idle', 'a');
+  assert.deepEqual([timer.kind, timer.next, nodeOf(a, 'b').outs.idle], ['group', 'a', [timer.id]]);
+  connect(a, 'up', 'next', 'b'); connect(a, 'up', 'next', 'down'); assert.equal(nodeOf(a, 'up').next, 'down');
+  assert.equal(connect(a, 'up', 'next', 'up'), null);
+  disconnect(a, 'b', 'joy', 'via'); assert.equal(nodeOf(a, 'b').outs.joy, undefined);
+});
+
+test('supprimer une boucle : ses nœuds partent, les liens vers elle aussi', () => {
+  const a = mini();
+  assert.ok(removeNode(a, 'b')); assert.deepEqual(a.nodes.map(n => n.id), ['a', 'g', 'down', 'up'].sort((x, y) => a.nodes.findIndex(n => n.id === x) - a.nodes.findIndex(n => n.id === y)));
+  assert.equal(nodeOf(a, 'down').next, null); assert.equal(removeNode(a, 'a'), false, 'la dernière boucle reste');
+});
+
+test('rangement : aucun chevauchement, ouvert ou replié', () => {
+  const a = defaultAlive();
+  const check = () => {
+    layout(a);
+    const hidden = hiddenNodes(a), boxes = [];
+    for (const n of a.nodes) if (!hidden.has(n.id)) { boxes.push([n.id, n.x, n.y, GRID.H]); if (n.kind === 'loop' && !n.folded) boxes.push([`${n.id}:ex`, n.ex.x, n.ex.y, exHeight(n)]); }
+    for (const p of boxes) for (const q of boxes) if (p !== q) assert.ok(Math.abs(p[1] - q[1]) >= GRID.W || p[2] + p[3] <= q[2] || q[2] + q[3] <= p[2], `${p[0]} / ${q[0]}`);
+    return hidden.size;
+  };
+  assert.ok(check() > 0);
+  for (const id of ['kneel', 'sit']) nodeOf(a, id).folded = false;
+  assert.equal(check(), 0);
+  nodeOf(a, 'stand').folded = true; check();
 });
 
 test('entrée et sortie libres : temps avant la première clé et après la dernière', () => {

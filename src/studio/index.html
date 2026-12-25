@@ -20,7 +20,7 @@
   <span class="title">Studio d’animation</span>
   <div class="seg" id="spaceSeg">
     <button data-space="anim" title="Créer et retoucher une animation">Animation</button>
-    <button data-space="alive" title="Poses de base, passages, animations de repos et expressions">Vivant</button>
+    <button data-space="alive" title="Diagramme de vie : boucles, expressions, gestes et enchaînements">Vivant</button>
   </div>
   <div class="dd down" id="fileDd">
     <button class="dd-btn">Fichier ▾</button>
@@ -46,15 +46,15 @@
 <div class="layout">
   <aside class="side left only-alive">
     <section>
-      <h3>Poses de base</h3>
+      <h3>Boucles</h3>
       <div class="cards" id="stanceList"></div>
-      <div class="row"><button id="addStance">＋ Nouvelle pose</button></div>
+      <div class="row"><button id="addStance">＋ Nouvelle boucle</button></div>
     </section>
     <section class="grow">
       <h3>Bibliothèque</h3>
       <input id="libSearch" type="text" placeholder="Rechercher…">
       <div class="list lib" id="libList"></div>
-      <p class="hint">Glisse une animation vers le panneau de droite, ou clique ▶ pour la voir dans la pose affichée.</p>
+      <p class="hint">Glisse une animation dans le diagramme ou vers le panneau de droite. ▶ la joue dans la pose affichée.</p>
     </section>
   </aside>
   <aside class="side left only-anim">
@@ -102,6 +102,7 @@
     </section>
   </aside>
 
+  <div class="split v" data-pane="left" role="separator" aria-orientation="vertical" aria-label="Largeur du panneau de gauche" tabindex="0"></div>
   <main class="stage">
     <div id="backdrop" hidden><video id="bdVideo" playsinline muted preload="auto"></video><img id="bdImage" alt="" hidden></div>
     <div id="viewport"></div>
@@ -126,6 +127,7 @@
     </div>
     <div class="overlay bottom" id="status"></div>
   </main>
+  <div class="split v" data-pane="right" role="separator" aria-orientation="vertical" aria-label="Largeur du panneau de droite" tabindex="0"></div>
 
   <aside class="side right only-alive" id="inspector"></aside>
   <aside class="side right only-anim">
@@ -195,14 +197,29 @@
 </div>
 
 <footer class="timeline only-alive alive-foot">
+  <div class="split h" data-pane="graph" role="separator" aria-orientation="horizontal" aria-label="Hauteur du diagramme" tabindex="0"></div>
   <div class="transport">
-    <button id="simBtn" class="play" title="Le personnage vit tout seul : repos et changements de pose"></button>
+    <button id="simBtn" class="play" title="Le personnage vit tout seul : les groupes reliés à « Au repos » se déclenchent"></button>
     <b id="nowLabel" class="now"></b>
     <span class="spacer"></span>
     <span class="muted">Simuler une émotion</span>
     <div class="emos" id="emoBar"></div>
   </div>
-  <svg id="graph"></svg>
+  <div class="graph-wrap" id="graphWrap">
+    <svg id="graph"></svg>
+    <div class="graph-tools">
+      <button data-add="loop" title="État où le personnage reste : debout, assise…">＋ Boucle</button>
+      <button data-add="play" title="Animation jouée une fois : un geste ou un passage vers une autre boucle">＋ Lecture seule</button>
+      <button data-add="group" title="Plusieurs animations au choix, avec un délai tiré au hasard">＋ Groupe aléatoire</button>
+    </div>
+    <div class="graph-tools end">
+      <button id="gTidy" title="Range les nœuds de gauche à droite">Ranger</button>
+      <button id="gFit" title="Affiche tout le diagramme">Tout voir</button>
+      <button id="gOut" title="Dézoomer (molette)">−</button>
+      <button id="gIn" title="Zoomer (molette)">+</button>
+    </div>
+    <div class="node-menu" id="nodeMenu" hidden></div>
+  </div>
 </footer>
 <footer class="timeline only-anim">
   <div class="transport">
