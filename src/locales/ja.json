@@ -1113,7 +1113,7 @@
   "Face": "正面",
   "fâché": "怒った",
   "fâchée": "怒った",
-  "Fâchée": "怒った（女性）",
+  "Fâchée": "怒り",
   "Facile": "簡単",
   "Faculté rare": "レアな能力",
   "Faire coucou": "こんにちはって言う",
@@ -2429,7 +2429,7 @@
   "Vidéo ou image": "動画または画像",
   "Vidéos": "動画一覧",
   "Vignette": "ビネット効果",
-  "Visage": "顔",
+  "Visage": "表情",
   "Visage n° {n}": "顔{n}",
   "visage seulement": "顔のみ",
   "Vitesse": "速度",
@@ -2507,5 +2507,8 @@
   "Intégrée": "内蔵",
   "Intégrées": "内蔵",
   "Geste": "しぐさ",
-  "Geste (émotions seulement)": "しぐさ（感情のみ）"
+  "Geste (émotions seulement)": "しぐさ（感情のみ）",
+  "rare": "まれ",
+  "normale": "普通",
+  "souvent": "頻繁"
 }

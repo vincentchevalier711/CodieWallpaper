@@ -1113,7 +1113,7 @@
   "Face": "Frente",
   "fâché": "enfadado",
   "fâchée": "enojada",
-  "Fâchée": "enfadada",
+  "Fâchée": "Enfadado",
   "Facile": "Fácil",
   "Faculté rare": "Habilidad rara",
   "Faire coucou": "Hacer un guiño",
@@ -2507,5 +2507,8 @@
   "Intégrée": "Integrada",
   "Intégrées": "Integradas",
   "Geste": "Gesto",
-  "Geste (émotions seulement)": "Gesto (solo emociones)"
+  "Geste (émotions seulement)": "Gesto (solo emociones)",
+  "rare": "poco",
+  "normale": "normal",
+  "souvent": "a menudo"
 }

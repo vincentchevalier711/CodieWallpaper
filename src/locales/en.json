@@ -1113,7 +1113,7 @@
   "Face": "Front",
   "fâché": "angry (male)",
   "fâchée": "angry",
-  "Fâchée": "Angry (female)",
+  "Fâchée": "Angry",
   "Facile": "Easy",
   "Faculté rare": "Rare ability",
   "Faire coucou": "Say hi",
@@ -2507,5 +2507,8 @@
   "Intégrée": "Built-in",
   "Intégrées": "Built-in",
   "Geste": "Gesture",
-  "Geste (émotions seulement)": "Gesture (emotions only)"
+  "Geste (émotions seulement)": "Gesture (emotions only)",
+  "rare": "rare",
+  "normale": "normal",
+  "souvent": "often"
 }

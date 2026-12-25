@@ -1113,7 +1113,7 @@
   "Face": "正面",
   "fâché": "生气的（男）",
   "fâchée": "生气",
-  "Fâchée": "生气的（女）",
+  "Fâchée": "生气",
   "Facile": "简单",
   "Faculté rare": "稀有能力",
   "Faire coucou": "打招呼",
@@ -2429,7 +2429,7 @@
   "Vidéo ou image": "视频或图像",
   "Vidéos": "视频",
   "Vignette": "暗角",
-  "Visage": "面部",
+  "Visage": "表情",
   "Visage n° {n}": "面部 {n}",
   "visage seulement": "仅面部",
   "Vitesse": "速度",
@@ -2507,5 +2507,8 @@
   "Intégrée": "内置",
   "Intégrées": "内置",
   "Geste": "动作",
-  "Geste (émotions seulement)": "动作（仅用于情绪）"
+  "Geste (émotions seulement)": "动作（仅用于情绪）",
+  "rare": "偶尔",
+  "normale": "正常",
+  "souvent": "经常"
 }

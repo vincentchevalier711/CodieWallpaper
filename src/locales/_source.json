@@ -2509,5 +2509,8 @@
   "Intégrée",
   "Intégrées",
   "Geste",
-  "Geste (émotions seulement)"
+  "Geste (émotions seulement)",
+  "rare",
+  "normale",
+  "souvent"
 ]
