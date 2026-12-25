@@ -128,6 +128,20 @@ Mets tes fichiers dans un `.zip`, avec un `pack.json` à la racine. Un modèle s
 
 **Avant de partager un pack, vérifie que tu as le droit de redistribuer ses animations.** Les animations Mixamo peuvent être utilisées dans tes projets, mais pas forcément redistribuées telles quelles. Le plus sûr est de partager des animations que tu as créées toi-même, ou dont la licence le permet.
 
+### Mode Vivant
+
+Ouvre le studio par **Réglages › Animations › Ouvrir le studio d’animation**, puis choisis **Vivant** en haut. Le diagramme montre tout ce que fait le personnage :
+
+- **Boucle** : une pose où il reste, par exemple debout ou à genoux. Ses sorties sont ce qui peut s’y passer : repos, salut, parole et chaque émotion.
+- **Lecture seule** : une animation jouée une fois, puis retour à la boucle, ou passage vers une autre boucle pour changer de pose.
+- **Groupe aléatoire** : plusieurs animations au choix. Sur la sortie du repos, un nouveau délai est tiré au hasard à chaque fois.
+
+Glisse une animation de la bibliothèque dans le diagramme, puis relie-la à une sortie. Une émotion sans lien ne change que le visage. Le fond d’écran, les scènes avec la pose « Vivante » et la page OBS suivent tous ce diagramme. **Par défaut** remet celui d’origine (Ctrl+Z pour annuler).
+
+Dans le mode **Animation**, une animation peut partir de la pose du moment au lieu d’une pose fixe : laisse les premières images sans clé.
+
+Les modèles VRM 1 et VRM 0.x sont pris en charge.
+
 ## Mises en scène
 
 L’**éditeur de scène** (Réglages › Arrière-plan › 🎬 Éditeur de scène, ou le menu de l’icône de la barre des tâches) compose un fond d’écran complet :
