@@ -3,6 +3,12 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { VRMLookAtQuaternionProxy } from '@pixiv/three-vrm-animation';
 import { Motion, loadExternalClip, BLEND } from './motion.mjs';
+import { AlivePlayer } from './alive-player.mjs';
+import { Body } from './body.mjs';
+import { TakeStore } from './take-store.mjs';
+import { Rig } from '../studio/rig.mjs';
+import { EXPRESSIONS } from '../studio/anim.mjs';
+import { animationId } from '../shared/gestures.mjs';
 import { t } from './i18n.mjs';
 
 const msg = document.getElementById('msg');
@@ -38,6 +44,12 @@ const cursor = { x: 0.5, y: 0.4 };
 const clock = new THREE.Clock();
 let nextBlink = 2;
 let motion = null;
+// Mode Vivant : diagramme fait dans le studio (alive.json), joué quand aucune pose
+// de scène n'est imposée.
+let live = null, body = null, rig = null, items = [];
+const heads = new Map();              // hauteur de la tête dans chaque boucle
+const night = { next: 0 };
+const store = new TakeStore({ model: () => ({ vrm, rig }), read: f => window.codie.readModel(f), clip: id => motion?.find(id)?.action.getClip() ?? null });
 const debugHold = new URLSearchParams(location.search).get('pose'); // ex. ?pose=wave@1.5
 const presence = { awaySince: 0, lastWave: 0 };
 // Parole : quand le Pod parle (discussion ou voix), la bouche s'anime.
@@ -78,7 +90,7 @@ function playSegment(seg) {
     voice.next = start + buf.duration;
     voice.sources.add(src);
     src.onended = () => voice.sources.delete(src);
-    if (motion && !stage.fading && performance.now() - speaking.lastTalk > 8000 && motion.talk()) speaking.lastTalk = performance.now();
+    talkGesture();
   }).catch(e => console.error(`voix : segment illisible (${seg.format}) : ${e.message}`));
 }
 // Volume de la voix en cours (0..1), ou null si rien ne joue.
@@ -239,7 +251,7 @@ async function applyPose({ cut = false } = {}) {
   const key = JSON.stringify([pose, loadedFile, playback]);
   if (key === stage.poseKey) return;
   stage.poseKey = key;
-  motion.calm = pose.type === 'calm';
+  calm(pose.type === 'calm');
   let entry = null;
   try {
     if (pose.type === 'builtin' || pose.type === 'library') entry = motion.find(pose.id);
@@ -258,6 +270,7 @@ async function applyPose({ cut = false } = {}) {
   } catch (e) { console.error(`scène : animation illisible : ${e.message}`); }
   if (stage.poseKey !== key || m !== motion) return;
   const next = nextSpot();
+  if (body && !!motion.fixed !== !!entry) body.cut = cut;
   motion.setFixed(entry, {
     hold: pose.hold ?? null, playback, cut,
     // Fin d'une animation sans boucle : position suivante ; s'il n'y en a pas,
@@ -332,11 +345,16 @@ function goToSpot(i, instant = false) {
 }
 
 // Animation demandée pendant un fondu : jouée dès que le personnage est revenu.
-function playNow(id) { if (stage.fading) stage.pending = id; else motion?.play(id); }
+function playNow(id) { if (stage.fading) stage.pending = id; else playAnimation(id); }
+function playAnimation(id) {
+  if (!body?.alive) return motion?.play(id);
+  const lib = items.some(a => a.id === id);
+  live.preview(`${lib ? 'lib' : 'builtin'}:${id}`);
+}
 function playPending() {
   const id = stage.pending;
   stage.pending = null;
-  if (id) motion?.play(id);
+  if (id) playAnimation(id);
 }
 
 function applyScene(sc, preview) {
@@ -345,7 +363,7 @@ function applyScene(sc, preview) {
   stage.scene = sc ?? null;
   // Un changement de position en cours ne concerne plus la nouvelle scène.
   if (changed) { clearTimeout(stage.swap); stage.run++; stage.fading = false; stage.pending = null; stage.poseKey = null; }
-  if (!sc) { motion?.setFixed(null, { cut: changed }); if (motion) { motion.calm = false; motion.reactive = null; } stage.poseKey = null; clearTimeout(stage.timer); }
+  if (!sc) { if (body && motion.fixed) body.cut = changed; motion?.setFixed(null, { cut: changed }); if (motion) motion.reactive = null; calm(false); stage.poseKey = null; clearTimeout(stage.timer); }
   renderLayers();
   if (sc) {
     document.body.style.backgroundImage = 'none';
@@ -409,12 +427,14 @@ async function loadModel(file) {
       proxy.name = 'VRMLookAtQuaternionProxy';
       vrm.scene.add(proxy);
     }
+    rig = Rig.fromVRM(vrm); // avant toute animation : lit la pose de repos
+    store.clear();
     motion = new Motion(vrm, { log: m => console.log(m) });
-    applyMotionOptions();
+    live = body = null;
     if (debugHold) { const [id, t] = debugHold.split('@'); motion.hold = { id, t: Number(t) || 1 }; }
     motion.update(0);
     vrm.update(0);
-    loadExternalAnimations();
+    loadExternalAnimations().then(loadAlive);
     const head = vrm.humanoid.getNormalizedBoneNode('head');
     const p = new THREE.Vector3();
     head?.getWorldPosition(p);
@@ -433,21 +453,20 @@ async function loadModel(file) {
   }
 }
 
-function applyMotionOptions() {
-  if (!motion || !settings) return;
-  motion.setOptions({ liveliness: settings.animLiveliness ?? 1, useBuiltin: settings.animBuiltin !== false });
-}
 
 let externalKey = null, externalRun = 0;
 async function loadExternalAnimations(force = false) {
   if (!motion) return;
   // Seules les animations activées dans la bibliothèque sont chargées.
-  const items = (await window.codie.listAnimations().catch(() => [])).filter(a => a.enabled);
+  items = (await window.codie.listAnimations().catch(() => [])).filter(a => a.enabled);
   // Les animations sont adaptées à un modèle : un autre modèle les recharge.
-  const key = JSON.stringify([loadedFile, items.map(a => [a.id, a.category, a.weight])]);
+  const key = JSON.stringify([loadedFile, items.map(a => a.id)]);
   if (!force && key === externalKey) return;
   externalKey = key;
   const run = ++externalRun, m = motion, model = vrm;
+  store.setLibrary({ items, builtin: [] });
+  store.clear();
+  live?.broken.clear();
   const stale = () => run !== externalRun || m !== motion;
   m.clearExternal();
   for (const a of items) {
@@ -455,7 +474,7 @@ async function loadExternalAnimations(force = false) {
       const clip = await loadExternalClip(a.file, await window.codie.readModel(a.file), model);
       if (stale()) return; // autre modèle ou nouvelle liste : un autre chargement a pris le relais
       m.addExternal(clip, a);
-      console.log(`animation ajoutée : ${a.id} (${a.category})`);
+      console.log(`animation ajoutée : ${a.id}`);
       window.codie.animationStatus(a.id, { ok: true });
     } catch (e) {
       console.error(`animation illisible : ${a.id} : ${e.message}`);
@@ -478,7 +497,7 @@ function headOnScreen() {
 }
 
 function presenceCheck(now) {
-  if (!settings?.animGreet || !motion || motion.current || !motion.mayReact || stage.fading) return;
+  if (!settings?.animGreet || !motion || motion.current || !motion.mayReact || stage.fading || (body?.alive && !live.resting)) return;
   if (stage.scene && stage.scene.character.greet === false) return;
   const h = headOnScreen();
   const d = Math.hypot((cursor.x - h.x) * 1.6, cursor.y - h.y - 0.15);
@@ -486,15 +505,15 @@ function presenceCheck(now) {
   const awayLong = presence.awaySince && now - presence.awaySince > 20000;
   if (d < 0.2 && awayLong && now - presence.lastWave > 60000) {
     presence.lastWave = now;
-    motion.greet();
+    react('greet', { polite: true });
   }
   if (d < 0.35) presence.awaySince = 0;
 }
 
 function animate(t, dt) {
   if (!vrm) return;
-  motion.update(dt);
-  const { expressions, closeEyes } = motion.face();
+  const posed = body ? body.update(dt, dt * (settings?.animLiveliness ?? 1)) : (motion.update(dt), null);
+  const { expressions, closeEyes } = posed ? { expressions: Object.fromEntries(EXPRESSIONS.map(k => [k, posed[k] ?? 0])), closeEyes: false } : motion.face();
 
   const em = vrm.expressionManager;
   if (em) {
@@ -527,7 +546,7 @@ function animate(t, dt) {
     if (nextBlink <= 0) nextBlink = 2 + Math.random() * 4;
     // Pas de clignement pendant un sourire yeux fermés ; sinon on ferme en douceur.
     // Une animation qui anime elle-même les paupières garde la main.
-    if (!motion.animatesBlink()) em.setValue('blink', closeEyes ? Math.min(1, (em.getValue('blink') ?? 0) + dt * 5) : b);
+    if (posed ? !(posed.blink > 0.01) : !motion.animatesBlink()) em.setValue('blink', closeEyes ? Math.min(1, (em.getValue('blink') ?? 0) + dt * 5) : b);
   }
 
   // Regard : la souris, un point fixe de l'écran, droit devant (yeux au centre) ou vers l'écran.
@@ -552,6 +571,7 @@ function animate(t, dt) {
   }
   if (PREVIEW) showGazeMarker(gaze === 'point' ? pl.gazePoint : null);
   presenceCheck(performance.now());
+  nightCheck(performance.now());
 }
 
 // Pause automatique (plein écran, GPU occupé…) : plus aucun rendu, vidéos
@@ -570,14 +590,65 @@ window.codie.on('perf:pause', p => {
 });
 
 const emo = { face: null, target: 0, level: 0, until: 0 };
-// Geste d'une émotion : il passe avant l'animation de parole, sauf si la
-// position de la scène n'autorise pas les gestes.
-function playGesture(id) {
-  if (!motion?.mayReact || motion.current?.id === id) return;
-  playNow(id);
+// Réaction choisie dans le diagramme (émotion, salut, parole), sauf si la position
+// de la scène n'autorise pas les gestes. Pendant une pose de scène, le geste se
+// joue par-dessus, sans changer de boucle. Vrai si un geste est joué.
+function react(port, { polite = false } = {}) {
+  if (!motion?.mayReact || !live) return false;
+  if (body.alive) return stage.fading ? false : !!live.react(port, { polite });
+  if (polite && (motion.current || stage.fading)) return false;
+  const id = live.director.sample(port);
+  if (!id || motion.current?.id === animationId(id)) return false;
+  playNow(animationId(id));
+  return true;
+}
+function talkGesture() {
+  if (performance.now() - speaking.lastTalk > 8000 && react('talk', { polite: true })) speaking.lastTalk = performance.now();
+}
+// La nuit (23 h à 6 h), un peu de fatigue de temps en temps.
+function nightCheck(now) {
+  const h = new Date().getHours();
+  if (h < 23 && h >= 6) { night.next = 0; return; }
+  if (!night.next) night.next = now + (60 + Math.random() * 120) * 1000;
+  if (now < night.next || (stage.scene && currentSpot()?.pose?.type === 'calm')) return;
+  night.next = now + (120 + Math.random() * 240) * 1000;
+  react('tired', { polite: true });
+}
+// Pose « Calme » d'une scène : la boucle de départ, sans vie spontanée.
+function calm(on) {
+  if (!live) return;
+  live.director.auto = !on;
+  if (on) live.goTo(live.director.alive.start);
+}
+// La tête reste-t-elle à l'écran dans cette boucle ? Sinon, elle n'y va pas d'elle-même
+// (cadrage serré sur le visage : à genoux, elle sortirait de l'image).
+function staysInView(loop) {
+  const y = heads.get(loop);
+  if (y === undefined || !vrm) return true;
+  const p = new THREE.Vector3(vrm.scene.position.x, vrm.scene.position.y + y, 0).project(camera);
+  return Math.abs(p.y) < 0.9;
+}
+async function loadAlive() {
+  const m = motion;
+  const config = await window.codie.alive().catch(e => { console.error(`mode Vivant : ${e.message}`); return null; });
+  if (!config || !m || m !== motion) return;
+  if (live) live.setAlive(config);
+  else {
+    live = new AlivePlayer(store, config, { onError: e => console.error(`mode Vivant : ${e.message}`) });
+    live.rig = rig;
+    live.director.playable = id => !live.broken.has(id) && (!id.startsWith('lib:') || items.some(a => `lib:${a.id}` === id));
+    live.director.mayTravel = staysInView;
+    calm(stage.scene ? currentSpot()?.pose?.type === 'calm' : false);
+    body = new Body(vrm, rig, motion, live);
+    body.cut = true;
+  }
+  const l = live, found = await l.heads();
+  if (l !== live) return;
+  heads.clear();
+  for (const [id, y] of found) heads.set(id, y);
 }
 window.codie.on('emotion', e => {
-  if (e?.gesture) playGesture(e.gesture);
+  if (e?.gesture) react(e.emotion);
   if (!e?.face) { emo.target = 0; return; }
   if (emo.face && emo.face !== e.face) emo.level = 0;
   emo.face = e.face;
@@ -617,22 +688,20 @@ function onState(s) {
   if (!s.scene) applyBackground(s.background);
   applyScene(s.scene ?? null, s.preview);
   applyView();
-  applyMotionOptions();
   if (settings.model?.vrm) loadModel(settings.model.vrm);
   else msg.textContent = 'Aucun modèle : ouvre les réglages depuis l’icône de la barre des tâches.';
 }
 
 window.codie.on('state', onState);
 window.codie.on('cursor', c => { cursor.x = c.x; cursor.y = c.y; });
-window.codie.on('animations:changed', () => loadExternalAnimations(true));
+window.codie.on('animations:changed', () => loadExternalAnimations(true).then(loadAlive));
+window.codie.on('alive:changed', loadAlive);
 window.codie.on('animations:play', playNow);
 window.codie.on('voice:segment', playSegment);
 window.codie.on('chat:turn', t => { if (t.state === 'cancelled') stopVoice(); });
 window.codie.on('character:state', ({ state }) => {
   speaking.on = state === 'Talking';
-  if (speaking.on && motion && !stage.fading && performance.now() - speaking.lastTalk > 8000) {
-    if (motion.talk()) speaking.lastTalk = performance.now();
-  }
+  if (speaking.on) talkGesture();
 });
 window.codie.on('debug:hold', pose => { const [id, t] = pose.split('@'); if (motion) motion.hold = { id, t: Number(t) || 1 }; });
 // Aperçu de l'éditeur : souris locale, glisser pour déplacer, molette pour zoomer.

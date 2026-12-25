@@ -6,7 +6,7 @@
 // affichée à cet instant sert d'image 0 et rejoint cette clé à temps. Sortie
 // libre (leadOut) : après la dernière clé, le personnage rejoint déjà la suite.
 import * as THREE from 'three';
-import { util, isFinger } from '../studio/rig.mjs';
+import { util, isFinger, PARENT, FINGER_BONES } from '../studio/rig.mjs';
 import { withBreath } from '../studio/breath.mjs';
 import { handRotations, PRESETS } from '../studio/hands.mjs';
 import { VARIANTS, IDLE_LOOP, REST, sample, clipLoops } from './motion.mjs';
@@ -263,6 +263,18 @@ export function builtinTake(def, rig, { loops = false } = {}) {
 }
 export const variantTake = (id, rig) => { if (!VARIANTS[id]) throw new Error(`mouvement inconnu : ${id}`); return builtinTake(VARIANTS[id], rig); };
 
+// État affiché du modèle (os et visage), pour le remettre exactement. Un mixer ne
+// réécrit pas une valeur qu'il croit déjà en place : après un autre passage sur le
+// squelette, il faut donc lui rendre ce qu'il avait laissé.
+export function snapshot(vrm) {
+  const bones = Object.keys(PARENT).concat(FINGER_BONES, 'leftEye', 'rightEye', 'jaw').map(b => vrm.humanoid.getNormalizedBoneNode(b)).filter(Boolean);
+  return { bones: bones.map(n => ({ n, q: n.quaternion.clone(), p: n.position.clone() })), faces: (vrm.expressionManager?.expressions ?? []).map(x => ({ x, w: x.weight })) };
+}
+export function restore({ bones, faces }) {
+  for (const { n, q, p } of bones) { n.quaternion.copy(q); n.position.copy(p); }
+  for (const { x, w } of faces) x.weight = w;
+}
+
 // Fichier d'animation (.vrma, .fbx, .vmd) relu sur le squelette du modèle.
 export function clipTake(clip, vrm, rig, expressions) {
   const rate = 30, n = Math.max(1, Math.round(clip.duration * rate)), D = clip.duration;
@@ -270,6 +282,7 @@ export function clipTake(clip, vrm, rig, expressions) {
   // Remis au repos une seule fois : le mixer n'écrit que les valeurs qui changent
   // d'une image à l'autre. Le refaire à chaque image donnait une pose en T dès
   // que le mouvement s'arrêtait.
+  const before = snapshot(vrm);
   vrm.humanoid.resetNormalizedPose(); em?.resetValues();
   const mixer = new THREE.AnimationMixer(vrm.scene), action = mixer.clipAction(clip);
   action.setLoop(THREE.LoopOnce, 1); action.clampWhenFinished = true; action.play();
@@ -281,7 +294,7 @@ export function clipTake(clip, vrm, rig, expressions) {
     if (em) for (const e of expressions) { const x = em.getExpression(e); if (x?.weight > 1e-3) f.expr[e] = x.weight; }
     frames.push(f);
   }
-  action.stop(); mixer.uncacheRoot(vrm.scene); vrm.humanoid.resetNormalizedPose(); em?.resetValues();
+  action.stop(); mixer.uncacheRoot(vrm.scene); restore(before);
   const lead = clip.userData?.lead;
   return {
     duration: D, loops: clipLoops(clip), leadIn: lead?.in ?? 0, leadOut: lead?.out ?? 0,

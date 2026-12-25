@@ -1,3 +1,4 @@
+import { usesOf } from '../shared/alive.mjs';
 import { t, tn } from './i18n.mjs';
 import { initStreaming, showStreaming, updateStreamingSettings } from './settings-streaming.mjs';
 import { loadPod, reloadPod } from './settings-pod.mjs';
@@ -37,7 +38,6 @@ function render() {
   $('lookAtCursor').checked = !!settings.lookAtCursor;
   $('startAtLogin').checked = !!settings.startAtLogin;
   $('updateMode').value = settings.updates ?? 'auto';
-  $('animBuiltin').checked = settings.animBuiltin !== false;
   $('speech').value = settings.speech ?? 'client';
   $('animGreet').checked = !!settings.animGreet;
   $('bgType').value = settings.background?.type ?? 'wallpaper';
@@ -60,10 +60,8 @@ for (const id of SLIDERS) {
 $('lookAtCursor').onchange = e => set({ lookAtCursor: e.target.checked });
 $('startAtLogin').onchange = e => set({ startAtLogin: e.target.checked });
 $('updateMode').onchange = e => set({ updates: e.target.value });
-$('animBuiltin').onchange = e => set({ animBuiltin: e.target.checked });
 $('speech').onchange = e => set({ speech: e.target.value });
 $('animGreet').onchange = e => set({ animGreet: e.target.checked });
-$('animPlay').onclick = () => api.playAnimation($('animPick').value);
 $('studioBtn').onclick = () => api.openStudio().catch(e => status(e.message, true));
 $('animFolder').onclick = () => api.openAnimationsFolder();
 $('animImport').onclick = async () => {
@@ -72,8 +70,7 @@ $('animImport').onclick = async () => {
 };
 
 // ---- Bibliothèque ----
-const CAT = { idle: 'Repos', greeting: 'Salut', sleepy: 'Nuit', talk: 'Parole', gesture: 'Geste' };
-const FREQ = [[0.5, 'Rare'], [1.5, 'Normale'], [3, 'Souvent']];
+let alive = null; // diagramme du studio, pour dire où chaque animation est placée
 
 function reportImport({ added, skipped }) {
   const parts = [];
@@ -100,16 +97,18 @@ function animRow(a) {
   lbl.className = 'lbl' + (a.status && !a.status.ok ? ' err' : '');
   lbl.textContent = a.label;
   lbl.title = a.status && !a.status.ok ? t('Illisible : {error}', { error: a.status.error }) : a.id;
-  const cat = select(Object.entries(CAT), a.category, v => api.updateAnimation(a.id, { category: v }));
-  const nearest = FREQ.reduce((b, f) => Math.abs(f[0] - a.weight) < Math.abs(b[0] - a.weight) ? f : b)[0];
-  const freq = select(FREQ, nearest, v => api.updateAnimation(a.id, { weight: Number(v) }));
+  const uses = alive ? [...new Set(usesOf(alive, `lib:${a.id}`).filter(Boolean))] : [];
+  const where = document.createElement('span');
+  where.className = 'muted small where';
+  where.textContent = uses.length ? t('Dans : {list}', { list: uses.join(', ') }) : t('Pas encore placée');
+  where.title = where.textContent;
   const play = document.createElement('button');
   play.textContent = '▶'; play.title = 'Jouer maintenant';
   play.onclick = () => api.playAnimation(a.id);
   const del = document.createElement('button');
   del.textContent = '✕'; del.title = 'Supprimer';
   del.onclick = () => { if (confirm(t('Supprimer « {name} » ?', { name: a.label }))) api.removeAnimation(a.id); };
-  row.append(cb, lbl, cat, freq, play, del);
+  row.append(cb, lbl, where, play, del);
   return row;
 }
 
@@ -149,8 +148,13 @@ function renderLibrary(items) {
     box.append(g);
   }
 }
+async function refreshLibrary() {
+  alive = await api.alive().catch(() => null);
+  renderLibrary(await api.listAnimations());
+}
 api.on('animations:library', renderLibrary);
-api.listAnimations().then(renderLibrary);
+api.on('alive:changed', refreshLibrary);
+refreshLibrary();
 
 // Glisser-déposer sur toute la fenêtre.
 document.addEventListener('dragover', e => { e.preventDefault(); $('library').classList.add('drop'); });
@@ -163,13 +167,6 @@ document.addEventListener('drop', async e => {
   const r = await api.importAnimations(files).catch(err => status(err.message, true));
   if (r) reportImport(r);
 });
-function renderAnimations(list) {
-  const keep = $('animPick').value;
-  $('animPick').replaceChildren(...list.filter(a => !a.external).map(a => new Option(a.label, a.id)));
-  if (keep) $('animPick').value = keep;
-}
-api.on('animations', renderAnimations);
-api.getAnimations().then(renderAnimations);
 $('reset').onclick = () => set({ offsetX: 0.25, offsetY: 0, zoom: 1, rotationY: 0 });
 $('displayId').onchange = e => set({ displayId: e.target.value ? Number(e.target.value) : null });
 $('bgType').onchange = async e => {

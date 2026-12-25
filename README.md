@@ -27,6 +27,7 @@ Original code by CVincent, see [CodieHub](https://codiehub.com/en/workshop/works
 - **Pod settings**: screen, AI profiles, about me, language, proactive behaviour, alarms, memos, and lights with an editor. You can pair several Pods.
 - **Scene editor**, **animation library** and **animation studio** (see below).
 - **Automatic pause** when nobody can see the wallpaper or another program needs the GPU.
+- **Alive mode**: a diagram decides what she does at rest, when she changes pose (standing, kneeling) and which gestures go with each emotion.
 - **Built-in idle animations**, breathing, blinking, eyes that follow the mouse, and a greeting when the mouse comes back.
 - **Automatic Pod discovery** on the network (mDNS), even if its IP address changes.
 - **Automatic updates** from GitHub releases (installed app only): install automatically, only notify, or never check.
@@ -83,7 +84,7 @@ To reopen the settings, double-click the tray icon, or right-click it and choose
 
 ## Adding animations
 
-Drag and drop files into the **Community Library** section, or use **Import…**.
+Drag and drop files into **Settings › Animations › My animations**, or use **Import…**.
 
 | Format | Source | Notes |
 |---|---|---|
@@ -92,17 +93,11 @@ Drag and drop files into the **Community Library** section, or use **Import…**
 | `.vmd` | MikuMikuDance (MMD) | Dance motions, converted to the VRM skeleton on import. Separate expression files (`face.vmd`, `lip.vmd`) can't be imported on their own. |
 | `.zip` | Community pack | Contains `.vrma`, `.fbx` or `.vmd` files and an optional `pack.json`. |
 
-Each animation can be turned on or off, and has a frequency and a category:
+An added animation plays once you place it in the **Alive** diagram of the animation studio (**Settings › Animations › Open animation studio**). Each one can also be turned off.
 
-| Category | When it plays |
-|---|---|
-| `idle` | At random, every 5 to 15 seconds. |
-| `greeting` | When the mouse comes back near the character, and rarely at random. |
-| `sleepy` | Only between 11 pm and 6 am. |
-| `gesture` | Only as an emotion gesture (Settings › Animations), never at random. |
-| `talk` | When the Pod starts speaking. |
+The `category` of a pack's animations (`idle`, `greeting`, `sleepy`, `talk` or `gesture`) is only used to fill the diagram the first time it is created.
 
-To make a pack, put your files in a `.zip` with a `pack.json` at its root. See [`examples/pack-exemple/pack.json`](examples/pack-exemple/pack.json) for a template. `weight` goes from 0.2 to 3: the higher it is, the more often the animation plays. All fields are optional.
+To make a pack, put your files in a `.zip` with a `pack.json` at its root. See [`examples/pack-exemple/pack.json`](examples/pack-exemple/pack.json) for a template. `weight` goes from 0.2 to 3 and is used in the same way. All fields are optional.
 
 **Only share animations you are allowed to redistribute.** Mixamo animations can be used in your projects, but not necessarily redistributed as they are.
 
@@ -152,7 +147,7 @@ Read [`CONTRIBUTING.md`](CONTRIBUTING.md#english) first. Code comments and inter
 | Folder | Contents |
 |---|---|
 | `src/main/` | Electron main process. `main.mjs`: windows, settings, IPC, tray. `desktop.mjs`: desktop integration. `chat.mjs`, `turn-audio.mjs`, `mic.mjs`: chat and voice. `perf-*.mjs`, `performance.mjs`: automatic pause. `screen-share.mjs`, `twitch.mjs`, `platforms.mjs`, `overlay.mjs`, `obs-character.mjs`: streaming. `tool-host.mjs`, `mcp-host.mjs`, `agents.mjs`: tools and integrations. |
-| `src/renderer/` | Window pages. `wallpaper.mjs` does the 3D rendering for the wallpaper, the scene editor preview and the OBS page. `motion.mjs` is the animation engine. |
+| `src/renderer/` | Window pages. `wallpaper.mjs` does the 3D rendering for the wallpaper, the scene editor preview and the OBS page. `alive-player.mjs` plays the Alive diagram and `motion.mjs` plays scene poses. |
 | `src/studio/` | Animation studio and its MCP server. |
 | `src/shared/` | Signed Pod API client, mDNS discovery, models, translations. |
 | `src/preload/preload.cjs` | `window.codie` bridge between the pages and the main process. |

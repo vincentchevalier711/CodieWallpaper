@@ -1,11 +1,13 @@
 // Prises prêtes à jouer, lues une fois puis gardées tant que le fichier et le
 // modèle ne changent pas. Identifiants : voir shared/alive.mjs.
-import { loadExternalClip } from '../renderer/motion.mjs';
-import { clipTake, poseTake, stillTake, variantTake } from '../renderer/takes.mjs';
-import { EXPRESSIONS } from './anim.mjs';
+import { loadExternalClip } from './motion.mjs';
+import { clipTake, poseTake, stillTake, variantTake } from './takes.mjs';
+import { INCLUDED, includedBytes } from './included.mjs';
+import { EXPRESSIONS } from '../studio/anim.mjs';
 
 export class TakeStore {
-  constructor({ model, read }) { this.model = model; this.read = read; this.cache = new Map(); this.items = []; this.builtin = []; }
+  // clip(id) : clip de la bibliothèque déjà chargé pour ce modèle, s'il y en a un.
+  constructor({ model, read, clip = () => null }) { this.model = model; this.read = read; this.clip = clip; this.cache = new Map(); this.items = []; this.builtin = []; }
   setLibrary({ items, builtin }) { this.items = items; this.builtin = builtin; }
   clear() { this.cache.clear(); } // autre modèle : autres proportions
   label(id) {
@@ -25,8 +27,10 @@ export class TakeStore {
   async #make(kind, key, file) {
     const { vrm, rig } = this.model();
     if (kind === 'pose') return poseTake(key, rig);
-    if (kind === 'builtin') return variantTake(key, rig);
-    const clip = await loadExternalClip(file.file, await this.read(file.file), vrm);
+    if (kind === 'builtin' && !Object.hasOwn(INCLUDED, key)) return variantTake(key, rig);
+    const clip = kind === 'builtin' ? await loadExternalClip(`${key}.vrma`, includedBytes(key), vrm)
+      : this.clip(key) ?? await loadExternalClip(file.file, await this.read(file.file), vrm);
+    if (this.model().vrm !== vrm) throw new Error('modèle changé pendant le chargement');
     return clipTake(clip, vrm, rig, EXPRESSIONS);
   }
   // Pose de base : l'animation en boucle, ou une de ses images figée qui respire.

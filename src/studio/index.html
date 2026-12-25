@@ -29,7 +29,7 @@
       <button id="openBtn" class="only-anim" title="Ouvrir un projet .codieanim (Ctrl+O)">Ouvrir un projet…</button>
       <button id="importBtn" title="Importer une animation .vrma, .fbx (Mixamo) ou .vmd (MikuMikuDance). Elle est ajoutée à la bibliothèque.">Importer une animation…</button>
       <button id="exportBtn" class="only-anim" title="Exporter un fichier .vrma">Exporter en .vrma…</button>
-      <button id="libraryBtn" class="only-anim" title="Nom et catégorie dans la bibliothèque du fond d’écran">Envoyer au fond d’écran…</button>
+      <button id="libraryBtn" class="only-anim" title="Nom dans la bibliothèque du fond d’écran">Envoyer au fond d’écran…</button>
       <button id="modelBtn" title="Changer le modèle d’édition (.vrm)">Changer de modèle…</button>
     </div>
   </div>
@@ -218,6 +218,7 @@
     </div>
     <div class="graph-tools end">
       <button id="gTidy" title="Range les nœuds de gauche à droite">Ranger</button>
+      <button id="gReset" title="Remplace le diagramme par celui fourni avec l’application (annulable)">Par défaut</button>
       <button id="gFit" title="Affiche tout le diagramme">Tout voir</button>
       <button id="gOut" title="Dézoomer (molette)">−</button>
       <button id="gIn" title="Zoomer (molette)">+</button>
@@ -287,13 +288,7 @@
   <div class="card">
     <h3>Envoyer au fond d’écran</h3>
     <label>Nom <input id="libName"></label>
-    <label>Catégorie <select id="libCat">
-      <option value="idle">Repos (joué au hasard)</option>
-      <option value="greeting">Salut (quand la souris revient)</option>
-      <option value="sleepy">Fatigue (la nuit)</option>
-      <option value="talk">Parole (pendant une discussion)</option>
-      <option value="gesture">Geste (jamais au hasard)</option>
-    </select></label>
+    <p class="hint">Elle se joue une fois placée dans le diagramme du mode Vivant.</p>
     <p class="hint">Le fond d’écran recharge sa bibliothèque tout seul. Conseil : commencez et terminez près de la pose de repos, les transitions seront plus douces.</p>
     <div class="row end"><button id="libCancel">Annuler</button><button id="libOk" class="accent">Envoyer</button></div>
   </div>

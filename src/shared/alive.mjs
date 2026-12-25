@@ -2,7 +2,7 @@
 // Logique pure : aucun accès au rendu ni au disque.
 //
 // alive.json :
-//   { version: 2, start: 'stand', free: false,     free : nœuds placés à la main
+//   { version: 3, start: 'stand', free: false,     free : nœuds placés à la main
 //     nodes: [
 //       { kind: 'loop',  id, name, x, y, folded,    état où le personnage reste
 //         pose: { id, at },                         animation ; at = image figée (s) ou null
@@ -20,10 +20,12 @@
 // Un groupe relié à « Au repos » attend un temps tiré au hasard dans `wait` à
 // chaque fois ; sans animation, il passe directement à sa suite. Relié à une
 // émotion ou à une lecture, il choisit une animation tout de suite.
+// Sorties d'une boucle (PORTS) : au repos, salut (la souris revient), parole (elle
+// commence à parler) et une par émotion.
 import { EMOTIONS } from './emotions.mjs';
 import { gesturesFor } from './gestures.mjs';
 
-export const PORTS = ['idle', ...EMOTIONS];
+export const PORTS = ['idle', 'greet', 'talk', ...EMOTIONS];
 export const GRID = { W: 158, H: 44, COL: 206, ROW: 60, HEAD: 28, LINE: 24 };
 const MAX_NODES = 400;
 
@@ -53,6 +55,7 @@ export function edgesOf(alive) {
 // Données lues sur le disque ou reçues d'une fenêtre : valeurs bornées, liens morts retirés.
 export function normalizeAlive(raw) {
   if (Array.isArray(raw?.stances)) raw = fromV1(raw);
+  if (!(raw?.version >= 3)) raw = withGreeting(raw);
   const seen = new Set(), nodes = [];
   let placed = true;
   for (const n of (Array.isArray(raw?.nodes) ? raw.nodes : []).slice(0, MAX_NODES)) {
@@ -77,8 +80,15 @@ export function normalizeAlive(raw) {
       n.next = kind.has(n.next) && n.next !== n.id ? n.next : null;
     }
   }
-  const alive = { version: 2, start: kind.get(raw.start) === 'loop' ? raw.start : loops[0].id, free: !!raw.free, nodes };
+  const alive = { version: 3, start: kind.get(raw.start) === 'loop' ? raw.start : loops[0].id, free: !!raw.free, nodes };
   return placed && alive.free ? alive : layout(alive);
+}
+
+// Avant la version 3, le salut n'était pas dans le diagramme : ajouté à la boucle de départ.
+function withGreeting(raw) {
+  const loops = (Array.isArray(raw?.nodes) ? raw.nodes : []).filter(n => n?.kind === 'loop'), l = loops.find(n => n.id === raw.start) ?? loops[0];
+  if (!l || loops.some(n => n.outs?.greet) || raw.nodes.some(n => n?.id === `${l.id}-greet`)) return raw;
+  return { ...raw, nodes: [...raw.nodes.map(n => (n === l ? { ...n, outs: { ...n.outs, greet: [`${l.id}-greet`] } } : n)), newPlay({ id: `${l.id}-greet`, anim: 'builtin:wave', x: at(l.x) + 2 * GRID.COL, y: at(l.y) - GRID.ROW })] };
 }
 
 // Premier format (poses, passages et expressions séparés) → nœuds.
@@ -115,31 +125,39 @@ function fromV1(raw) {
   return { start: raw.start, nodes };
 }
 
-// Premier démarrage : reprend la bibliothèque et les gestes déjà choisis dans
-// les réglages pour la pose debout, et propose deux poses au sol.
-export function defaultAlive({ library = [], emotions = {} } = {}) {
-  const lib = library.filter(a => a.enabled && a.category === 'idle').map(a => ({ id: `lib:${a.id}`, weight: a.weight ?? 1 }));
-  const stand = Object.fromEntries(EMOTIONS.map(e => { const gestures = gesturesFor(e, emotions[e]); return [e, { mode: gestures.length ? 'play' : 'face', gestures }]; }));
-  const play = id => ({ mode: 'play', gestures: [{ id: `builtin:${id}` }] });
-  const ground = { joy: play('headTilt'), shy: play('headTilt'), think: play('lookAround'), nervous: play('lookAround'), excited: { mode: 'via', to: 'stand' } };
-  const calm = [{ id: 'builtin:lookAround', weight: 1.5 }, { id: 'builtin:headTilt', weight: 1 }];
-  const a = normalizeAlive({
-    start: 'stand',
-    stances: [
-      { id: 'stand', name: 'Debout', pose: { id: 'pose:stand' }, wait: [4, 12], stay: [60, 180], emotions: stand,
-        idles: [{ id: 'builtin:lookAround', weight: 1.5 }, { id: 'builtin:weightShift', weight: 1.5 }, { id: 'builtin:headTilt', weight: 1 }, { id: 'builtin:handsBehindBack', weight: 1 }, ...lib] },
-      { id: 'kneel', name: 'À genoux', pose: { id: 'pose:kneel' }, wait: [5, 14], stay: [40, 120], idles: calm, emotions: ground },
-      { id: 'sit', name: 'Assise', pose: { id: 'pose:sit' }, wait: [5, 14], stay: [40, 120], idles: calm, emotions: ground },
-    ],
-    transitions: [
-      { from: 'stand', to: 'kneel' }, { from: 'kneel', to: 'stand' },
-      { from: 'stand', to: 'sit', duration: 1.7 }, { from: 'sit', to: 'stand', duration: 1.7 },
-    ],
-  });
-  // Deuxième rythme, plus lent : montre qu'une boucle accepte plusieurs groupes.
-  const slow = newGroup({ id: 'stand-slow', name: 'De temps en temps', wait: [45, 120], items: items([{ id: 'builtin:stretch' }]) });
-  a.nodes.push(slow); nodeOf(a, 'stand').outs.idle.splice(1, 0, slow.id);
-  return layout(a);
+// Diagramme de départ : debout et à genoux. Il reprend la bibliothèque (selon les
+// anciennes catégories) et les gestes choisis avant la 2.2. t : traduction des noms.
+export function defaultAlive({ library = [], emotions = {}, builtin = true, t = s => s } = {}) {
+  const lib = cat => library.filter(a => a.enabled !== false && a.category === cat).map(a => ({ id: `lib:${a.id}`, weight: a.weight ?? 1 }));
+  const own = list => (builtin ? list : list.filter(x => !x.id.startsWith('builtin:')));
+  const b = (id, weight = 1) => ({ id: `builtin:${id}`, weight });
+  const nodes = [], loop = (id, name) => { const l = newLoop(t(name), { id, pose: { id: `pose:${id}`, at: null } }); nodes.push(l); return l; };
+  const add = (l, port, n) => { nodes.push(n); (l.outs[port] ??= []).push(n.id); return n; };
+  // Une animation : lecture seule. Plusieurs : groupe aléatoire. Aucune : pas de lien.
+  const gesture = (l, port, list, extra = {}) => {
+    const id = `${l.id}-${port}`;
+    if (list.length) add(l, port, list.length === 1 ? newPlay({ id, anim: list[0].id, ...extra }) : newGroup({ id, items: items(list), ...extra }));
+  };
+  const travel = (l, to, anim, wait) => {
+    const go = newPlay({ id: `${l.id}-to-${to}`, anim: `builtin:${anim}`, next: to });
+    nodes.push(go);
+    add(l, 'idle', newGroup({ id: `${l.id}-wait-${to}`, name: t('Changer de pose'), wait, next: go.id }));
+  };
+  const stand = loop('stand', 'Debout'), kneel = loop('kneel', 'À genoux');
+  const rest = [...own([b('lookAround', 1.5), b('weightShift', 1.5), b('headTilt'), b('handsBehindBack')]), ...lib('idle')];
+  if (rest.length) add(stand, 'idle', newGroup({ id: 'stand-idle', name: t('Petits gestes'), wait: [4, 12], items: items(rest) }));
+  if (builtin) add(stand, 'idle', newGroup({ id: 'stand-slow', name: t('De temps en temps'), wait: [45, 120], items: items([b('stretch')]) }));
+  travel(stand, 'kneel', 'kneelDown', [120, 360]);
+  gesture(stand, 'greet', [...own([b('wave')]), ...lib('greeting')]);
+  gesture(stand, 'talk', lib('talk'));
+  for (const e of EMOTIONS) gesture(stand, e, [...own(gesturesFor(e, emotions[e])), ...(e === 'tired' ? lib('sleepy') : [])]);
+  if (builtin) {
+    add(kneel, 'idle', newGroup({ id: 'kneel-idle', name: t('Petits gestes'), wait: [5, 14], items: items([b('lookAround', 1.5), b('headTilt')]) }));
+    for (const [e, id] of [['joy', 'headTilt'], ['shy', 'headTilt'], ['think', 'lookAround'], ['nervous', 'lookAround']]) gesture(kneel, e, [b(id)]);
+  }
+  travel(kneel, 'stand', 'standUp', [40, 120]);
+  kneel.folded = true;
+  return normalizeAlive({ version: 3, start: 'stand', nodes });
 }
 
 // ---- Diagramme --------------------------------------------------------------------
@@ -258,6 +276,8 @@ export class Director {
     this.last = new Map();   // dernière animation tirée, par groupe
     this.timers = new Map(); // secondes avant chaque groupe de repos
     this.auto = true;        // vie spontanée
+    this.playable = () => true;  // animation disponible ? (fichier retiré ou désactivé : non)
+    this.mayTravel = () => true; // changement de pose spontané permis vers cette boucle ?
   }
   node(id) { return id ? nodeOf(this.alive, id) : null; }
   get current() { return this.node(this.loop) ?? this.node(this.alive.start); }
@@ -288,7 +308,7 @@ export class Director {
     if (n.base && n.base !== this.loop) return this.#move(n.base, edge, { after: n.id });
     const next = this.node(n.next), out = edgeId(n.id, 'next', n.next), travel = next?.kind === 'loop' && next.id !== this.loop;
     if (n.kind === 'play' && !n.anim && travel) return this.#move(next.id, edge, { node: n.id, duration: n.duration, settle: false });
-    const pick = n.kind === 'play' ? (n.anim ? { id: n.anim, upper: n.upper } : null) : pickWeighted(n.items, { last: this.last.get(n.id), random: this.random });
+    const pick = n.kind === 'play' ? (n.anim && this.playable(n.anim) ? { id: n.anim, upper: n.upper } : null) : pickWeighted(n.items.filter(x => this.playable(x.id)), { last: this.last.get(n.id), random: this.random });
     if (!pick) return this.#enter(n.next, out, hops + 1);
     this.last.set(n.id, pick.id);
     return this.#go({ type: 'play', loop: this.loop, node: n.id, id: pick.id, upper: pick.upper, reversed: !!n.reversed, travel, edge });
@@ -321,7 +341,24 @@ export class Director {
     for (const [id, v] of this.timers) { this.timers.set(id, v - dt); if (v - dt <= 0 && (due === null || v - dt < this.timers.get(due))) due = id; }
     if (due === null) return null;
     this.timers.set(due, this.#between(this.node(due).wait));
+    const to = this.#leadsTo(due);
+    if (to && to !== this.loop && !this.mayTravel(to)) return null;
     return this.#start(due, 'idle');
+  }
+  // Boucle au bout d'une branche, ou null si elle revient à son départ.
+  #leadsTo(id) {
+    for (let n = this.node(id), i = 0; n && i < 50; n = this.node(n.next), i++) if (n.kind === 'loop') return n.id;
+    return null;
+  }
+  // Animation d'une réaction sans suivre le diagramme : personnage dans une pose de
+  // scène. Les branches qui changent de pose sont écartées. Identifiant ou null.
+  sample(port) {
+    const start = this.node(this.alive.start);
+    const list = (start.outs[port] ?? []).filter(id => [null, start.id].includes(this.#leadsTo(id))).map(id => this.node(id))
+      .flatMap(n => (n.kind === 'play' ? (n.anim ? [{ id: n.anim, weight: 1 }] : []) : n.items)).filter(x => this.playable(x.id));
+    const pick = pickWeighted(list, { last: this.last.get(`sample:${port}`), random: this.random });
+    if (pick) this.last.set(`sample:${port}`, pick.id);
+    return pick?.id ?? null;
   }
   get moving() { return this.step?.type === 'move' || !!this.step?.travel; }
   // Émotion détectée : étape à lancer tout de suite, ou null (visage seul, ou

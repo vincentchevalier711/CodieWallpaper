@@ -272,7 +272,7 @@ function renderLayerProps() {
 
 // ---- Personnage : positions et poses -------------------------------------------------------------
 function poseOptions() {
-  const opts = [['idle', 'Vivante (animations de repos variées)'], ['calm', 'Calme (respiration seule)']];
+  const opts = [['idle', 'Vivante (diagramme du studio d’animation)'], ['calm', 'Calme (respiration seule)']];
   for (const a of anims.filter(a => !a.external)) opts.push([`builtin:${a.id}`, t('Intégrée : {name}', { name: t(a.label) })]);
   for (const a of anims.filter(a => a.external)) opts.push([`library:${a.id}`, t('Bibliothèque : {name}', { name: a.label })]);
   const assets = new Set(doc.character.spots.map(s => s.pose?.src).filter(Boolean));
@@ -338,7 +338,7 @@ function renderSpotProps() {
     }
   }
   box.append(check('Réagit avec des gestes (émotions, parole, salut)', () => s.react ?? restPose(s.pose), v => { s.react = v; }));
-  box.append(el('p', 'note', 'Elle joue les gestes choisis pour ses émotions (Réglages › Animations) et ceux de la catégorie « Parole » de ta bibliothèque, puis reprend sa pose. L’expression du visage réagit toujours.'));
+  box.append(el('p', 'note', 'Elle joue les gestes choisis dans le studio d’animation (mode Vivant) pour ses émotions, la parole et le salut, puis reprend sa pose. L’expression du visage réagit toujours.'));
   box.append(check('Suit la souris du regard', () => s.lookAtCursor, v => { s.lookAtCursor = v; if (v) setPick(null); }, { rerender: true }));
   if (!s.lookAtCursor) {
     box.append(select('Regard', [['screen', 'Vers l’écran'], ['neutral', 'Droit devant (position neutre)'], ['point', 'Fixe un point de l’écran']], () => s.gaze ?? 'screen', v => { s.gaze = v; if (v !== 'point') setPick(null); }));

@@ -2,7 +2,7 @@ import test from 'node:test';
 import * as THREE from 'three';
 import assert from 'node:assert/strict';
 import { defaultAlive, normalizeAlive, nodeOf, connect, disconnect, removeNode, layout, hiddenNodes, exHeight, GRID, Director } from '../src/shared/alive.mjs';
-import { VARIANT_LABELS } from '../src/shared/gestures.mjs';
+import { INCLUDED_LABELS, VARIANT_LABELS } from '../src/shared/gestures.mjs';
 import { VARIANTS } from '../src/renderer/motion.mjs';
 import { Rig, util, PARENT } from '../src/studio/rig.mjs';
 import { newAnimation, leadOf, fkAt } from '../src/studio/anim.mjs';
@@ -23,7 +23,7 @@ test('liste des mouvements intégrés à jour', () => {
   assert.deepEqual(VARIANT_LABELS, Object.fromEntries(Object.entries(VARIANTS).map(([k, v]) => [k, v.label])));
 });
 
-const mini = () => normalizeAlive({ start: 'a', nodes: [
+const mini = () => normalizeAlive({ version: 3, start: 'a', nodes: [
   { kind: 'loop', id: 'a', name: 'Debout', outs: { idle: ['g'], tired: ['down'], joy: ['up'] } },
   { kind: 'loop', id: 'b', name: 'Assise', outs: { joy: ['via'] } },
   { kind: 'group', id: 'g', wait: [5, 20], items: [{ id: 'builtin:wave' }, { id: 'builtin:yawn' }] },
@@ -35,7 +35,7 @@ const chain = (d, s) => { const out = [s]; while (out.at(-1).type !== 'rest') ou
 
 test('configuration : liens morts retirés, valeurs bornées', () => {
   assert.equal(normalizeAlive({ nodes: [] }), null);
-  const a = normalizeAlive({ start: 'x', nodes: [
+  const a = normalizeAlive({ version: 3, start: 'x', nodes: [
     { kind: 'loop', id: 'a', outs: { joy: ['p', 'zz', 'a'], idle: ['p', 'g'], __proto__: ['p'] } }, { kind: 'loop', id: 'a' }, { kind: 'loop', id: 'a|b' },
     { kind: 'play', id: 'p', anim: '../x', next: 'p', base: 'g', duration: 99 },
     { kind: 'group', id: 'g', wait: [9, 2], next: 'zz', items: [{ id: '../x' }, { id: 'lib:b.vrma', weight: 99 }] }] });
@@ -53,6 +53,42 @@ test('premier démarrage : reprend la bibliothèque et les gestes des réglages'
   assert.ok(idle.includes('lib:x.vrma')); assert.ok(!idle.includes('lib:g.vrma'));
   assert.equal(nodeOf(a, 'stand-sad').anim, 'lib:g.vrma');
   assert.deepEqual(normalizeAlive(JSON.parse(JSON.stringify(a))), a);
+});
+
+test('diagramme par défaut : debout et à genoux, reliés par les animations fournies', () => {
+  const a = defaultAlive();
+  assert.deepEqual(a.nodes.filter(n => n.kind === 'loop').map(n => n.id), ['stand', 'kneel']);
+  assert.deepEqual(['stand-to-kneel', 'kneel-to-stand'].map(id => [nodeOf(a, id).anim, nodeOf(a, id).next]), [['builtin:kneelDown', 'kneel'], ['builtin:standUp', 'stand']]);
+  const known = new Set(Object.keys({ ...VARIANT_LABELS, ...INCLUDED_LABELS }).map(id => `builtin:${id}`));
+  for (const n of a.nodes) for (const id of n.kind === 'play' ? [n.anim] : (n.items ?? []).map(x => x.id)) assert.ok(known.has(id), id);
+  assert.equal(nodeOf(a, 'stand-greet').anim, 'builtin:wave');
+});
+
+test('anciennes catégories et réglage « Animations intégrées » repris', () => {
+  const library = [['s.vrma', 'greeting'], ['p.vrma', 'talk'], ['n.vrma', 'sleepy'], ['r.vrma', 'idle'], ['off.vrma', 'idle', false]].map(([id, category, enabled = true]) => ({ id, category, enabled }));
+  const a = defaultAlive({ library, builtin: false });
+  assert.deepEqual(['greet', 'talk', 'tired'].map(p => nodeOf(a, `stand-${p}`).anim), ['lib:s.vrma', 'lib:p.vrma', 'lib:n.vrma']);
+  assert.deepEqual(nodeOf(a, 'stand-idle').items.map(x => x.id), ['lib:r.vrma']);
+});
+
+test('diagramme d’avant la version 3 : le salut est ajouté une seule fois, le reste ne bouge pas', () => {
+  const raw = { version: 2, start: 'a', free: true, nodes: [{ kind: 'loop', id: 'a', x: 7, y: 9, outs: {} }] };
+  const a = normalizeAlive(raw);
+  assert.deepEqual([nodeOf(a, 'a').x, nodeOf(a, 'a').y, nodeOf(a, 'a').outs.greet], [7, 9, ['a-greet']]);
+  removeNode(a, 'a-greet');
+  assert.equal(normalizeAlive(JSON.parse(JSON.stringify(a))).nodes.length, 1, 'retiré par l’utilisateur : il ne revient pas');
+});
+
+test('animation indisponible ignorée, et changement de pose refusé hors de l’image', () => {
+  const a = mini(), d = new Director(a, { random: () => 0 });
+  d.begin(); d.playable = id => id !== 'builtin:wave';
+  assert.equal(d.tick(5).id, 'builtin:yawn'); d.finished();
+  assert.equal(d.emotion('joy'), null, 'seule animation retirée : visage seul');
+  assert.equal(d.sample('tired'), null, 'mène à une autre boucle : pas pendant une scène');
+  assert.equal(d.sample('joy'), null); d.playable = () => true; assert.equal(d.sample('joy'), 'builtin:wave');
+  nodeOf(a, 'g').items = []; nodeOf(a, 'g').next = 'down';
+  d.setAlive(a); d.mayTravel = () => false; assert.equal(d.tick(100), null);
+  d.mayTravel = () => true; assert.equal(d.tick(100).id, 'lib:sit.vrma');
 });
 
 test('premier format : converti, réglages gardés', () => {
@@ -140,7 +176,7 @@ test('rangement : aucun chevauchement, ouvert ou replié', () => {
     return hidden.size;
   };
   assert.ok(check() > 0);
-  for (const id of ['kneel', 'sit']) nodeOf(a, id).folded = false;
+  nodeOf(a, 'kneel').folded = false;
   assert.equal(check(), 0);
   nodeOf(a, 'stand').folded = true; check();
 });

@@ -1,6 +1,6 @@
-// Moteur d'animation du personnage : une boucle de repos permanente et des
-// variantes (regarder autour, s'étirer, saluer…) choisies au hasard, avec
-// des fondus enchaînés. Les clips viennent de deux sources :
+// Mouvements intégrés, lecture des fichiers d'animation, et moteur des poses de
+// scène (Motion), avec des fondus enchaînés. La vie spontanée du personnage est
+// dans alive-player.mjs. Les clips viennent de deux sources :
 //  - des poses-clés intégrées, écrites sur le squelette VRM normalisé ;
 //  - des fichiers déposés par l'utilisateur : .vrma (VRM Animation), .fbx (Mixamo)
 //    et .vmd (MikuMikuDance, converti par vmd.mjs).
@@ -294,38 +294,21 @@ export class Motion {
     this.base = this.mixer.clipAction(buildClip('idle', IDLE_LOOP, vrm));
     this.base.play();
     this.variants = Object.entries(VARIANTS).map(([id, def]) => ({
-      id, def, label: def.label, weight: def.weight, sleepy: def.sleepy ?? 0,
-      category: id === 'wave' ? 'greeting' : def.sleepy ? 'sleepy' : 'idle',
+      id, def, label: def.label,
       action: this.mixer.clipAction(buildClip(id, def, vrm)),
     }));
     this.external = [];
     this.current = null;      // variante en cours
     this.elapsed = 0;          // temps dans la variante
-    this.wait = 4 + Math.random() * 4;
-    this.liveliness = 1;       // 0.5 calme … 2 vif
-    this.useBuiltin = true;
     this.hold = null;          // débogage : { id, t }
     this.fixed = null;         // pose imposée par une scène (voir setFixed)
-    this.calm = false;         // scène : respiration seule, sans variantes
-    this.reactive = null;      // gestes de parole et de salut : oui, non, ou null (sauf pendant une pose)
+    this.reactive = null;      // gestes pendant une scène : oui, non, ou null (sauf pendant une pose)
     this.faceKeys = new Set(Object.values(VARIANTS).flatMap(v => Object.keys(v.face ?? {})));
   }
 
-  setOptions({ liveliness, useBuiltin } = {}) {
-    if (liveliness !== undefined) this.liveliness = liveliness;
-    if (useBuiltin !== undefined) this.useBuiltin = useBuiltin;
-  }
-
-  // meta : { id, label, category: idle|greeting|sleepy|talk|gesture, weight: 0.5..3 }
+  // meta : { id, label }
   addExternal(clip, meta = {}) {
-    const action = this.mixer.clipAction(clip);
-    const category = meta.category ?? 'idle';
-    const w = meta.weight ?? 1.5;
-    this.external.push({
-      id: meta.id ?? clip.name, label: meta.label ?? clip.name, category, def: null, action,
-      weight: category === 'idle' ? w : category === 'greeting' ? w * 0.2 : 0,
-      sleepy: category === 'sleepy' ? w * 1.5 : 0,
-    });
+    this.external.push({ id: meta.id ?? clip.name, label: meta.label ?? clip.name, def: null, action: this.mixer.clipAction(clip) });
   }
 
   // Entrée jouable à partir d'un clip (animation fournie par une scène).
@@ -372,7 +355,6 @@ export class Motion {
       this.fixed = null;
       // Une réaction en cours se termine d'elle-même, puis retourne au repos.
       if (!this.current || cut) { this.current = null; this.#blend(from, this.base, fade); }
-      this.wait = 3;
       return;
     }
     const clip = entry.action.getClip();
@@ -430,13 +412,7 @@ export class Motion {
   }
 
   list() {
-    return [...this.variants, ...this.external].map(v => ({ id: v.id, label: v.label, category: v.category, external: !v.def }));
-  }
-
-  #pool() {
-    const night = (() => { const h = new Date().getHours(); return h >= 23 || h < 6; })();
-    const all = [...(this.useBuiltin ? this.variants : []), ...this.external];
-    return all.map(v => ({ v, w: v.weight + (night ? v.sleepy : 0) })).filter(x => x.w > 0 && x.v !== this.current && (all.length < 2 || x.v.id !== this.lastId));
+    return [...this.variants, ...this.external].map(v => ({ id: v.id, label: v.label, external: !v.def }));
   }
 
   // Joue une animation une fois, puis revient à la pose de la scène ou au repos.
@@ -450,7 +426,6 @@ export class Motion {
     v.action.clampWhenFinished = true; // sinon retour brusque à la pose en T si le fondu tarde
     v.action.timeScale = 1;            // la même animation a pu servir de pose figée
     this.current = v;
-    this.lastId = v.id;
     this.elapsed = 0;
     this.log(`animation : ${v.label}`);
     return true;
@@ -458,28 +433,6 @@ export class Motion {
 
   // Sans choix explicite, une pose de scène (assise, appuyée…) n'est pas interrompue.
   get mayReact() { return this.reactive ?? !this.fixed; }
-
-  // Salut quand l'utilisateur revient : une animation de la catégorie « greeting ».
-  greet() {
-    if (!this.mayReact) return false;
-    const all = [...(this.useBuiltin ? this.variants : []), ...this.external].filter(v => v.category === 'greeting');
-    if (!all.length) return false;
-    return this.play(all[Math.floor(Math.random() * all.length)].id);
-  }
-
-  // Animation pendant que le personnage parle (fenêtre de discussion).
-  talk() {
-    const all = this.external.filter(v => v.category === 'talk');
-    if (!all.length || this.current || !this.mayReact) return false;
-    return this.play(all[Math.floor(Math.random() * all.length)].id);
-  }
-
-  #pick() {
-    const pool = this.#pool();
-    const total = pool.reduce((s, x) => s + x.w, 0);
-    let r = Math.random() * total;
-    for (const x of pool) { if ((r -= x.w) <= 0) return this.play(x.v.id); }
-  }
 
   // Fondu de sortie d'une réaction ; plus court pour les animations brèves.
   #outro() { return Math.min(0.9, this.current.action.getClip().duration / 3); }
@@ -491,7 +444,6 @@ export class Motion {
     if (this.fixed?.once) { this.fixed.action = from; if (!this.fixed.ended) this.#endFixed(); }
     else if (this.fixed) this.#enterFixed(from, fade);
     else this.#blend(from, this.base, fade);
-    this.wait = (5 + Math.random() * 10) / this.liveliness;
   }
 
   // Expressions et yeux fermés demandés par la variante en cours.
@@ -528,8 +480,6 @@ export class Motion {
       if (this.elapsed >= this.current.action.getClip().duration - this.#outro()) this.#finish();
     } else if (this.fixed) {
       this.#updateFixed(dt);
-    } else if (!this.calm && (this.wait -= dt) <= 0) {
-      this.#pick();
     }
   }
 

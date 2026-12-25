@@ -14,8 +14,8 @@ import { Readable } from 'node:stream';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { appHome } from '../shared/device.mjs';
 import { AnimationLibrary } from './animations.mjs';
-import { defaultAlive, normalizeAlive } from '../shared/alive.mjs';
-import { VARIANT_LABELS } from '../shared/gestures.mjs';
+import { AliveFile } from './alive-file.mjs';
+import { INCLUDED_LABELS, VARIANT_LABELS } from '../shared/gestures.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..'); // racine de l'app (app.asar une fois installée)
@@ -56,9 +56,9 @@ let dirty = false;
 let bridge = null; // { server, info }
 const media = new Set();
 const log = m => { fs.mkdirSync(HOME(), { recursive: true }); fs.appendFile(path.join(HOME(), 'editor.log'), `${new Date().toISOString()} ${m}\n`, () => {}); };
-let opts = { t: s => s, i18n: () => ({ lang: 'fr', dict: {} }), onLibraryChanged: () => {}, icon: undefined, model: () => null, emotions: () => ({}), hidden: false };
-const ALIVE = () => path.join(appHome(), 'alive.json');
+let opts = { t: s => s, i18n: () => ({ lang: 'fr', dict: {} }), onLibraryChanged: () => {}, onAliveChanged: () => {}, icon: undefined, model: () => null, settings: () => ({}), hidden: false };
 const library = () => new AnimationLibrary(path.join(appHome(), 'animations'));
+const aliveFile = () => new AliveFile(path.join(appHome(), 'alive.json'), { library: () => library().list(), settings: () => opts.settings(), t: opts.t });
 
 const FILTERS = () => ({
   model: [{ name: opts.t('Modèle VRM'), extensions: ['vrm', 'glb'] }],
@@ -76,7 +76,8 @@ const ok = fn => async (e, ...a) => {
 };
 
 let ready = false;
-// t(texte), i18n() → { lang, dict }, onLibraryChanged(), model() → .vrm à ouvrir, hidden.
+// t(texte), i18n() → { lang, dict }, onLibraryChanged(), onAliveChanged(), model() → .vrm
+// à ouvrir, settings() → réglages de l'app, hidden.
 export function setupStudio(options = {}) {
   opts = { ...opts, ...options };
   if (ready) return;
@@ -141,7 +142,7 @@ export function setupStudio(options = {}) {
     return { file, id };
   }));
   ipcMain.handle('ae:library', ok(() => ({
-    builtin: Object.entries(VARIANT_LABELS).map(([id, label]) => ({ id, label })),
+    builtin: Object.entries({ ...INCLUDED_LABELS, ...VARIANT_LABELS }).map(([id, label]) => ({ id, label })),
     items: library().list().map(({ id, file, label, category, enabled, project, pack }) => ({ id, file, label, category, enabled, pack, project: project && fs.existsSync(project) ? project : null, stamp: fs.statSync(file).mtimeMs })),
   })));
   ipcMain.handle('ae:importLibrary', ok(file => {
@@ -152,22 +153,9 @@ export function setupStudio(options = {}) {
     return added;
   }));
   // Mode vivant : poses, passages, repos et gestes (alive.json).
-  ipcMain.handle('ae:alive', ok(() => {
-    if (fs.existsSync(ALIVE())) {
-      let saved = null;
-      try { saved = normalizeAlive(JSON.parse(fs.readFileSync(ALIVE(), 'utf8'))); } catch { /* illisible */ }
-      if (saved) return saved;
-      fs.copyFileSync(ALIVE(), `${ALIVE()}.illisible`); // gardé, au lieu d'être écrasé
-    }
-    return defaultAlive({ library: library().list(), emotions: opts.emotions() });
-  }));
-  ipcMain.handle('ae:saveAlive', ok(data => {
-    const a = normalizeAlive(data);
-    if (!a) throw new Error('il faut au moins une pose');
-    fs.writeFileSync(`${ALIVE()}.tmp`, JSON.stringify(a, null, 2));
-    fs.renameSync(`${ALIVE()}.tmp`, ALIVE());
-    return a;
-  }));
+  ipcMain.handle('ae:alive', ok(() => aliveFile().load()));
+  ipcMain.handle('ae:defaultAlive', ok(() => aliveFile().defaults()));
+  ipcMain.handle('ae:saveAlive', ok(data => { const a = aliveFile().save(data); opts.onAliveChanged(); return a; }));
 }
 
 export function openStudio() {

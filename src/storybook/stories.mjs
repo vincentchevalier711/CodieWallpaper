@@ -4,7 +4,7 @@
 export const BASE_SETTINGS = {
   model: { slot: 1, cloth: 1, character: 'Lilya', outfit: 'Lilya', vrm: 'C:\\demo\\Lilya.vrm', filename: 'Lilya.vrm' },
   displayId: null, startAtLogin: true, offsetX: 0.25, offsetY: 0, zoom: 1, rotationY: 0, lookAtCursor: true,
-  background: { type: 'wallpaper', value: null }, fps: 30, animLiveliness: 1, animBuiltin: true, animGreet: true,
+  background: { type: 'wallpaper', value: null }, fps: 30, animLiveliness: 1, animGreet: true,
   speech: 'client', scene: null, language: 'auto', voiceVolume: 1, welcomeDone: true,
   performance: { enabled: true, fullscreen: true, covered: true, gpu: true, gpuThreshold: 75, apps: [{ exe: 'ollama.exe', when: 'gpu' }, { exe: 'blender.exe', when: 'running' }], locked: true, battery: false, action: 'pause' },
   obsCharacter: { enabled: false, x: 0, y: 0, zoom: 1, rotation: 0, voice: false, fps: 60 },
@@ -46,7 +46,7 @@ export const BASE_SETTINGS = {
   },
   otherToolSlots: 2,
   liveMix: { balance: 40, order: ['events', 'named', 'gameHighlights', 'gameComments', 'chat'], queueMax: 20, quietIntense: true, annoyed: true, threshold: 3, window: 120, style: 'teasing', phrases: '', liveOnly: true },
-  emotions: { enabled: true, detect: 'keywords', intensity: 'normal', cooldown: 10, reactUser: true, reactEvents: true, map: { tired: { on: false, face: 'relaxed', anim: 'auto' }, laugh: { on: true, face: 'happy', anims: [{ id: 'lib:pack:regarder-ciel', weight: 2 }, { id: 'builtin:happyBounce', weight: 0.5 }] } } },
+  emotions: { enabled: true, detect: 'keywords', intensity: 'normal', cooldown: 10, reactUser: true, reactEvents: true, map: { tired: { on: false, face: 'relaxed' }, laugh: { on: true, face: 'happy' } } },
   screenShare: {
     watchScreen: true, sourceId: 'screen:1', interval: 25, sensitivity: 8, keepHistory: false, prompt: '',
     twitch: { enabled: false, channel: '', cooldown: 20, batch: 3, minRole: 'all', onlyMentions: false, ignoreCommands: true, ignoreUsers: 'nightbot, streamelements', blockWords: '', userCooldown: 60, attachScreen: true, events: true, nicknames: '', prompt: '' },
@@ -72,8 +72,7 @@ const FOOL = { width: 1180, height: 820 };
 export const STORIES = [
   { id: 'preview-accueil', group: 'Aperçu : nouvelles pages', title: 'Tableau de bord', ...previewPage('accueil') },
   { id: 'preview-accueil-stream', group: 'Aperçu : nouvelles pages', title: 'Tableau de bord : en live', ...previewPage('accueil'), share: { enabled: true, state: 'watching', watchScreen: true, twitch: { state: 'connected', channel: 'ma_chaine' } }, settings: { companion: { mode: 'stream' } } },
-  { id: 'preview-animations', group: 'Aperçu : nouvelles pages', title: 'Animations : réactions aux émotions', ...previewPage('animations'), scrollTo: '#emoTable' },
-  { id: 'preview-animations-picker', group: 'Aperçu : nouvelles pages', title: 'Animations : choisir des gestes (850 animations)', ...previewPage('animations', { query: { page: 'animations', preview: '1', picker: 'upset' } }), bigLibrary: true, wait: 2600 },
+  { id: 'preview-animations', group: 'Aperçu : nouvelles pages', title: 'Animations : visage des émotions', ...previewPage('animations'), scrollTo: '#emoTable' },
   { id: 'preview-chat-mic', group: 'Aperçu : nouvelles pages', title: 'Discussion : micro (maintenir pour parler)', page: 'chat.html', query: { preview: '1' }, size: { width: 460, height: 760 } },
   { id: 'preview-chat-mic-menu', group: 'Aperçu : nouvelles pages', title: 'Discussion : choix du mode du micro', page: 'chat.html', query: { preview: '1', mic: 'menu' }, size: { width: 460, height: 760 }, wait: 2800 },
   { id: 'preview-chat-mic-listening', group: 'Aperçu : nouvelles pages', title: 'Discussion : en train d’écouter', page: 'chat.html', query: { preview: '1', mic: 'listening' }, size: { width: 460, height: 760 }, wait: 2800 },
@@ -106,7 +105,8 @@ export const STORIES = [
   { id: 'settings-wallpaper', group: 'Réglages', title: 'Fond d’écran', ...settingsPage('wallpaper') },
   { id: 'settings-wallpaper-scene', group: 'Réglages', title: 'Fond d’écran : scène active', ...settingsPage('wallpaper'), settings: { scene: 'demo-scene' } },
   { id: 'settings-animations', group: 'Réglages', title: 'Animations', ...settingsPage('animations') },
-  { id: 'settings-animations-emo', group: 'Réglages', title: 'Animations : émotions (visage et gestes)', ...settingsPage('animations'), scrollTo: '#emoTable', wait: 2600 },
+  { id: 'settings-animations-emo', group: 'Réglages', title: 'Animations : visage des émotions', ...settingsPage('animations'), scrollTo: '#emoTable', wait: 2600 },
+  { id: 'settings-animations-library', group: 'Réglages', title: 'Animations : bibliothèque (placées ou non)', ...settingsPage('animations'), scrollTo: '#library', wait: 2600 },
   { id: 'settings-streaming-mix', group: 'Réglages', title: 'Streaming : live gaming', ...settingsPage('streaming'), scrollTo: '#liveMix', wait: 2600 },
   { id: 'settings-streaming-interrupt', group: 'Réglages', title: 'Streaming : quand tu lui coupes la parole', ...settingsPage('streaming'), scrollTo: '#lmInterrupt', wait: 2600, settings: { voiceInput: { enabled: true, interrupt: 'cancel', eventsWait: true } } },
   { id: 'settings-streaming-events', group: 'Réglages', title: 'Streaming : remerciements', ...settingsPage('streaming'), scrollTo: '#streamEvents', wait: 2600 },

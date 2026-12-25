@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('ae', {
   library: () => call('ae:library'),
   importLibrary: f => call('ae:importLibrary', f),
   alive: () => call('ae:alive'),
+  defaultAlive: () => call('ae:defaultAlive'),
   saveAlive: data => call('ae:saveAlive', data),
 });
 // Traduction de l'interface (src/renderer/i18n.mjs).

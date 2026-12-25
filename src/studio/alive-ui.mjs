@@ -1,13 +1,14 @@
 // Mode Vivant du studio : diagramme de nœuds (boucles, expressions, lectures
 // seules, groupes aléatoires), réglages du nœud choisi et simulation en direct.
 import { t } from '../renderer/i18n.mjs';
-import { Director, GRID, PORTS, branchOf, connect, disconnect, edgeId, edgesOf, exHeight, hiddenNodes, layout, loopsOf, newGroup, newLoop, newPlay, nodeOf, ownerOf, portsOf, removeNode, usesOf } from '../shared/alive.mjs';
+import { GRID, PORTS, branchOf, connect, disconnect, edgeId, edgesOf, exHeight, hiddenNodes, layout, loopsOf, newGroup, newLoop, newPlay, nodeOf, ownerOf, portsOf, removeNode, usesOf } from '../shared/alive.mjs';
 import { EMOTIONS } from '../shared/emotions.mjs';
-import { POSES, PosePlayer, autoMove, layerTake, reverseTake } from '../renderer/takes.mjs';
+import { POSES } from '../renderer/takes.mjs';
+import { AlivePlayer } from '../renderer/alive-player.mjs';
 
 const $ = id => document.getElementById(id);
 export const EMO = {
-  idle: ['🕒', 'Au repos'],
+  idle: ['🕒', 'Au repos'], greet: ['👋', 'Salut'], talk: ['💬', 'Parole'],
   joy: ['😊', 'Joie'], laugh: ['😆', 'Rire'], excited: ['🤩', 'Excitation'], surprised: ['😲', 'Surprise'], shy: ['😳', 'Gêne, timidité'], proud: ['😌', 'Fierté'],
   think: ['🤔', 'Réflexion'], sad: ['😢', 'Tristesse'], upset: ['😠', 'Contrariété'], nervous: ['😰', 'Inquiétude'], tired: ['😴', 'Fatigue'],
 };
@@ -51,6 +52,8 @@ export class AliveUI {
     this.ghost = new Map(); // places pendant un déplacement
     this.buildStatic();
   }
+  get director() { return this.live.director; }
+  get player() { return this.live?.player; }
   get loops() { return this.alive ? loopsOf(this.alive) : []; }
   node(id) { return this.alive && id ? nodeOf(this.alive, id) : null; }
   loop(id) { const n = this.node(id); return n?.kind === 'loop' ? n : null; }
@@ -71,13 +74,14 @@ export class AliveUI {
   async load() {
     this.alive = await window.ae.alive();
     this.sel = { id: this.alive.start };
-    this.director = new Director(this.alive);
+    this.live = new AlivePlayer(this.ctx.store, this.alive, {
+      onStep: () => this.showNow(), onError: e => this.ctx.toast(t('Erreur : {error}', { error: e.message }), 5000),
+    });
   }
   // Nouveau modèle ou ouverture du mode : la simulation repart de zéro.
   async reset() {
     if (!this.alive || !this.ctx.model().rig) return;
-    this.player = new PosePlayer(this.ctx.model().rig);
-    await this.apply(this.director.begin(this.loop(this.director.loop)?.id ?? this.alive.start));
+    await this.live.start(this.ctx.model().rig, { loop: this.director.loop });
     this.render();
   }
 
@@ -97,11 +101,9 @@ export class AliveUI {
     this.changed(); return true;
   }
   changed() {
-    const before = this.restKey;
-    this.director.setAlive(this.alive);
+    this.live.setAlive(this.alive);
     const e = this.sel?.edge;
     if (e ? !edgesOf(this.alive).some(x => edgeId(x.from, x.port, x.to) === edgeId(e.from, e.port, e.to)) : !this.node(this.sel?.id)) this.sel = { id: this.node(e?.from) ? e.from : this.alive.start };
-    if (this.player && (!this.director.step || this.director.step.type === 'rest') && before !== this.keyOf(this.director.current)) this.apply(this.director.rest());
     this.render();
     $('aliveSaved').textContent = t('Enregistrement…');
     clearTimeout(this.saveTimer);
@@ -112,7 +114,6 @@ export class AliveUI {
     try { await window.ae.saveAlive(this.alive); $('aliveSaved').textContent = t('Enregistré'); }
     catch (e) { $('aliveSaved').textContent = t('Non enregistré'); this.ctx.toast(t('Erreur : {error}', { error: e.message }), 5000); }
   }
-  keyOf(l) { return JSON.stringify([l.id, l.pose]); }
   // Ajoute un nœud, relié à une sortie si `link` = { from, port }.
   add(kind, { link = null, at = null, extra = {} } = {}) {
     const n = kind === 'loop' ? newLoop(t('Nouvelle boucle'), extra) : kind === 'group' ? newGroup(extra) : newPlay(extra);
@@ -141,45 +142,11 @@ export class AliveUI {
   }
 
   // ---- Lecture ------------------------------------------------------------------
-  // Les fichiers se chargent en arrière-plan : la pose continue pendant ce temps.
-  async apply(step) {
-    if (!step || !this.player) return;
-    const token = this.token = (this.token ?? 0) + 1, { store } = this.ctx, { rig } = this.ctx.model();
-    try {
-      let take, opts = { blend: this.player.take ? this.player.tail || 0.3 : 0.5 };
-      if (step.type === 'move') {
-        const to = await store.stance(this.loop(step.to));
-        if (token !== this.token) return;
-        const prev = this.player.take, pose = this.player.pose ?? to.poseAt(0);
-        // Une animation qui finit déjà dans la pose d'arrivée, ou qui laisse une
-        // sortie libre, n'a pas besoin d'un passage de plus.
-        if (step.settle && (this.near(pose, to.poseAt(0)) || (this.travelled && prev?.leadOut > 0))) { this.travelled = false; return this.apply(this.director.finished()); }
-        take = autoMove(rig, { poseAt: () => pose }, to, step.duration); opts.blend = 0.3;
-      } else {
-        const l = this.loop(step.loop), base = await store.stance(l);
-        if (step.type === 'rest') { take = base; opts.loop = true; this.restKey = this.keyOf(l); }
-        else { take = await store.load(step.id); if (step.reversed) take = reverseTake(take); take = layerTake(take, base, { upper: step.upper }); }
-      }
-      if (token !== this.token) return;
-      this.travelled = !!step.travel;
-      this.player.play(take, opts);
-    } catch (e) {
-      if (token !== this.token) return;
-      this.ctx.toast(t('Erreur : {error}', { error: e.message }), 5000);
-      if (step.type !== 'rest') this.apply(this.director.finished());
-    }
-    this.showNow();
-  }
-  near(a, b) {
-    if (Math.hypot(...a.fk.hp.map((v, i) => v - b.fk.hp[i])) > 0.06) return false;
-    return ['UpperLeg', 'LowerLeg'].every(k => ['left', 'right'].every(s => { const p = a.fk.r[s + k], q = b.fk.r[s + k]; return !p || !q || 2 * Math.acos(Math.min(1, Math.abs(p.reduce((n, v, i) => n + v * q[i], 0)))) < 0.4; }));
-  }
+  apply(step) { return this.live.apply(step); }
   tick(dt) {
     if (!this.player?.take) return null;
     this.clock += dt;
-    if (this.player.update(dt)) this.apply(this.director.finished());
-    else { const s = this.director.tick(dt); if (s) this.apply(s); }
-    const p = this.player.pose;
+    const p = this.live.tick(dt);
     if (this.face && p) {
       const k = Math.min(1, this.face.t += dt * 3) * Math.min(1, Math.max(0, (this.face.until - this.clock) * 2));
       if (this.clock > this.face.until) this.face = null;
@@ -189,14 +156,14 @@ export class AliveUI {
   }
   emotion(e) {
     this.face = FACE[e] ? { name: FACE[e], t: 0, until: this.clock + 4 } : null;
-    const s = this.director.emotion(e);
-    if (s) this.apply(s);
-    else if (this.director.pending) this.ctx.toast(t('Réaction gardée pour la fin du déplacement.'));
+    const s = this.live.react(e);
+    if (s) return s;
+    if (this.director.pending) this.ctx.toast(t('Réaction gardée pour la fin du déplacement.'));
     else this.ctx.toast(t('{emotion} : visage seul dans la boucle « {loop} ».', { emotion: t(EMO[e][1]), loop: this.director.current.name }));
     return s;
   }
-  goTo(id) { const s = this.director.goTo(id); if (s) this.apply(s); }
-  preview(id, upper = false) { return this.apply(this.director.preview(id, upper)); }
+  goTo(id) { this.live.goTo(id); }
+  preview(id, upper = false) { return this.live.preview(id, upper); }
   // Joue une branche depuis sa boucle, après un court instant dans la pose de départ.
   async run(id) {
     const n = this.node(id);
@@ -227,6 +194,7 @@ export class AliveUI {
     $('libSearch').oninput = () => this.renderLibrary();
     for (const b of document.querySelectorAll('.graph-tools [data-add]')) b.onclick = () => this.add(b.dataset.add);
     $('gTidy').onclick = () => { this.change(a => layout(a)); this.fit(); };
+    $('gReset').onclick = async () => { const a = await window.ae.defaultAlive(); this.undoStack.push(JSON.stringify(this.alive)); this.redoStack = []; this.alive = a; this.changed(); this.fit(); this.ctx.toast(t('Diagramme par défaut rétabli. Ctrl+Z pour revenir au tien.'), 5000); };
     $('gFit').onclick = () => this.fit();
     $('gIn').onclick = () => this.zoom(1.25);
     $('gOut').onclick = () => this.zoom(0.8);
@@ -405,7 +373,7 @@ export class AliveUI {
     const n = this.node(id), l = this.owner(n);
     if (n.kind === 'loop') return this.ctx.create({ start: `stance:${l.id}`, name: name ?? l.name, place: { node: id, stance: l.id }, loop: true });
     const next = this.loop(n.next), to = next && next !== l ? next : null;
-    const emotion = EMOTIONS.find(e => l.outs[e]?.includes(id));
+    const emotion = PORTS.slice(1).find(e => l.outs[e]?.includes(id));
     return this.ctx.create({ start: `stance:${l.id}`, end: `stance:${(to ?? l).id}`, name: name ?? (to ? `${l.name} → ${to.name}` : `${l.name} - ${emotion ? t(EMO[emotion][1]) : n.name || t('repos')}`), place: { node: id, stance: l.id, to: to?.id }, duration: to ? 1.6 : 2 });
   }
   // Nœud qui recevra une animation demandée par le pont MCP.
@@ -413,7 +381,7 @@ export class AliveUI {
     const l = this.loop(stance);
     if (!l) throw new Error(`boucle inconnue : ${stance}`);
     if (to && !this.loop(to)) throw new Error(`boucle inconnue : ${to}`);
-    if (emotion && !EMOTIONS.includes(emotion)) throw new Error(`émotion inconnue : ${emotion}`);
+    if (emotion && (emotion === 'idle' || !PORTS.includes(emotion))) throw new Error(`émotion inconnue : ${emotion}`);
     if (!to && !emotion) return (l.outs.idle ?? []).find(id => this.node(id).items.length) ?? this.add('group', { link: { from: stance, port: 'idle' } }).id;
     return this.add('play', { link: { from: stance, port: emotion ?? 'idle' }, extra: { next: to ?? null } }).id;
   }

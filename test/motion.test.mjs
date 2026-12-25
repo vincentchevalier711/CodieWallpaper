@@ -10,7 +10,6 @@ function setup() {
   const scene = new THREE.Object3D(), nodes = {};
   for (const b of ['hips', 'spine', 'head', 'leftUpperArm', 'rightUpperArm']) { nodes[b] = new THREE.Object3D(); nodes[b].name = b; scene.add(nodes[b]); }
   const m = new Motion({ scene, humanoid: { getNormalizedBoneNode: b => nodes[b] ?? null } });
-  m.calm = true; // pas de variantes au hasard pendant les tests
   const run = s => { for (let t = 0; t < s; t += DT) m.update(DT); };
   return { m, nodes, run };
 }
@@ -62,7 +61,7 @@ test('pose en boucle : elle tourne sans fin et reprend après une réaction', ()
   m.setFixed(e);
   run(20);
   assert.equal(m.fixed.entry, e);
-  assert.equal(m.greet(), false, 'pas de salut automatique pendant une pose');
+  assert.equal(m.mayReact, false, 'pas de réaction automatique pendant une pose');
   assert.equal(m.play('wave'), true);
   run(1.5);
   assert.equal(m.current.id, 'wave');
@@ -128,20 +127,16 @@ test('scène : le mode de lecture est conservé, et automatique pour les ancienn
   assert.equal(pose({ type: 'idle' }).playback, undefined);
 });
 
-test('gestes : une pose choisie peut réagir à la parole et au salut, puis reprend', () => {
+test('gestes : une pose choisie peut autoriser les réactions, puis reprend', () => {
   const { m, run } = setup();
-  m.addExternal(clip('parle', 0, 0.5, 2), { id: 'parle', category: 'talk' });
   const e = m.entryFor(clip('repos', 0.2, 0.2));
-  m.setFixed(e);
-  assert.equal(m.talk(), false, 'par défaut, la pose n’est pas interrompue');
-  m.reactive = true;
-  assert.equal(m.talk(), true);
-  run(3);
+  m.setFixed(e); m.reactive = true;
+  assert.equal(m.mayReact, true);
+  m.play('wave'); run(6);
   assert.equal(m.current, null);
   assert.equal(weight(e.action), 1);
-  assert.equal(m.greet(), true);
-  run(6); m.setFixed(null); m.reactive = false;
-  assert.equal(m.talk(), false, 'désactivé aussi au repos');
+  m.setFixed(null); m.reactive = false;
+  assert.equal(m.mayReact, false, 'désactivé aussi au repos');
 });
 
 test('scène : gestes et position permanente, valeurs des anciennes scènes', () => {

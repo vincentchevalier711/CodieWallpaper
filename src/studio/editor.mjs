@@ -7,7 +7,7 @@ import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { loadExternalClip } from '../renderer/motion.mjs';
 import { t } from '../renderer/i18n.mjs';
 import { Rig, EFFECTORS, BONE_LABEL, BODY_BONES, FINGER_BONES, isFinger, mirrorFk, mirrorFingers, mirrorName, util } from './rig.mjs';
-import { TakeStore } from './take-store.mjs';
+import { TakeStore } from '../renderer/take-store.mjs';
 import { AliveUI } from './alive-ui.mjs';
 import { setupPanes } from './panes.mjs';
 import { PosePlayer, autoMove, linkedPose, moment, restPose } from '../renderer/takes.mjs';
@@ -1502,7 +1502,7 @@ async function exportVrma(file) {
   toast(`Exporté : ${file}`);
   return { file, bytes: bytes.byteLength };
 }
-async function sendToLibrary(name = S.anim.name, category = S.anim.category ?? 'idle') {
+async function sendToLibrary(name = S.anim.name, category = 'gesture') {
   S.anim.category = category;
   await toLibrary({ name, category });
   toast('Animation ajoutée au fond d’écran (rechargement automatique).');
@@ -1845,9 +1845,9 @@ $('saveBtn').onclick = guard(() => saveProject());
 $('importBtn').onclick = guard(() => importAnimation());
 $('exportBtn').onclick = guard(() => exportVrma());
 $('modelBtn').onclick = guard(async () => { const f = await window.ae.open('model'); if (f) await loadModel(f); });
-$('libraryBtn').onclick = () => { $('libName').value = S.anim.name; $('libCat').value = S.anim.category ?? 'idle'; $('libModal').hidden = false; };
+$('libraryBtn').onclick = () => { $('libName').value = S.anim.name; $('libModal').hidden = false; };
 $('libCancel').onclick = () => { $('libModal').hidden = true; };
-$('libOk').onclick = guard(async () => { $('libModal').hidden = true; await sendToLibrary($('libName').value, $('libCat').value); });
+$('libOk').onclick = guard(async () => { $('libModal').hidden = true; await sendToLibrary($('libName').value); });
 $('undoBtn').onclick = () => (S.space === 'alive' ? alive.history(true) : undo());
 $('redoBtn').onclick = () => (S.space === 'alive' ? alive.history(false) : redo());
 for (const b of $('spaceSeg').children) b.onclick = guard(() => setSpace(b.dataset.space));
@@ -2118,7 +2118,7 @@ const API = {
   smooth_keys: a => { pushUndo(); const n = smoothKeys(S.anim, { passes: a.passes ?? 1, from: a.from ?? 0, to: a.to ?? Infinity }); changed(); return { smoothed: n, analysis: analyze(S.anim, S.rig).summary }; },
   reduce_keys: a => { pushUndo(); const n = reduceKeys(S.anim, S.rig, a.tolerance_deg ?? 1.5); changed(); return { removed: n, keys: S.anim.keys.length }; },
   screenshot: a => screenshot(a),
-  export_vrma: async a => (a.to_wallpaper ? sendToLibrary(a.name ?? S.anim.name, a.category ?? S.anim.category ?? 'idle') : exportVrma(a.path)),
+  export_vrma: async a => (a.to_wallpaper ? sendToLibrary(a.name ?? S.anim.name) : exportVrma(a.path)),
   project: async a => {
     if (a.action === 'new') { newProject(a); return state(); }
     if (a.action === 'save') return { file: await saveProject(a.path ?? S.file) };
