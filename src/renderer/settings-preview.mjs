@@ -780,6 +780,7 @@ async function renderEmotions() {
   const all = await catalog();
   const byId = new Map(all.map(x => [x.id, x]));
   const head = el('div', 'emo-row head');
+  head.translate = false; // déjà traduit : « Face » est aussi une clé française (vue de face)
   head.append(el('span'), el('span', '', t('Émotion')), el('span', '', t('Visage')), el('span', '', t('Gestes (au hasard, selon la fréquence)')));
   $('emoTable').replaceChildren(head, ...EMOTIONS.map(([k, ico, name, face, tags]) => {
     const m = { on: true, face, ...e.map?.[k] };
