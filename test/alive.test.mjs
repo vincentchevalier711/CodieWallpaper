@@ -1,11 +1,12 @@
 import test from 'node:test';
+import * as THREE from 'three';
 import assert from 'node:assert/strict';
 import { defaultAlive, normalizeAlive, nodeOf, connect, disconnect, removeNode, layout, hiddenNodes, exHeight, GRID, Director } from '../src/shared/alive.mjs';
 import { VARIANT_LABELS } from '../src/shared/gestures.mjs';
 import { VARIANTS } from '../src/renderer/motion.mjs';
 import { Rig, util, PARENT } from '../src/studio/rig.mjs';
 import { newAnimation, leadOf, fkAt } from '../src/studio/anim.mjs';
-import { POSES, poseTake, variantTake, layerTake, autoMove, linkedPose, PosePlayer, reverseTake, mixPose } from '../src/renderer/takes.mjs';
+import { POSES, poseTake, variantTake, clipTake, layerTake, autoMove, linkedPose, PosePlayer, reverseTake, mixPose } from '../src/renderer/takes.mjs';
 
 const REST = {
   hips: [0, 0.9, 0], spine: [0, 1, 0], chest: [0, 1.12, 0], neck: [0, 1.35, 0], head: [0, 1.42, 0],
@@ -217,4 +218,21 @@ test('se mettre à genoux : aucune jambe qui se retourne, rien sous le sol', () 
     // Départ identique à la première clé : le corps ne bouge pas avant elle.
     if (known) assert.ok(gap(linkedPose(rig, take, 0.3, refs), s0) < 0.05);
   }
+});
+
+// three.js n'écrit une valeur que si elle change d'une image à l'autre : remettre
+// le squelette au repos entre deux lectures laissait une pose en T à sa place.
+test('fichier relu : un départ immobile garde sa pose, sans pose en T', () => {
+  const scene = new THREE.Group(), nodes = {}, face = { weight: 0 };
+  for (const b of rig.order) { const n = nodes[b] = new THREE.Object3D(); n.name = b; n.position.copy(rig.offset[b]); (nodes[rig.parent[b]] ?? scene).add(n); }
+  scene.add(Object.assign(new THREE.Object3D(), { name: 'face' })); Object.defineProperty(scene.children.at(-1), 'weight', { get: () => face.weight, set: v => { face.weight = v; } });
+  const vrm = { scene, humanoid: { getNormalizedBoneNode: b => nodes[b], resetNormalizedPose() { for (const b of rig.order) { nodes[b].quaternion.identity(); nodes[b].position.copy(rig.offset[b]); } } }, expressionManager: { resetValues() { face.weight = 0; }, getExpression: () => face } };
+  const down = [0, 0, -0.6, 0.8], up = [0, 0, 0.6, 0.8], T = [0, 0.5, 1];
+  const clip = new THREE.AnimationClip('x', 1, [
+    new THREE.QuaternionKeyframeTrack('leftUpperArm.quaternion', T, [...down, ...down, ...up]), new THREE.VectorKeyframeTrack('hips.position', T, [0, 0.8, 0, 0, 0.8, 0, 0, 0.4, 0]),
+    new THREE.NumberKeyframeTrack('face.weight', T, [0.7, 0.7, 0.2])]);
+  const k = clipTake(clip, vrm, rig, ['happy']);
+  for (const t of [0, 0.1, 0.25, 0.4, 0.5]) { const p = k.poseAt(t); assert.ok(angle(p.fk.r.leftUpperArm, down) < 0.01, `bras à ${t} s`); assert.ok(Math.abs(p.fk.hp[1] - 0.8) < 0.01, `hanches à ${t} s`); assert.ok(Math.abs(p.expr.happy - 0.7) < 0.01, `visage à ${t} s`); }
+  assert.ok(angle(k.poseAt(1).fk.r.leftUpperArm, up) < 0.01);
+  assert.ok(angle(nodes.leftUpperArm.quaternion.toArray(), [0, 0, 0, 1]) < 1e-6, 'squelette rendu au repos');
 });

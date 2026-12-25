@@ -266,11 +266,15 @@ export const variantTake = (id, rig) => { if (!VARIANTS[id]) throw new Error(`mo
 // Fichier d'animation (.vrma, .fbx, .vmd) relu sur le squelette du modèle.
 export function clipTake(clip, vrm, rig, expressions) {
   const rate = 30, n = Math.max(1, Math.round(clip.duration * rate)), D = clip.duration;
-  const mixer = new THREE.AnimationMixer(vrm.scene), action = mixer.clipAction(clip), em = vrm.expressionManager;
+  const em = vrm.expressionManager;
+  // Remis au repos une seule fois : le mixer n'écrit que les valeurs qui changent
+  // d'une image à l'autre. Le refaire à chaque image donnait une pose en T dès
+  // que le mouvement s'arrêtait.
+  vrm.humanoid.resetNormalizedPose(); em?.resetValues();
+  const mixer = new THREE.AnimationMixer(vrm.scene), action = mixer.clipAction(clip);
   action.setLoop(THREE.LoopOnce, 1); action.clampWhenFinished = true; action.play();
   const frames = [];
   for (let i = 0; i <= n; i++) {
-    vrm.humanoid.resetNormalizedPose(); em?.resetValues();
     mixer.setTime(Math.min(D, i / rate));
     const f = rig.readFromVRM(vrm);
     f.expr = {};

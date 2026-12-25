@@ -1460,8 +1460,12 @@ async function importAnimation(file, { reduce = 1.5, library = true } = {}) {
   if (S.space === 'alive') { toast(t('Ajoutée à la bibliothèque : glisse-la où tu veux.')); return { library: true }; }
   const buf = await window.ae.read(file);
   const clip = await loadExternalClip(file, buf, S.vrm);
+  // Au repos une seule fois, avant la lecture (voir clipTake) ; LoopOnce : la
+  // dernière image est bien la fin, pas un retour à la première.
+  S.vrm.humanoid.resetNormalizedPose(); S.vrm.expressionManager?.resetValues();
   const mixer = new THREE.AnimationMixer(S.vrm.scene);
   const action = mixer.clipAction(clip);
+  action.setLoop(THREE.LoopOnce, 1); action.clampWhenFinished = true;
   action.play();
   pushUndo();
   const fps = S.anim.fps;
@@ -1473,7 +1477,6 @@ async function importAnimation(file, { reduce = 1.5, library = true } = {}) {
   const n = Math.round(clip.duration * fps);
   const em = S.vrm.expressionManager;
   for (let f = 0; f <= n; f++) {
-    S.vrm.humanoid.resetNormalizedPose();
     mixer.setTime(Math.min(clip.duration, f / fps));
     const { fk, fingers } = S.rig.readFromVRM(S.vrm);
     const expr = {};
