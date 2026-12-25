@@ -1,6 +1,6 @@
 {
   "name": "codie-wallpaper",
-  "version": "2.1.3",
+  "version": "2.2.0",
   "private": true,
   "description": "Animated 3D wallpaper for your CODE27 Pod character, with chat, screen commentary, Twitch reactions and a scene editor. Unofficial community app.",
   "type": "module",
