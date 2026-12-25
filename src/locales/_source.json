@@ -2499,5 +2499,5 @@
   "Les secrets de l’application sont illisibles : déverrouille le trousseau du système, puis relance Codie Wallpaper. Si le problème persiste, supprime le fichier vault.key du dossier des données ; il faudra réappairer le Pod et ressaisir tes clés.",
   "Automatique (selon l’animation)",
   "En boucle",
-  "Une animation jouée une seule fois passe à la position suivante dès qu’elle est finie. Sans position suivante, le personnage revient aux animations de repos. Appuie sur ▶ Lecture pour voir l’enchaînement."
+  "Une animation jouée une seule fois passe à la position suivante dès qu’elle est finie. Sans position suivante, le personnage disparaît en fondu, réapparaît et l’animation recommence. Appuie sur ▶ Lecture pour voir l’enchaînement."
 ]

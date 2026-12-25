@@ -2497,5 +2497,5 @@
   "Les secrets de l’application sont illisibles : déverrouille le trousseau du système, puis relance Codie Wallpaper. Si le problème persiste, supprime le fichier vault.key du dossier des données ; il faudra réappairer le Pod et ressaisir tes clés.": "アプリの機密情報を読み取れません。システムのキーリングのロックを解除してから、Codie Wallpaper を再起動してください。問題が続く場合は、データフォルダーの vault.key ファイルを削除してください。Pod の再ペアリングとキーの再入力が必要になります。",
   "Automatique (selon l’animation)": "自動（アニメーションに応じて）",
   "En boucle": "ループ",
-  "Une animation jouée une seule fois passe à la position suivante dès qu’elle est finie. Sans position suivante, le personnage revient aux animations de repos. Appuie sur ▶ Lecture pour voir l’enchaînement.": "一度だけ再生されるアニメーションは、終了すると次の位置に移動します。次の位置がない場合、キャラクターは待機アニメーションに戻ります。▶ 再生を押して流れをご覧ください。"
+  "Une animation jouée une seule fois passe à la position suivante dès qu’elle est finie. Sans position suivante, le personnage disparaît en fondu, réapparaît et l’animation recommence. Appuie sur ▶ Lecture pour voir l’enchaînement.": "一度だけ再生されるアニメーションは、終了すると次の位置に移動します。次の位置がない場合、キャラクターはフェードアウトして再び現れ、アニメーションが最初から始まります。▶ 再生を押して流れをご覧ください。"
 }

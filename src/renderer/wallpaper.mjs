@@ -259,12 +259,12 @@ async function applyPose({ cut = false } = {}) {
   const next = nextSpot();
   motion.setFixed(entry, {
     hold: pose.hold ?? null, playback, cut,
-    // Fin d'une animation sans boucle : position suivante, sinon retour au repos.
-    lead: next === null || samePlace(next) ? BLEND : stage.scene.character.transition / 2,
+    // Fin d'une animation sans boucle : position suivante ; s'il n'y en a pas,
+    // le personnage s'efface, réapparaît et la même animation recommence.
+    lead: next !== null && samePlace(next) ? BLEND : (stage.scene?.character.transition ?? 1) / 2,
     onEnd: () => {
       if (stage.poseKey !== key) return; // une autre pose arrive
-      const to = nextSpot(); // recalculé : la scène a pu être modifiée
-      if (to === null) motion.setFixed(null); else goToSpot(to);
+      goToSpot(nextSpot() ?? stage.spot); // recalculé : la scène a pu être modifiée
     },
   });
   if (playsOnce()) clearTimeout(stage.timer);
@@ -301,7 +301,7 @@ function goToSpot(i, instant = false) {
   clearTimeout(stage.timer);
   clearTimeout(stage.swap);
   const run = ++stage.run;
-  const blend = !instant && samePlace(i);
+  const blend = !instant && i !== stage.spot && samePlace(i);
   const t = instant || blend ? 0 : stage.scene?.character.transition ?? 1;
   const canvas = renderer.domElement;
   canvas.style.setProperty('--fade', `${t / 2}s`);
