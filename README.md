@@ -99,6 +99,7 @@ Each animation can be turned on or off, and has a frequency and a category:
 | `idle` | At random, every 5 to 15 seconds. |
 | `greeting` | When the mouse comes back near the character, and rarely at random. |
 | `sleepy` | Only between 11 pm and 6 am. |
+| `gesture` | Only as an emotion gesture (Settings › Animations), never at random. |
 | `talk` | When the Pod starts speaking. |
 
 To make a pack, put your files in a `.zip` with a `pack.json` at its root. See [`examples/pack-exemple/pack.json`](examples/pack-exemple/pack.json) for a template. `weight` goes from 0.2 to 3: the higher it is, the more often the animation plays. All fields are optional.

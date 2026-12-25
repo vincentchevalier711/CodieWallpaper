@@ -337,8 +337,8 @@ function renderSpotProps() {
       box.append(el('p', 'note', 'Une animation jouée une seule fois passe à la position suivante dès qu’elle est finie. Sans position suivante, le personnage disparaît en fondu, réapparaît et l’animation recommence. Appuie sur ▶ Lecture pour voir l’enchaînement.'));
     }
   }
-  box.append(check('Réagit avec des gestes (parole, salut)', () => s.react ?? restPose(s.pose), v => { s.react = v; }));
-  box.append(el('p', 'note', 'Quand elle parle, elle joue une animation de la catégorie « Parole » de ta bibliothèque, puis reprend sa pose. L’expression du visage réagit toujours.'));
+  box.append(check('Réagit avec des gestes (émotions, parole, salut)', () => s.react ?? restPose(s.pose), v => { s.react = v; }));
+  box.append(el('p', 'note', 'Elle joue les gestes choisis pour ses émotions (Réglages › Animations) et ceux de la catégorie « Parole » de ta bibliothèque, puis reprend sa pose. L’expression du visage réagit toujours.'));
   box.append(check('Suit la souris du regard', () => s.lookAtCursor, v => { s.lookAtCursor = v; if (v) setPick(null); }, { rerender: true }));
   if (!s.lookAtCursor) {
     box.append(select('Regard', [['screen', 'Vers l’écran'], ['neutral', 'Droit devant (position neutre)'], ['point', 'Fixe un point de l’écran']], () => s.gaze ?? 'screen', v => { s.gaze = v; if (v !== 'point') setPick(null); }));

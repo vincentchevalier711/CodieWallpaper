@@ -2,7 +2,8 @@
 // jeu, Prompt Studio, plateformes et règles du chat, serveurs MCP et agents.
 // L'interface lit et écrit les réglages (voiceInput, companion, promptStudio,
 // chatRules, platforms, integrations) ; les fonctions elles-mêmes restent à brancher.
-import { t, keyLabel } from './i18n.mjs';
+import { t, tn, keyLabel } from './i18n.mjs';
+import { gesturesFor, animationId } from '../shared/gestures.mjs';
 import { parseMcpConfig, prerequisiteOf, splitArgs } from '../shared/mcp-config.mjs';
 
 const PREVIEW = new URLSearchParams(location.search).has('preview');
@@ -44,21 +45,6 @@ const EMOTIONS = [
   ['nervous', '😰', 'Inquiétude', 'surprised', ['nervous']],
   ['tired', '😪', 'Fatigue', 'relaxed', ['tired', 'sleepy', 'bored']],
 ];
-// Pack « Réactions » livré avec l'app (créé au studio d'animation) : par émotion,
-// les animations prévues. ready = une base existe déjà (animations-reference), à retoucher.
-const REACTIONS = {
-  joy: [['Sauter de joie', 0], ['Poings serrés, contente', 1]],
-  laugh: [['Rire, mains devant la bouche', 1], ['Rire en se tenant le ventre', 0]],
-  excited: [['Trépigner d’impatience', 1], ['Applaudir', 0]],
-  surprised: [['Sursaut, pas en arrière', 0], ['Main sur la bouche', 1]],
-  shy: [['Main au menton, timide', 1], ['Mains jointes, gênée', 1]],
-  proud: [['Double V', 1], ['Poings sur les hanches', 0]],
-  think: [['Main au menton, réfléchit', 0], ['Index levé : « j’ai une idée ! »', 1]],
-  sad: [['Épaules tombantes', 0], ['Regarder ses pieds', 0]],
-  upset: [['Taper du pied', 0], ['Bras croisés, boude', 0], ['Se frotter les yeux, agacée', 1]],
-  nervous: [['Triturer ses mains', 1], ['Regarder autour, inquiète', 0]],
-  tired: [['Bâiller', 2], ['Se frotter les yeux', 1]],
-};
 const FACES = [['happy', 'Sourire'], ['sad', 'Triste'], ['angry', 'Fâchée'], ['surprised', 'Surprise'], ['relaxed', 'Détendue'], ['neutral', 'Neutre'], ['none', 'Ne pas changer']];
 
 let S = null; // réglages courants
@@ -767,17 +753,18 @@ const TAG_FR = { happy: 'joyeuse', laugh: 'rire', excited: 'excitée', cheer: 'e
 const tagFr = x => t(TAG_FR[x] ?? x.replace(/_/g, ' '));
 const WEIGHTS = [[0.5, 'rare'], [1, 'normale'], [2, 'souvent']];
 
-// Catalogue commun : pack Réactions, bibliothèque, animations de repos.
+// Animations proposées : bibliothèque (activées) et intégrées.
 async function catalog() {
-  const builtin = await api.getAnimations().catch(() => []);
+  const known = await api.getAnimations().catch(() => []);
   const library = await api.listAnimations().catch(() => []);
-  const items = [];
-  for (const [k, , , , tags] of EMOTIONS) (REACTIONS[k] ?? []).forEach(([label, st], i) => items.push({ id: `react:${k}:${i}`, label: t(label), source: 'pack', tags: [...tags.slice(0, 2)], state: st, emotion: k }));
-  for (const a of library.filter(a => a.enabled)) items.push({ id: `lib:${a.id}`, label: a.label, source: 'lib', tags: a.tags ?? [], pack: a.packInfo?.name ?? null, duration: a.duration ?? null });
-  for (const a of builtin) items.push({ id: `builtin:${a.id}`, label: a.label, source: 'idle', tags: ['calm'] });
-  return items;
+  // Sans étiquettes, on reconnaît celles que contient le nom (« Excited Jump »).
+  const guess = label => Object.keys(TAG_FR).filter(g => ` ${label.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ')} `.includes(` ${g.replace(/_/g, ' ')} `));
+  return [
+    ...library.filter(a => a.enabled).map(a => ({ id: `lib:${a.id}`, label: a.label, source: 'lib', tags: a.tags?.length ? a.tags : guess(a.label), pack: a.packInfo?.name ?? null })),
+    ...known.filter(a => !a.external && S?.animBuiltin !== false).map(a => ({ id: `builtin:${a.id}`, label: t(a.label), source: 'builtin', tags: [] })),
+  ];
 }
-const SOURCE = { pack: 'Pack Réactions', lib: 'Bibliothèque', idle: 'Repos' };
+const SOURCE = { lib: 'Bibliothèque', builtin: 'Intégrée' };
 
 async function renderEmotions() {
   const e = cfg('emotions');
@@ -792,40 +779,42 @@ async function renderEmotions() {
     : 'Analyse instantanée des mots, des émojis et de la ponctuation de sa réponse, en français et dans les autres langues de l’app. Ne demande rien de plus.');
   const all = await catalog();
   const byId = new Map(all.map(x => [x.id, x]));
-  const head = el('div', `emo-row head${PREVIEW ? '' : ' face-only'}`);
-  head.append(el('span'), el('span', '', t('Émotion')), el('span', '', t('Visage')), el('span', '', PREVIEW ? t('Gestes (au hasard, selon la fréquence)') : ''));
+  const head = el('div', 'emo-row head');
+  head.translate = false; // déjà traduit : « Face » est aussi une clé française (vue de face)
+  head.append(el('span'), el('span', '', t('Émotion')), el('span', '', t('Visage')), el('span', '', t('Gestes (au hasard, selon la fréquence)')));
   $('emoTable').replaceChildren(head, ...EMOTIONS.map(([k, ico, name, face, tags]) => {
     const m = { on: true, face, ...e.map?.[k] };
-    // Par défaut : les gestes du pack pour cette émotion.
-    const anims = m.anims ?? all.filter(x => x.emotion === k).map(x => ({ id: x.id, weight: 1 }));
-    const setAnims = list => { save('emotions', { map: { ...e.map, [k]: { ...m, anims: list } } }); renderAll(); };
-    const row = el('div', `emo-row ${m.on ? '' : 'off'}${PREVIEW ? '' : ' face-only'}`);
+    const gestures = gesturesFor(k, m);
+    const anims = gestures.filter(a => byId.has(a.id));
+    // Animations désactivées pour l'instant : cachées, mais le choix est conservé.
+    const hidden = gestures.filter(a => !byId.has(a.id));
+    const setAnims = list => { save('emotions', { map: { ...e.map, [k]: { ...m, anims: [...list, ...hidden] } } }); renderAll(); };
+    const row = el('div', `emo-row ${m.on ? '' : 'off'}`);
     row.dataset.emotion = k;
     const box = el('input'); box.type = 'checkbox'; box.checked = m.on;
-    box.onchange = () => { save('emotions', { map: { ...e.map, [k]: { ...m, anims, on: box.checked } } }); renderAll(); };
+    box.onchange = () => { save('emotions', { map: { ...e.map, [k]: { ...m, on: box.checked } } }); renderAll(); };
     const nm = el('span', 'name');
     const txt = el('span');
-    txt.append(t(name), el('span', 'count', PREVIEW ? (anims.length ? t('{n} gestes', { n: anims.length }) : t('visage seulement')) : ''));
+    txt.append(t(name), el('span', 'count', anims.length ? tn(anims.length, '{n} geste', '{n} gestes') : t('visage seulement')));
     nm.append(el('span', 'ico', ico), txt);
     const fs = el('select');
     for (const [v, l] of FACES) fs.append(new Option(t(l), v));
     fs.value = m.face;
-    fs.onchange = () => save('emotions', { map: { ...e.map, [k]: { ...m, anims, face: fs.value } } });
+    fs.onchange = () => save('emotions', { map: { ...e.map, [k]: { ...m, face: fs.value } } });
     const chips = el('div', 'gesture-chips');
     for (const [i, a] of anims.entries()) {
-      const it = byId.get(a.id) ?? { label: a.id, source: 'lib' };
-      const chip = el('span', `gchip src-${it.source}${it.state === 0 ? ' todo' : ''}`);
-      chip.title = `${t(SOURCE[it.source])}${it.pack ? ` · ${it.pack}` : ''}${it.state === 0 ? ` · ${t('à créer au studio')}` : ''}`;
-      const play = btn('▶', 'gp', () => api.playAnimation(a.id), t('Essayer sur le fond d’écran'));
+      const it = byId.get(a.id);
+      const chip = el('span', `gchip src-${it.source}`);
+      chip.title = `${t(SOURCE[it.source])}${it.pack ? ` · ${it.pack}` : ''}`;
+      const play = btn('▶', 'gp', () => api.playAnimation(animationId(a.id)), t('Essayer sur le fond d’écran'));
       const w = WEIGHTS.find(x => x[0] === a.weight) ?? WEIGHTS[1];
       const wt = btn(t(w[1]), 'gw', () => { const next = WEIGHTS[(WEIGHTS.indexOf(w) + 1) % WEIGHTS.length][0]; setAnims(anims.map((x, j) => j === i ? { ...x, weight: next } : x)); }, t('Fréquence : cliquer pour changer'));
       const del = btn('×', 'gx', () => setAnims(anims.filter((_, j) => j !== i)), t('Retirer'));
       chip.append(play, el('span', 'gl', it.label), wt, del);
       chips.append(chip);
     }
-    chips.append(btn(t('＋ Ajouter…'), 'gadd', () => openPicker({ title: t(name), ico, tags, all, selected: anims, onDone: setAnims })));
-    // 2.0 : visage seulement (les gestes viendront avec le pack Réactions).
-    if (!PREVIEW) { const tryBtn = btn(t('▶ Essayer'), 'ghost mini', () => api.testEmotion(k), t('Montrer cette expression sur le fond d’écran')); row.append(box, nm, fs, tryBtn); return row; }
+    chips.append(btn(t('＋ Ajouter…'), 'gadd', () => openPicker({ title: t(name), ico, tags, all, selected: anims, onDone: setAnims })),
+      btn(t('▶ Essayer'), 'gadd', () => api.testEmotion(k), t('Montrer cette réaction sur le fond d’écran')));
     row.append(box, nm, fs, chips);
     return row;
   }));
@@ -845,7 +834,7 @@ function openPicker({ title, ico, tags, all, selected, onDone }) {
   search.spellcheck = false;
   const sources = el('div', 'seg picker-src');
   const count = n => all.filter(x => n === 'all' || x.source === n).length;
-  for (const [v, l] of [['all', 'Toutes'], ['pack', 'Pack Réactions'], ['lib', 'Bibliothèque'], ['idle', 'Repos'], ['chosen', 'Cochées']]) {
+  for (const [v, l] of [['all', 'Toutes'], ['lib', 'Bibliothèque'], ['builtin', 'Intégrées'], ['chosen', 'Cochées']]) {
     const b = btn(`${t(l)} · ${count(v)}`, '', () => { st.source = v; st.shown = 80; draw(); });
     b.dataset.v = v;
     sources.append(b);
@@ -881,8 +870,8 @@ function openPicker({ title, ico, tags, all, selected, onDone }) {
     const cb = el('input'); cb.type = 'checkbox'; cb.checked = chosen.has(x.id);
     cb.onchange = () => { if (cb.checked) chosen.set(x.id, { id: x.id, weight: 1 }); else chosen.delete(x.id); r.classList.toggle('sel', cb.checked); sources.querySelector('[data-v="chosen"]').textContent = `${t('Cochées')} · ${chosen.size}`; foot.update(); };
     const main = el('span', 'pmain');
-    main.append(el('span', 'pname', x.label), el('span', 'pmeta', [t(SOURCE[x.source]), x.pack, ...(x.tags ?? []).slice(0, 3).map(tagFr), x.state === 0 ? t('à créer') : null].filter(Boolean).join(' · ')));
-    const play = btn('▶', 'ghost mini', ev => { ev.preventDefault(); api.playAnimation(x.id); }, t('Essayer'));
+    main.append(el('span', 'pname', x.label), el('span', 'pmeta', [t(SOURCE[x.source]), x.pack, ...(x.tags ?? []).slice(0, 3).map(tagFr)].filter(Boolean).join(' · ')));
+    const play = btn('▶', 'ghost mini', ev => { ev.preventDefault(); api.playAnimation(animationId(x.id)); }, t('Essayer'));
     r.append(cb, main, play);
     return r;
   }
@@ -1110,6 +1099,7 @@ function renderAll() {
 {
   S = (await api.state()).settings;
   api.on('state', s => { S = s.settings; if (!document.querySelector('.picker')) renderAll(); });
+  for (const ch of ['animations', 'animations:library']) api.on(ch, () => { if (!document.querySelector('.picker')) renderEmotions(); });
   api.on('activity', () => renderDash());
   api.on('mcp:status', () => renderIntegrationsPreview());
   api.on('platforms:status', () => refreshPlatforms());

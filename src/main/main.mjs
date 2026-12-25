@@ -36,6 +36,7 @@ import { KwinBridge } from './kwin-bridge.mjs';
 import { setStacking } from './x11-state.mjs';
 import { linuxStartsAtLogin, linuxSetStartAtLogin, usesPortal, portalCapture, portalForget } from './linux-desktop.mjs';
 import { detectEmotion, parseModelEmotion, FACE } from '../shared/emotions.mjs';
+import { gesturesFor, pickGesture } from '../shared/gestures.mjs';
 import { PERF_DEFAULTS, normalizeExe } from './perf-rules.mjs';
 import { DemoDevice, prepareDemoHome } from './demo.mjs';
 import { t, setLanguage, resolveLanguage, getLanguage, getDictionary, LANGUAGES } from '../shared/i18n.mjs';
@@ -992,14 +993,26 @@ const mic = new MicService({
 const EMO_INTENSITY = { subtle: 0.5, normal: 0.8, expressive: 1 };
 const emoState = { lastAt: 0, turns: new Set() };
 function emoCfg() { return { enabled: true, detect: 'keywords', intensity: 'normal', cooldown: 10, reactUser: true, reactEvents: true, map: {}, ...settings.emotions }; }
-function showEmotion(emotion, { scale = 1, holdMs = 3500 } = {}) {
+let lastGesture = null;
+// Geste de l'émotion, parmi les animations activées ; null : le visage seul.
+function emotionGesture(emotion, rule) {
+  const available = new Set((library?.list() ?? []).filter(a => a.enabled && a.status?.ok !== false).map(a => `lib:${a.id}`));
+  const gestures = gesturesFor(emotion, rule);
+  if (settings.animBuiltin !== false) for (const g of gestures) if (g.id.startsWith('builtin:')) available.add(g.id);
+  const id = pickGesture(gestures, available, { last: lastGesture });
+  if (id) lastGesture = id;
+  return id;
+}
+function showEmotion(emotion, { scale = 1, holdMs = 3500, gesture = true } = {}) {
   const c = emoCfg();
   if (!c.enabled || !emotion) return;
   const rule = c.map?.[emotion] ?? {};
   if (rule.on === false) return;
-  const face = rule.face ?? FACE[emotion];
-  if (!face || face === 'none') return;
-  const e = { emotion, face, intensity: (EMO_INTENSITY[c.intensity] ?? 0.8) * scale, holdMs };
+  const chosen = rule.face ?? FACE[emotion];
+  const face = chosen === 'none' ? null : chosen;
+  const anim = gesture ? emotionGesture(emotion, rule) : null;
+  if (!face && !anim) return;
+  const e = { emotion, face, gesture: anim, intensity: (EMO_INTENSITY[c.intensity] ?? 0.8) * scale, holdMs };
   wallpaperWin?.webContents.send('emotion', e);
   obsChar.emit('emotion', e);
 }
@@ -1028,7 +1041,7 @@ function onTurnEmotion(turn) {
   if (c.reactUser && turn.source === 'mic' && turn.transcript && !emoState.turns.has(`u${turn.turnId}`)) {
     emoState.turns.add(`u${turn.turnId}`);
     const u = detectEmotion(turn.transcript)?.emotion;
-    if (u) showEmotion(['joy', 'laugh', 'excited'].includes(u) ? 'joy' : u, { scale: 0.6, holdMs: 2500 });
+    if (u) showEmotion(['joy', 'laugh', 'excited'].includes(u) ? 'joy' : u, { scale: 0.6, holdMs: 2500, gesture: false });
   }
   // Sa réponse : une fois qu'il y a assez de texte (ou à la fin), au plus une fois par délai.
   const enough = turn.text && (turn.text.length >= 40 || turn.state === 'completed');

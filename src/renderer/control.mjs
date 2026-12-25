@@ -72,7 +72,7 @@ $('animImport').onclick = async () => {
 };
 
 // ---- Bibliothèque ----
-const CAT = { idle: 'Repos', greeting: 'Salut', sleepy: 'Nuit', talk: 'Parole' };
+const CAT = { idle: 'Repos', greeting: 'Salut', sleepy: 'Nuit', talk: 'Parole', gesture: 'Geste' };
 const FREQ = [[0.5, 'Rare'], [1.5, 'Normale'], [3, 'Souvent']];
 
 function reportImport({ added, skipped }) {

@@ -107,7 +107,7 @@ const handlers = {
     { id: 'pack:coucou', label: 'Coucou', category: 'greeting', weight: 1, enabled: true, pack: 'idles', packInfo: { name: 'Idles du quotidien', author: 'Communauté', license: 'CC-BY 4.0' }, status: { ok: true } },
     { id: 'file:danse', label: 'Danse (MMD)', category: 'idle', weight: 0.5, enabled: false, pack: null, status: { ok: false, error: 'aucune clé d’os' } },
   ],
-  'animations:get': () => ['Regarder autour', 'Pencher la tête', 'S’étirer', 'Coucou'].map((label, i) => ({ id: `b${i}`, label })),
+  'animations:get': () => Object.entries({ lookAround: 'Regarder autour', headTilt: 'Pencher la tête', stretch: 'S’étirer', handsBehindBack: 'Mains dans le dos', weightShift: 'Changer d’appui', wave: 'Faire coucou', yawn: 'Bâiller', doze: 'Somnoler', happyBounce: 'Petit sourire' }).map(([id, label]) => ({ id, label, external: false })),
   'scenes:list': () => ({ list: [{ id: 'demo-scene', name: 'Coucher de soleil' }, { id: 'demo-2', name: 'Chambre de nuit' }], active: session.settings.scene ?? null }),
   'editor:env': () => ({ aspect: 16 / 9, width: 1920, height: 1080 }),
   'scenes:get': () => ({ scene: sanitizeScene(story.scene), base: '' }),
