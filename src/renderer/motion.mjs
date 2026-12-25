@@ -304,6 +304,7 @@ export class Motion {
     this.hold = null;          // débogage : { id, t }
     this.fixed = null;         // pose imposée par une scène (voir setFixed)
     this.calm = false;         // scène : respiration seule, sans variantes
+    this.reactive = null;      // gestes de parole et de salut : oui, non, ou null (sauf pendant une pose)
     this.faceKeys = new Set(Object.values(VARIANTS).flatMap(v => Object.keys(v.face ?? {})));
   }
 
@@ -452,9 +453,12 @@ export class Motion {
     return true;
   }
 
+  // Sans choix explicite, une pose de scène (assise, appuyée…) n'est pas interrompue.
+  get mayReact() { return this.reactive ?? !this.fixed; }
+
   // Salut quand l'utilisateur revient : une animation de la catégorie « greeting ».
   greet() {
-    if (this.fixed) return false; // une pose de scène (assise, appuyée…) n'est pas interrompue
+    if (!this.mayReact) return false;
     const all = [...(this.useBuiltin ? this.variants : []), ...this.external].filter(v => v.category === 'greeting');
     if (!all.length) return false;
     return this.play(all[Math.floor(Math.random() * all.length)].id);
@@ -463,7 +467,7 @@ export class Motion {
   // Animation pendant que le personnage parle (fenêtre de discussion).
   talk() {
     const all = this.external.filter(v => v.category === 'talk');
-    if (!all.length || this.current || this.fixed) return false;
+    if (!all.length || this.current || !this.mayReact) return false;
     return this.play(all[Math.floor(Math.random() * all.length)].id);
   }
 

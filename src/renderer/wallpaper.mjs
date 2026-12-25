@@ -33,7 +33,7 @@ scene.add(lookTarget);
 
 let settings = null, vrm = null, loadedFile = null, modelHeight = 1.6;
 // Mise en scène active (ou null) et position courante du personnage.
-const stage = { scene: null, spot: 0, timer: null, swap: null, run: 0, pinned: null, play: false, clips: new Map(), poseKey: null };
+const stage = { scene: null, spot: 0, timer: null, swap: null, run: 0, pending: null, pinned: null, play: false, clips: new Map(), poseKey: null };
 const cursor = { x: 0.5, y: 0.4 };
 const clock = new THREE.Clock();
 let nextBlink = 2;
@@ -78,7 +78,7 @@ function playSegment(seg) {
     voice.next = start + buf.duration;
     voice.sources.add(src);
     src.onended = () => voice.sources.delete(src);
-    if (motion && performance.now() - speaking.lastTalk > 8000 && motion.talk()) speaking.lastTalk = performance.now();
+    if (motion && !stage.fading && performance.now() - speaking.lastTalk > 8000 && motion.talk()) speaking.lastTalk = performance.now();
   }).catch(e => console.error(`voix : segment illisible (${seg.format}) : ${e.message}`));
 }
 // Volume de la voix en cours (0..1), ou null si rien ne joue.
@@ -233,6 +233,7 @@ async function applyPose({ cut = false } = {}) {
   const m = motion;
   const sp = currentSpot();
   const pose = sp?.pose ?? { type: 'idle' };
+  motion.reactive = sp?.react ?? null;
   // Dans l'éditeur, hors lecture, la pose choisie tourne en boucle pour rester visible.
   const playback = PREVIEW && !stage.play ? 'loop' : pose.playback ?? 'auto';
   const key = JSON.stringify([pose, loadedFile, playback]);
@@ -261,7 +262,7 @@ async function applyPose({ cut = false } = {}) {
     hold: pose.hold ?? null, playback, cut,
     // Fin d'une animation sans boucle : position suivante ; s'il n'y en a pas,
     // le personnage s'efface, réapparaît et la même animation recommence.
-    lead: next !== null && samePlace(next) ? BLEND : (stage.scene?.character.transition ?? 1) / 2,
+    lead: next !== null && samePlace(next) ? BLEND : fadeTime(next ?? stage.spot, entry) / 2,
     onEnd: () => {
       if (stage.poseKey !== key) return; // une autre pose arrive
       goToSpot(nextSpot() ?? stage.spot); // recalculé : la scène a pu être modifiée
@@ -274,10 +275,16 @@ const playsOnce = () => !!motion?.fixed?.once;
 // Position suivante selon l'enchaînement de la scène, ou null si elle ne change pas.
 function nextSpot() {
   const c = stage.scene?.character, n = c?.spots.length ?? 0;
-  if (n < 2 || (PREVIEW ? !stage.play : c.cycle === 'fixed')) return null;
+  if (n < 2 || currentSpot()?.stay || (PREVIEW ? !stage.play : c.cycle === 'fixed')) return null;
   if (c.cycle !== 'random') return (stage.spot + 1) % n;
   const i = Math.floor(Math.random() * (n - 1));
   return i >= stage.spot ? i + 1 : i;
+}
+// Durée du fondu vers une position. Quand la même animation recommence, il reste
+// plus court qu'elle : sinon une animation brève ne serait jamais visible.
+function fadeTime(i, entry = motion?.fixed?.entry) {
+  const t = stage.scene?.character.transition ?? 1;
+  return i === stage.spot && entry ? Math.min(t, entry.action.getClip().duration / 2) : t;
 }
 // Même cadrage que la position courante : seule la pose change.
 function samePlace(i) {
@@ -302,7 +309,7 @@ function goToSpot(i, instant = false) {
   clearTimeout(stage.swap);
   const run = ++stage.run;
   const blend = !instant && i !== stage.spot && samePlace(i);
-  const t = instant || blend ? 0 : stage.scene?.character.transition ?? 1;
+  const t = instant || blend ? 0 : fadeTime(i);
   const canvas = renderer.domElement;
   canvas.style.setProperty('--fade', `${t / 2}s`);
   const swap = () => {
@@ -315,6 +322,7 @@ function goToSpot(i, instant = false) {
       stage.fading = false;
       canvas.style.opacity = String(stage.charOpacity ?? 1);
       scheduleSpot();
+      playPending();
     });
   };
   if (!t) { swap(); return; }
@@ -323,13 +331,21 @@ function goToSpot(i, instant = false) {
   stage.swap = setTimeout(swap, (t / 2) * 1000);
 }
 
+// Animation demandée pendant un fondu : jouée dès que le personnage est revenu.
+function playNow(id) { if (stage.fading) stage.pending = id; else motion?.play(id); }
+function playPending() {
+  const id = stage.pending;
+  stage.pending = null;
+  if (id) motion?.play(id);
+}
+
 function applyScene(sc, preview) {
   const prevId = stage.scene?.id;
   const changed = sc?.id !== prevId;
   stage.scene = sc ?? null;
   // Un changement de position en cours ne concerne plus la nouvelle scène.
-  if (changed) { clearTimeout(stage.swap); stage.run++; stage.fading = false; stage.poseKey = null; }
-  if (!sc) { motion?.setFixed(null, { cut: changed }); if (motion) motion.calm = false; stage.poseKey = null; clearTimeout(stage.timer); }
+  if (changed) { clearTimeout(stage.swap); stage.run++; stage.fading = false; stage.pending = null; stage.poseKey = null; }
+  if (!sc) { motion?.setFixed(null, { cut: changed }); if (motion) { motion.calm = false; motion.reactive = null; } stage.poseKey = null; clearTimeout(stage.timer); }
   renderLayers();
   if (sc) {
     document.body.style.backgroundImage = 'none';
@@ -462,7 +478,7 @@ function headOnScreen() {
 }
 
 function presenceCheck(now) {
-  if (!settings?.animGreet || !motion || motion.current || motion.fixed) return;
+  if (!settings?.animGreet || !motion || motion.current || !motion.mayReact || stage.fading) return;
   if (stage.scene && stage.scene.character.greet === false) return;
   const h = headOnScreen();
   const d = Math.hypot((cursor.x - h.x) * 1.6, cursor.y - h.y - 0.15);
@@ -602,12 +618,12 @@ function onState(s) {
 window.codie.on('state', onState);
 window.codie.on('cursor', c => { cursor.x = c.x; cursor.y = c.y; });
 window.codie.on('animations:changed', () => loadExternalAnimations(true));
-window.codie.on('animations:play', id => motion?.play(id));
+window.codie.on('animations:play', playNow);
 window.codie.on('voice:segment', playSegment);
 window.codie.on('chat:turn', t => { if (t.state === 'cancelled') stopVoice(); });
 window.codie.on('character:state', ({ state }) => {
   speaking.on = state === 'Talking';
-  if (speaking.on && motion && performance.now() - speaking.lastTalk > 8000) {
+  if (speaking.on && motion && !stage.fading && performance.now() - speaking.lastTalk > 8000) {
     if (motion.talk()) speaking.lastTalk = performance.now();
   }
 });

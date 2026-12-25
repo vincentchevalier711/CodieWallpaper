@@ -127,3 +127,28 @@ test('scène : le mode de lecture est conservé, et automatique pour les ancienn
   assert.equal(pose({ type: 'builtin', id: 'wave', playback: 'x' }).playback, 'auto');
   assert.equal(pose({ type: 'idle' }).playback, undefined);
 });
+
+test('gestes : une pose choisie peut réagir à la parole et au salut, puis reprend', () => {
+  const { m, run } = setup();
+  m.addExternal(clip('parle', 0, 0.5, 2), { id: 'parle', category: 'talk' });
+  const e = m.entryFor(clip('repos', 0.2, 0.2));
+  m.setFixed(e);
+  assert.equal(m.talk(), false, 'par défaut, la pose n’est pas interrompue');
+  m.reactive = true;
+  assert.equal(m.talk(), true);
+  run(3);
+  assert.equal(m.current, null);
+  assert.equal(weight(e.action), 1);
+  assert.equal(m.greet(), true);
+  run(6); m.setFixed(null); m.reactive = false;
+  assert.equal(m.talk(), false, 'désactivé aussi au repos');
+});
+
+test('scène : gestes et position permanente, valeurs des anciennes scènes', () => {
+  const spot = s => sanitizeScene({ character: { spots: [s] } }).character.spots[0];
+  assert.equal(spot({ pose: { type: 'idle' } }).react, true);
+  assert.equal(spot({ pose: { type: 'builtin', id: 'wave' } }).react, false);
+  assert.equal(spot({ pose: { type: 'builtin', id: 'wave' }, react: true }).react, true);
+  assert.equal(spot({}).stay, false);
+  assert.equal(spot({ stay: true }).stay, true);
+});

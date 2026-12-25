@@ -83,11 +83,16 @@ function cleanPose(p) {
 }
 
 function cleanSpot(s, i) {
+  const pose = cleanPose(s?.pose);
   return {
     id: str(s?.id, 24) || `s${i}${uid()}`, name: str(s?.name, 40) || `Position ${i + 1}`,
     x: num(s?.x, -1.5, 1.5, 0.25), y: num(s?.y, -1.5, 1.5, 0), zoom: num(s?.zoom, 0.2, 6, 1),
     rotation: num(s?.rotation, -180, 180, 0), tilt: num(s?.tilt, -60, 75, 0), duration: num(s?.duration, 3, 3600, 30),
-    pose: cleanPose(s?.pose), lookAtCursor: s?.lookAtCursor !== false,
+    // Rester ici sans limite de temps, même si la scène a d'autres positions.
+    stay: s?.stay === true,
+    // Gestes de parole et de salut ; par défaut, une animation choisie n'est pas interrompue.
+    react: typeof s?.react === 'boolean' ? s.react : pose.type === 'idle' || pose.type === 'calm',
+    pose, lookAtCursor: s?.lookAtCursor !== false,
     // Regard quand il ne suit pas la souris : vers l'écran, droit devant, ou un point fixe (fractions de l'écran).
     gaze: oneOf(s?.gaze, ['screen', 'neutral', 'point'], 'screen'),
     gazePoint: { x: num(s?.gazePoint?.x, 0, 1, 0.5), y: num(s?.gazePoint?.y, 0, 1, 0.4) },

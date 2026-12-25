@@ -2497,5 +2497,8 @@
   "Les secrets de l’application sont illisibles : déverrouille le trousseau du système, puis relance Codie Wallpaper. Si le problème persiste, supprime le fichier vault.key du dossier des données ; il faudra réappairer le Pod et ressaisir tes clés.": "The app’s secrets cannot be read: unlock the system keyring, then restart Codie Wallpaper. If the problem persists, delete the vault.key file from the data folder; you will need to pair the Pod and enter your keys again.",
   "Automatique (selon l’animation)": "Automatic (based on animation)",
   "En boucle": "Loop",
-  "Une animation jouée une seule fois passe à la position suivante dès qu’elle est finie. Sans position suivante, le personnage disparaît en fondu, réapparaît et l’animation recommence. Appuie sur ▶ Lecture pour voir l’enchaînement.": "An animation played once moves to the next position as soon as it finishes. If there is no next position, the character fades out, fades back in, and the animation starts over. Press ▶ Play to see the sequence."
+  "Une animation jouée une seule fois passe à la position suivante dès qu’elle est finie. Sans position suivante, le personnage disparaît en fondu, réapparaît et l’animation recommence. Appuie sur ▶ Lecture pour voir l’enchaînement.": "An animation played once moves to the next position as soon as it finishes. If there is no next position, the character fades out, fades back in, and the animation starts over. Press ▶ Play to see the sequence.",
+  "Réagit avec des gestes (parole, salut)": "Reacts with gestures (speech, greeting)",
+  "Quand elle parle, elle joue une animation de la catégorie « Parole » de ta bibliothèque, puis reprend sa pose. L’expression du visage réagit toujours.": "When the character speaks, it plays an animation from the “Speech” category of your library, then returns to its pose. The facial expression always reacts.",
+  "Rester en permanence sur cette position": "Stay in this position permanently"
 }

@@ -292,6 +292,11 @@ function renderSpots() {
   $('spotChips').replaceChildren(...mk('', pick));
   $('spotDel').disabled = doc.character.spots.length < 2;
 }
+const restPose = p => p.type === 'idle' || p.type === 'calm';
+// Deux positions ou plus : elles s'enchaînent, sauf choix contraire ensuite.
+function startCycle() {
+  if (doc.character.spots.length === 2 && doc.character.cycle === 'fixed') doc.character.cycle = 'sequence';
+}
 function renderSpotProps() {
   const s = doc.character.spots[spot];
   const box = $('spotProps');
@@ -312,11 +317,12 @@ function renderSpotProps() {
     const v = sel.value;
     if (v === 'add') {
       const files = await api.sceneAddAsset(id, 'animation').catch(fail);
-      if (files?.[0]) s.pose = { type: 'asset', src: files[0].src, hold: null };
+      if (files?.[0]) { s.pose = { type: 'asset', src: files[0].src, hold: null }; s.react = false; }
       changed({ rerender: true });
       return;
     }
     const [type, ...rest] = v.split(':');
+    s.react = type === 'idle' || type === 'calm'; // valeur de départ pour cette sorte de pose
     s.pose = type === 'idle' || type === 'calm' ? { type } : type === 'asset' ? { type, src: rest.join(':'), hold: s.pose.hold ?? null } : { type, id: rest.join(':'), hold: s.pose.hold ?? null };
     changed({ rerender: true });
   };
@@ -331,6 +337,8 @@ function renderSpotProps() {
       box.append(el('p', 'note', 'Une animation jouée une seule fois passe à la position suivante dès qu’elle est finie. Sans position suivante, le personnage disparaît en fondu, réapparaît et l’animation recommence. Appuie sur ▶ Lecture pour voir l’enchaînement.'));
     }
   }
+  box.append(check('Réagit avec des gestes (parole, salut)', () => s.react ?? restPose(s.pose), v => { s.react = v; }));
+  box.append(el('p', 'note', 'Quand elle parle, elle joue une animation de la catégorie « Parole » de ta bibliothèque, puis reprend sa pose. L’expression du visage réagit toujours.'));
   box.append(check('Suit la souris du regard', () => s.lookAtCursor, v => { s.lookAtCursor = v; if (v) setPick(null); }, { rerender: true }));
   if (!s.lookAtCursor) {
     box.append(select('Regard', [['screen', 'Vers l’écran'], ['neutral', 'Droit devant (position neutre)'], ['point', 'Fixe un point de l’écran']], () => s.gaze ?? 'screen', v => { s.gaze = v; if (v !== 'point') setPick(null); }));
@@ -344,12 +352,14 @@ function renderSpotProps() {
       box.append(range('Point : vertical', () => s.gazePoint.y, v => { s.gazePoint.y = v; }, { min: 0, max: 1, step: 0.005, fmt: v => `${Math.round(v * 100)} %` }));
     }
   }
-  box.append(range('Durée sur cette position', () => s.duration, v => { s.duration = v; }, { min: 5, max: 600, step: 5, fmt: v => (v >= 60 ? `${Math.floor(v / 60)} min ${v % 60 ? `${v % 60} s` : ''}` : `${v} s`) }));
+  box.append(check('Rester en permanence sur cette position', () => s.stay, v => { s.stay = v; }, { rerender: true }));
+  if (!s.stay) box.append(range('Durée sur cette position', () => s.duration, v => { s.duration = v; }, { min: 5, max: 600, step: 5, fmt: v => (v >= 60 ? `${Math.floor(v / 60)} min ${v % 60 ? `${v % 60} s` : ''}` : `${v} s`) }));
 }
 $('spotAdd').onclick = () => {
   const cur = doc.character.spots[spot];
   doc.character.spots.push({ id: uid('s'), name: t('Position {n}', { n: doc.character.spots.length + 1 }), x: -(cur?.x ?? 0.25), y: cur?.y ?? 0, zoom: cur?.zoom ?? 1, rotation: 0, tilt: 0, duration: 30, pose: { type: 'idle' }, lookAtCursor: true });
   spot = doc.character.spots.length - 1;
+  startCycle();
   changed({ rerender: true });
 };
 $('spotDup').onclick = () => {
@@ -357,6 +367,7 @@ $('spotDup').onclick = () => {
   c.id = uid('s');
   c.name = t('{name} (copie)', { name: c.name });
   doc.character.spots.splice(spot + 1, 0, c);
+  startCycle();
   spot += 1;
   changed({ rerender: true });
 };
@@ -558,7 +569,7 @@ document.addEventListener('drop', async e => {
       if (/\.(codiescene|zip)$/i.test(p)) { if (confirmDiscard()) { await open(await api.sceneImport(p)); toast('Scène importée.'); } continue; }
       const a = await api.sceneAddAssetPath(id, p);
       if (a.kind === 'animation') {
-        doc.character.spots[spot].pose = { type: 'asset', src: a.src, hold: null };
+        Object.assign(doc.character.spots[spot], { pose: { type: 'asset', src: a.src, hold: null }, react: false });
         changed({ rerender: true });
         toast('Animation ajoutée à la position choisie.');
       } else addAssetLayer(a, e.shiftKey);
