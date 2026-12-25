@@ -2494,5 +2494,8 @@
   "Disponible seulement dans l’application installée.": "仅在已安装的应用中可用。",
   "Recherche…": "正在检查…",
   "Dernière vérification : {d}": "上次检查：{d}",
-  "Les secrets de l’application sont illisibles : déverrouille le trousseau du système, puis relance Codie Wallpaper. Si le problème persiste, supprime le fichier vault.key du dossier des données ; il faudra réappairer le Pod et ressaisir tes clés.": "无法读取应用的机密信息：请解锁系统密钥环，然后重新启动 Codie Wallpaper。如果问题仍然存在，请删除数据文件夹中的 vault.key 文件；之后需要重新配对 Pod 并重新输入密钥。"
+  "Les secrets de l’application sont illisibles : déverrouille le trousseau du système, puis relance Codie Wallpaper. Si le problème persiste, supprime le fichier vault.key du dossier des données ; il faudra réappairer le Pod et ressaisir tes clés.": "无法读取应用的机密信息：请解锁系统密钥环，然后重新启动 Codie Wallpaper。如果问题仍然存在，请删除数据文件夹中的 vault.key 文件；之后需要重新配对 Pod 并重新输入密钥。",
+  "Automatique (selon l’animation)": "自动（根据动画）",
+  "En boucle": "循环",
+  "Une animation jouée une seule fois passe à la position suivante dès qu’elle est finie. Sans position suivante, le personnage revient aux animations de repos. Appuie sur ▶ Lecture pour voir l’enchaînement.": "播放一次的动画结束后会自动切换到下一个位置。若无下一个位置，角色将返回待机动画。点击 ▶ 播放查看切换效果。"
 }

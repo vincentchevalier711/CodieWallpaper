@@ -326,6 +326,9 @@ function renderSpotProps() {
     box.append(check('Figer la pose (image arrêtée)', () => s.pose.hold !== null && s.pose.hold !== undefined, v => { s.pose.hold = v ? 0.5 : null; }, { rerender: true }));
     if (s.pose.hold !== null && s.pose.hold !== undefined) {
       box.append(range('Instant de la pose', () => s.pose.hold, v => { s.pose.hold = v; }, { min: 0, max: 15, step: 0.05, fmt: v => `${v.toFixed(2)} s` }));
+    } else {
+      box.append(select('Lecture', [['auto', 'Automatique (selon l’animation)'], ['once', 'Une seule fois'], ['loop', 'En boucle']], () => s.pose.playback ?? 'auto', v => { s.pose.playback = v; }));
+      box.append(el('p', 'note', 'Une animation jouée une seule fois passe à la position suivante dès qu’elle est finie. Sans position suivante, le personnage revient aux animations de repos. Appuie sur ▶ Lecture pour voir l’enchaînement.'));
     }
   }
   box.append(check('Suit la souris du regard', () => s.lookAtCursor, v => { s.lookAtCursor = v; if (v) setPick(null); }, { rerender: true }));

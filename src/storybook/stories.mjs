@@ -155,6 +155,8 @@ export const STORIES = [
   { id: 'fool-small', group: 'Jeu du Fou', title: 'Petite fenêtre', page: 'fool.html', query: { seed: '5', until: 'placing' }, size: { width: 960, height: 720 } },
   { id: 'settings-fool', group: 'Réglages', title: 'Jeu du Fou', ...settingsPage('jeu'), scrollTo: '#foolSection', wait: 2600 },
   { id: 'welcome', group: 'Accueil', title: 'Premier démarrage', page: 'welcome.html', size: { width: 760, height: 620 }, settings: { welcomeDone: false } },
+  { id: 'scene-editor-pose', group: 'Scènes', title: 'Éditeur : lecture d’une pose', page: 'scene-editor.html', query: { id: 'demo-scene' }, size: { width: 1280, height: 900 }, settings: { scene: 'demo-scene' }, actions: [['click', 'button[data-tab="character"]']], wait: 2500,
+    scene: { name: 'Coucher de soleil', character: { cycle: 'sequence', spots: [{ id: 'a', name: 'Victoire', pose: { type: 'builtin', id: 'wave', playback: 'once' } }, { id: 'b', name: 'Repos', pose: { type: 'idle' } }] } } },
   { id: 'character', group: 'Personnage', title: 'Fiche du personnage', page: 'character.html', size: { width: 980, height: 760 } },
   { id: 'components', group: 'Composants', title: 'Galerie', page: '../storybook/components.html' },
 ];

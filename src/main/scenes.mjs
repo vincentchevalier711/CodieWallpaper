@@ -20,6 +20,7 @@ const MAX_IMPORT = 600 * 1024 * 1024;
 const LAYER_TYPES = ['image', 'video', 'color', 'gradient', 'character'];
 const FITS = ['cover', 'contain', 'fill', 'none'];
 const BLENDS = ['normal', 'screen', 'multiply', 'overlay', 'lighten', 'darken', 'soft-light'];
+const PLAYBACKS = ['auto', 'loop', 'once'];
 const POSES = ['idle', 'calm', 'builtin', 'library', 'asset'];
 
 const ext = f => path.extname(f).slice(1).toLowerCase();
@@ -75,6 +76,8 @@ function cleanPose(p) {
   if (type === 'builtin' || type === 'library') out.id = str(p.id, 80);
   if (type === 'asset') out.src = assetPath(p.src);
   if (type !== 'idle' && type !== 'calm') out.hold = p.hold === null || p.hold === undefined || p.hold === '' ? null : num(p.hold, 0, 600, 0);
+  // Lecture : en boucle, une seule fois, ou selon le mouvement (scènes d'avant la 2.1.2).
+  if (type !== 'idle' && type !== 'calm') out.playback = oneOf(p.playback, PLAYBACKS, 'auto');
   if ((type === 'asset' && !out.src) || ((type === 'builtin' || type === 'library') && !out.id)) return { type: 'idle' };
   return out;
 }

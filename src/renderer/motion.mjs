@@ -253,7 +253,33 @@ export async function loadExternalClip(file, buffer, vrm) {
   if (!anim) throw new Error('aucune animation VRM dans ce fichier');
   const clip = createVRMAnimationClip(anim, vrm);
   clip.name = name;
+  // Le studio note dans le fichier si l'animation boucle.
+  const loop = gltf.parser.json.animations?.[0]?.extras?.loop;
+  if (typeof loop === 'boolean') clip.userData = { ...clip.userData, loop };
   return clip;
+}
+
+// Durée du fondu entre deux poses (secondes).
+export const BLEND = 0.6;
+
+// Vrai si le mouvement se raccorde à son début : la dernière image est proche
+// de la première, à la vitesse du mouvement près. Un cycle de marche boucle ;
+// une pose de victoire, qui finit bras levés, non.
+export function clipLoops(clip) {
+  if (typeof clip.userData?.loop === 'boolean') return clip.userData.loop;
+  if (clip.duration <= 0.05) return true; // pose d'une seule image
+  const angle = (v, i, j) => 2 * Math.acos(Math.min(1, Math.abs(v[i] * v[j] + v[i + 1] * v[j + 1] + v[i + 2] * v[j + 2] + v[i + 3] * v[j + 3])));
+  const dist = (v, i, j) => Math.hypot(v[i] - v[j], v[i + 1] - v[j + 1], v[i + 2] - v[j + 2]);
+  return clip.tracks.every(track => {
+    const rot = track.name.endsWith('.quaternion'), pos = track.name.endsWith('.position');
+    const size = rot ? 4 : 3, v = track.values, last = v.length - size;
+    if ((!rot && !pos) || last < size) return true;
+    const gap = rot ? angle : dist;
+    // Pas entre deux images voisines, au début et à la fin (sans objet si les clés sont espacées).
+    const t = track.times, n = t.length;
+    const step = Math.max(t[1] - t[0] < 0.06 ? gap(v, 0, size) : 0, t[n - 1] - t[n - 2] < 0.06 ? gap(v, last - size, last) : 0);
+    return gap(v, 0, last) <= Math.max(rot ? 0.12 : 0.03, step * 2);
+  });
 }
 
 // ---- Lecteur ----------------------------------------------------------------
@@ -276,7 +302,7 @@ export class Motion {
     this.liveliness = 1;       // 0.5 calme … 2 vif
     this.useBuiltin = true;
     this.hold = null;          // débogage : { id, t }
-    this.fixed = null;         // pose imposée par une scène : { entry, hold }
+    this.fixed = null;         // pose imposée par une scène (voir setFixed)
     this.calm = false;         // scène : respiration seule, sans variantes
     this.faceKeys = new Set(Object.values(VARIANTS).flatMap(v => Object.keys(v.face ?? {})));
   }
@@ -302,38 +328,94 @@ export class Motion {
   entryFor(clip) { return { id: clip.name, label: clip.name, def: null, action: this.mixer.clipAction(clip) }; }
   find(id) { return [...this.variants, ...this.external].find(x => x.id === id) ?? null; }
 
-  // Pose fixe en boucle (ou figée à `hold` secondes) ; null rend la main aux animations de repos.
-  setFixed(entry, hold = null) {
-    const fade = 0.6;
+  // Animation affichée en ce moment : réaction, sinon pose de la scène, sinon repos.
+  #active() { return this.current?.action ?? this.fixed?.action ?? this.base; }
+
+  // Passe d'une action à une autre : fondu enchaîné, ou coupure nette (fade = 0).
+  #blend(from, to, fade) {
+    if (fade > 0) {
+      if (from !== to) from.fadeOut(fade);
+      to.reset();
+      if (from !== to) to.fadeIn(fade);
+      to.play();
+      return;
+    }
+    this.mixer.stopAllAction();
+    to.reset().setEffectiveWeight(1).play();
+  }
+
+  // Règle l'action de la pose de la scène : figée, une seule fois ou en boucle.
+  #enterFixed(from, fade) {
+    const f = this.fixed, a = f.action;
+    this.#blend(from, a, fade);
+    if (f.once) a.setLoop(THREE.LoopOnce, 1); else a.setLoop(THREE.LoopRepeat, Infinity);
+    a.clampWhenFinished = f.once; // garde la dernière image jusqu'à la suite
+    a.timeScale = f.hold === null ? 1 : 0;
+    if (f.hold !== null) a.time = Math.min(f.hold, a.getClip().duration);
+    f.elapsed = 0;
+  }
+
+  // Pose imposée par une scène ; null rend la main aux animations de repos.
+  //  hold     : figée à cet instant (secondes)
+  //  playback : 'loop', 'once', ou 'auto' (selon le mouvement, voir clipLoops)
+  //  onEnd    : appelé une fois, `lead` secondes avant la fin d'une animation
+  //             jouée une fois ; sans lui, retour au repos
+  //  cut      : sans fondu (changement de scène)
+  setFixed(entry, { hold = null, playback = 'auto', lead = BLEND, onEnd = null, cut = false } = {}) {
+    const from = this.#active(), fade = cut ? 0 : BLEND;
     if (!entry) {
       if (!this.fixed) return;
-      this.fixed.entry.action.fadeOut(fade);
-      this.base.reset().fadeIn(fade).play();
       this.fixed = null;
+      // Une réaction en cours se termine d'elle-même, puis retourne au repos.
+      if (!this.current || cut) { this.current = null; this.#blend(from, this.base, fade); }
       this.wait = 3;
       return;
     }
-    if (this.current) { this.current.action.fadeOut(fade); this.current = null; }
-    if (this.fixed && this.fixed.entry.action !== entry.action) this.fixed.entry.action.fadeOut(fade);
-    const a = entry.action;
-    if (this.fixed?.entry.action !== a) a.reset().setLoop(THREE.LoopRepeat, Infinity).fadeIn(this.fixed ? fade : 0.3).play();
-    a.clampWhenFinished = false;
-    if (hold !== null) { a.time = Math.min(hold, a.getClip().duration); a.timeScale = 0; } else a.timeScale = 1;
-    if (!this.fixed) this.base.fadeOut(fade);
-    this.fixed = { entry, hold };
+    const clip = entry.action.getClip();
+    const seamless = clipLoops(clip);
+    const once = hold === null && clip.duration > 0.05 && (playback === 'once' || (playback === 'auto' && !seamless));
+    this.current = null;
+    this.fixed = { entry, action: entry.action, hold, once, onEnd, ended: false, elapsed: 0, lead: Math.min(lead, clip.duration / 2), seam: null };
+    // Boucle demandée sur un mouvement qui ne se raccorde pas : une seconde
+    // copie prend le relais en fondu, au lieu d'un saut à chaque tour.
+    if (hold === null && !once && !seamless) {
+      entry.twin ??= this.mixer.clipAction(clip.clone());
+      this.fixed.seam = Math.min(BLEND, clip.duration / 3);
+    }
+    this.#enterFixed(from, fade);
+  }
+
+  #updateFixed(dt) {
+    const f = this.fixed, duration = f.action.getClip().duration;
+    f.elapsed += dt;
+    if (f.once) {
+      if (!f.ended && f.elapsed >= duration - f.lead) this.#endFixed();
+    } else if (f.seam && f.elapsed >= duration - f.seam) {
+      const from = f.action.setLoop(THREE.LoopOnce, 1);
+      from.clampWhenFinished = true;
+      f.action = from === f.entry.action ? f.entry.twin : f.entry.action;
+      this.#enterFixed(from, f.seam);
+    }
+  }
+  #endFixed() {
+    const f = this.fixed;
+    f.ended = true;
+    if (f.onEnd) f.onEnd(); else this.setFixed(null);
   }
 
   clearExternal() {
     if (this.fixed && this.external.includes(this.fixed.entry)) this.setFixed(null);
-    for (const e of this.external) { e.action.stop(); this.mixer.uncacheClip(e.action.getClip()); }
+    if (this.external.includes(this.current)) this.#finish();
+    for (const e of this.external) {
+      for (const a of [e.action, e.twin]) if (a) { a.stop(); this.mixer.uncacheClip(a.getClip()); }
+    }
     this.external = [];
   }
 
   // Une animation externe en cours qui ferme les paupières (clé « Yeux fermés »
   // du studio, .vrma…) : le clignement automatique doit la laisser faire.
   animatesBlink() {
-    for (const e of [this.current, this.fixed?.entry]) {
-      const a = e?.action;
+    for (const a of [this.current?.action, this.fixed?.action]) {
       if (!a || !a.isRunning() || a.getEffectiveWeight() < 0.5) continue;
       const clip = a.getClip();
       clip.userData ??= {};
@@ -353,14 +435,16 @@ export class Motion {
     return all.map(v => ({ v, w: v.weight + (night ? v.sleepy : 0) })).filter(x => x.w > 0 && x.v !== this.current && (all.length < 2 || x.v.id !== this.lastId));
   }
 
+  // Joue une animation une fois, puis revient à la pose de la scène ou au repos.
   play(id) {
     const v = [...this.variants, ...this.external].find(x => x.id === id);
-    if (!v || this.fixed) return false;
-    const fade = 0.8;
-    if (this.current) this.current.action.fadeOut(fade);
-    v.action.reset().setLoop(THREE.LoopOnce, 1).fadeIn(fade).play();
-    v.action.clampWhenFinished = false;
-    this.base.fadeOut(fade);
+    if (!v) return false;
+    // Déjà à l'écran comme pose de la scène : rien à interrompre.
+    if (this.fixed && !this.current && this.fixed.entry === v) return false;
+    this.#blend(this.#active(), v.action, Math.min(0.8, v.action.getClip().duration / 3));
+    v.action.setLoop(THREE.LoopOnce, 1);
+    v.action.clampWhenFinished = true; // sinon retour brusque à la pose en T si le fondu tarde
+    v.action.timeScale = 1;            // la même animation a pu servir de pose figée
     this.current = v;
     this.lastId = v.id;
     this.elapsed = 0;
@@ -370,6 +454,7 @@ export class Motion {
 
   // Salut quand l'utilisateur revient : une animation de la catégorie « greeting ».
   greet() {
+    if (this.fixed) return false; // une pose de scène (assise, appuyée…) n'est pas interrompue
     const all = [...(this.useBuiltin ? this.variants : []), ...this.external].filter(v => v.category === 'greeting');
     if (!all.length) return false;
     return this.play(all[Math.floor(Math.random() * all.length)].id);
@@ -378,7 +463,7 @@ export class Motion {
   // Animation pendant que le personnage parle (fenêtre de discussion).
   talk() {
     const all = this.external.filter(v => v.category === 'talk');
-    if (!all.length || this.current) return false;
+    if (!all.length || this.current || this.fixed) return false;
     return this.play(all[Math.floor(Math.random() * all.length)].id);
   }
 
@@ -389,11 +474,16 @@ export class Motion {
     for (const x of pool) { if ((r -= x.w) <= 0) return this.play(x.v.id); }
   }
 
+  // Fondu de sortie d'une réaction ; plus court pour les animations brèves.
+  #outro() { return Math.min(0.9, this.current.action.getClip().duration / 3); }
+
   #finish() {
-    const fade = 0.9;
-    this.current.action.fadeOut(fade);
-    this.base.reset().fadeIn(fade).play();
+    const from = this.current.action, fade = this.#outro();
     this.current = null;
+    // Une pose jouée une seule fois et interrompue ne recommence pas : on passe à la suite.
+    if (this.fixed?.once) { this.fixed.action = from; if (!this.fixed.ended) this.#endFixed(); }
+    else if (this.fixed) this.#enterFixed(from, fade);
+    else this.#blend(from, this.base, fade);
     this.wait = (5 + Math.random() * 10) / this.liveliness;
   }
 
@@ -426,10 +516,11 @@ export class Motion {
       return;
     }
     this.mixer.update(dt);
-    if (this.fixed) return;
     if (this.current) {
       this.elapsed += dt;
-      if (this.elapsed >= this.current.action.getClip().duration - 0.9) this.#finish();
+      if (this.elapsed >= this.current.action.getClip().duration - this.#outro()) this.#finish();
+    } else if (this.fixed) {
+      this.#updateFixed(dt);
     } else if (!this.calm && (this.wait -= dt) <= 0) {
       this.#pick();
     }
