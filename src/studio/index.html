@@ -78,7 +78,6 @@
     </section>
     <section>
       <h3>Affichage</h3>
-      <label class="check"><input type="checkbox" id="worldSpace"> Axes du monde</label>
       <label class="check"><input type="checkbox" id="showFingers" checked> Articulations des doigts</label>
     </section>
     <section class="grow">
@@ -120,7 +119,12 @@
       </div>
       <label class="check pill only-anim" id="trailsWrap" title="Affiche la trajectoire des 5 images précédentes (bleu) et des 5 suivantes (orange)"><input type="checkbox" id="trails"> Arcs de mouvement</label>
     </div>
-    <div class="corner-gizmo" id="cornerGizmo" title="Tire une flèche ou un anneau pour transformer la sélection (Maj : réglage fin)" hidden></div>
+    <div class="corner-gizmo" id="cornerGizmo" title="Tire une flèche ou un anneau pour transformer la sélection (Maj : réglage fin). Ce repère ne tourne pas avec la vue : les trois axes restent accessibles." hidden></div>
+    <div class="seg small axes-seg only-anim" id="axesSeg" title="Axes suivis par les flèches et les anneaux (X pour changer)">
+      <button data-axes="local" title="Axes de la cible ou de l’os : Y suit sa rotation">Local</button>
+      <button data-axes="world" title="Axes du monde : Y est toujours vers le haut">Global</button>
+      <button data-axes="camera" title="Axes de la vue : X à droite, Y en haut, Z vers toi">Caméra</button>
+    </div>
     <div class="view-tools only-anim" id="toolSeg">
       <button data-tool="translate" title="Déplacer (T)" aria-label="Déplacer (T)"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 1.5 16 6h-2.6v4.6H18V8l4.5 4-4.5 4v-2.6h-4.6V18H16l-4 4.5L8 18h2.6v-4.6H6V16l-4.500-4L6 8v2.600h4.600V6H8z"/></svg></button>
       <button data-tool="rotate" title="Tourner (R)" aria-label="Tourner (R)"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M18.600 7.200A8.200 8.200 0 1 0 20.200 12" fill="none" stroke="currentColor" stroke-width="2.600"/><path d="M21.800 3v7.200h-7.200z" fill="currentColor"/><circle cx="12" cy="12" r="2.600" fill="currentColor"/></svg></button>

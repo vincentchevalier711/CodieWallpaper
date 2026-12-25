@@ -1,6 +1,7 @@
-// Transformateur du coin inférieur gauche de la vue (comme l'éditeur de scène de
-// Koikatsu) : grosses flèches ou gros anneaux, orientés comme la vue, qui agissent
-// sur l'os ou la cible sélectionnés sans avoir à viser la poignée sur le personnage.
+// Transformateur du coin inférieur droit de la vue : grosses flèches ou gros anneaux
+// qui agissent sur l'os ou la cible sélectionnés sans avoir à viser la poignée sur le
+// personnage. Le dessin ne tourne jamais, ni avec la caméra ni avec l'os : les trois
+// axes restent toujours saisissables, même celui que la vue cache (la profondeur).
 // Dessiné dans le même canvas que la vue (fenêtre de rendu à part) ; la souris est
 // lue sur un <div> transparent placé au-dessus.
 import * as THREE from 'three';
@@ -35,13 +36,21 @@ const AXES = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: 
 const COLOR = { x: 0xe3262b, y: 0x1fc41f, z: 0x2f55ff };
 const HOVER = 0xffe14a;
 const FOV = 30;
+// Point de vue du dessin : trois quarts, les trois axes bien écartés.
+const VIEW = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(1, 0.85, 1.35), new THREE.Vector3(), new THREE.Vector3(0, 1, 0)));
+const VIEW_RIGHT = new THREE.Vector3(1, 0, 0).applyQuaternion(VIEW), VIEW_UP = new THREE.Vector3(0, 1, 0).applyQuaternion(VIEW);
+// Axes sur lesquels agit le repère : ceux de l'os (local), du monde, ou de la vue.
+export function spaceQuaternion(space, object, camera) {
+  return space === 'local' && object ? object.quaternion.clone() : space === 'camera' ? camera.quaternion.clone() : new THREE.Quaternion();
+}
 const HALF = 1.32; // demi-hauteur visible du petit repère (l'anneau a un rayon de 1)
 
 export class CornerGizmo {
   // el : zone de la souris ; camera : caméra de la vue ; target() → Object3D ou null ;
   // onStart / onChange / onEnd : même déroulement que la poignée de la vue.
-  constructor({ el, camera, target, viewHeight, onStart, onChange, onEnd }) {
-    Object.assign(this, { el, camera, target, viewHeight, onStart, onChange, onEnd });
+  // onHover(axe ou null) : axe survolé, à montrer aussi sur la poignée de la vue.
+  constructor({ el, camera, target, viewHeight, onStart, onChange, onEnd, onHover = () => {} }) {
+    Object.assign(this, { el, camera, target, viewHeight, onStart, onChange, onEnd, onHover });
     this.scene = new THREE.Scene();
     this.scene.add(new THREE.AmbientLight(0xffffff, 1.6));
     this.light = new THREE.DirectionalLight(0xffffff, 2);
@@ -120,14 +129,11 @@ export class CornerGizmo {
     return { right: new THREE.Vector3(1, 0, 0).applyQuaternion(q), up: new THREE.Vector3(0, 1, 0).applyQuaternion(q) };
   }
 
-  // Oriente le petit repère comme la vue, et ses axes comme ceux de l'objet (axes locaux).
   sync() {
-    const o = this.target();
-    this.cam.quaternion.copy(this.camera.quaternion);
+    this.cam.quaternion.copy(VIEW);
     this.cam.position.set(0, 0, HALF / Math.tan(THREE.MathUtils.degToRad(FOV / 2))).applyQuaternion(this.cam.quaternion);
     this.cam.updateMatrixWorld();
     this.light.position.copy(this.cam.position).add(new THREE.Vector3(0, 3, 0));
-    if (this.space === 'local' && o) this.root.quaternion.copy(o.quaternion); else this.root.quaternion.identity();
     this.root.updateMatrixWorld(true);
   }
 
@@ -145,6 +151,7 @@ export class CornerGizmo {
     this.hot = id;
     for (const g of Object.values(this.groups)) for (const m of g.children) if (m.userData.part) m.material.color.setHex(m.userData.id === id ? HOVER : m.userData.color);
     this.el.style.cursor = id ? 'grab' : '';
+    this.onHover(AXES[id] ? id : null);
   }
 
   #down(e) {
@@ -155,7 +162,7 @@ export class CornerGizmo {
     this.#hover(h.object.userData.id);
     document.documentElement.style.cursor = 'grabbing';
     this.el.style.cursor = 'grabbing';
-    const q = this.root.quaternion.clone();
+    const q = spaceQuaternion(this.space, o, this.camera);
     this.drag = {
       id: h.object.userData.id, x: e.clientX, y: e.clientY, dx: 0, dy: 0, q,
       grab: h.point.clone().normalize(), p0: o.position.clone(), q0: o.quaternion.clone(),
@@ -170,20 +177,21 @@ export class CornerGizmo {
     const k = e.shiftKey ? 0.2 : 1; // Maj : réglage fin
     d.dx += (e.clientX - d.x) * k; d.dy -= (e.clientY - d.y) * k;
     d.x = e.clientX; d.y = e.clientY;
-    const { right, up } = this.#basis();
+    const { right, up } = this.#basis(); // vue : pour le centre, qui suit la souris
     const ax = id => AXES[id].clone().applyQuaternion(d.q);
     if (this.mode === 'translate') {
       const wpp = (2 * this.camera.position.distanceTo(d.p0) * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))) / this.viewHeight();
       let v;
-      if (AXES[d.id]) v = ax(d.id).multiplyScalar(axisDrag(ax(d.id), right, up, d.dx, d.dy, wpp));
+      // Tirer le long de la flèche dessinée avance le long de l'axe réel.
+      if (AXES[d.id]) v = ax(d.id).multiplyScalar(axisDrag(AXES[d.id], VIEW_RIGHT, VIEW_UP, d.dx, d.dy, wpp));
       else if (d.id === 'free') v = right.multiplyScalar(d.dx * wpp).addScaledVector(up, d.dy * wpp);
-      else { const [a, b] = ['x', 'y', 'z'].filter(i => i !== d.id[1]).map(ax); v = planeDrag(a, b, right, up, d.dx, d.dy, wpp); }
+      else { const [a, b] = ['x', 'y', 'z'].filter(i => i !== d.id[1]).map(i => AXES[i]); v = planeDrag(a, b, VIEW_RIGHT, VIEW_UP, d.dx, d.dy, wpp).applyQuaternion(d.q); }
       o.position.copy(d.p0).add(v);
     } else {
       const radius = this.el.clientHeight / (2 * HALF);
       const r = new THREE.Quaternion();
       if (d.id === 'free') r.setFromAxisAngle(up, d.dx / radius).multiply(new THREE.Quaternion().setFromAxisAngle(right, -d.dy / radius));
-      else r.setFromAxisAngle(ax(d.id), ringDrag(ax(d.id), d.grab, right, up, d.dx, d.dy, radius));
+      else r.setFromAxisAngle(ax(d.id), ringDrag(AXES[d.id], d.grab, VIEW_RIGHT, VIEW_UP, d.dx, d.dy, radius));
       o.quaternion.copy(r.multiply(d.q0)).normalize();
     }
     this.onChange();

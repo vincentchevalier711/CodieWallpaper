@@ -15,7 +15,7 @@ import { newAnimation, leadOf, evaluate, fkAt, convertMode, analyze, reduceKeys,
 import { PRESETS, handRotations, presetList, resolveContact } from './hands.mjs';
 import { buildVrma } from './vrma.mjs';
 import { withBreath, withoutBreath, breathSettings, breathCycles, breathValue } from './breath.mjs';
-import { CornerGizmo } from './corner-gizmo.mjs';
+import { CornerGizmo, spaceQuaternion } from './corner-gizmo.mjs';
 import { PoseDetector, poseFromLandmarks, poseDistance, drawLandmarks, PARTS } from './capture.mjs';
 
 const { qa, va, arr } = util;
@@ -150,13 +150,14 @@ function currentPose() {
   if (S.live) return S.live;
   // Avant la première clé et après la dernière : relié aux poses choisies.
   const link = linkedPose(S.rig, animTake(false), S.t, S.ref);
-  if (link) return { body: S.anim.mode === 'ik' ? S.rig.ikFromFk(link.fk) : link.fk, fingers: link.fingers, expr: link.expr };
+  // La pose calculée s'affiche telle quelle : repasser par les cibles IK la déformerait.
+  if (link) return { fk: link.fk, body: S.anim.mode === 'ik' ? S.rig.ikFromFk(link.fk) : link.fk, fingers: link.fingers, expr: link.expr };
   return evaluate(S.anim, S.t) ?? { body: S.rig.restFk(), fingers: {}, expr: {} };
 }
 
 function computePose() {
   const p = S.capPreview ?? currentPose();
-  const fk = S.anim.mode === 'ik' && !S.capPreview ? S.rig.solve(p.body) : (S.capPreview ? S.capPreview.body : p.body);
+  const fk = !S.capPreview && p.fk ? p.fk : S.anim.mode === 'ik' && !S.capPreview ? S.rig.solve(p.body) : (S.capPreview ? S.capPreview.body : p.body);
   // Pose affichée (fkb, wd) : avec la respiration, pour que le modèle et les
   // poignées des os restent alignés. Les clés et les cibles IK restent sans elle.
   const fkb = S.capPreview ? fk : withBreath(S.anim, fk, S.t, S.rig.order);
@@ -246,7 +247,7 @@ function updateHandles() {
     } else {
       const tr = ik ? effectorTransform(name) : null;
       visible = !!tr;
-      if (tr && !(S.dragging && tc.object === m)) { m.position.copy(tr.p); m.quaternion.copy(tr.q); }
+      if (tr && !(S.dragging && S.target === m)) { m.position.copy(tr.p); m.quaternion.copy(tr.q); }
     }
     m.visible = visible;
     const selected = S.sel && S.sel.kind === kind && S.sel.name === name;
@@ -279,26 +280,54 @@ function updateHandles() {
   pp.needsUpdate = true;
   poleLines.computeLineDistances();
   if (S.sel?.kind === 'bone' && !S.dragging && w.pos[S.sel.name]) { proxy.position.copy(w.pos[S.sel.name]); proxy.quaternion.copy(w.rot[S.sel.name]); }
+  if (S.target && tc.object === pivot && !tc.dragging) syncPivot();
+}
+
+// ---- Axes des poignées -----------------------------------------------------------
+// Local, global ou caméra, retenu séparément pour déplacer et pour tourner.
+// La poignée de three ne connaît que les deux premiers : en mode caméra, elle est
+// posée sur un pivot orienté comme la vue, qui transmet le mouvement à la cible.
+const AXES_MODES = ['local', 'world', 'camera'];
+S.axes = { translate: 'world', rotate: 'local' };
+try { const a = JSON.parse(localStorage.getItem('studio.axes')); for (const k of Object.keys(S.axes)) if (AXES_MODES.includes(a?.[k])) S.axes[k] = a[k]; } catch { /* valeurs d'origine */ }
+const pivot = new THREE.Object3D();
+scene.add(pivot);
+let pivotFrom = null;
+function syncPivot() { pivot.position.copy(S.target.position); pivot.quaternion.copy(spaceQuaternion('camera', null, camera)); }
+function pivotToTarget() {
+  if (tc.mode === 'translate') S.target.position.copy(pivot.position);
+  else S.target.quaternion.copy(pivot.quaternion).multiply(pivotFrom.pivot.clone().invert()).multiply(pivotFrom.target).normalize();
+}
+const activeTool = () => (S.sel ? tc.mode : S.tool);
+function setAxes(axes) {
+  if (S.dragging || !AXES_MODES.includes(axes)) return;
+  S.axes[activeTool()] = axes;
+  localStorage.setItem('studio.axes', JSON.stringify(S.axes));
+  select(S.sel);
 }
 
 // ---- Sélection ------------------------------------------------------------------
 function select(sel) {
   S.sel = sel;
+  S.target = null;
   tc.detach();
   tc.getHelper().visible = !!sel;
   if (sel) {
     if (sel.kind === 'eff') {
       const def = EFFECTORS[sel.name];
-      tc.attach(handleMap.get(`eff:${sel.name}`));
+      S.target = handleMap.get(`eff:${sel.name}`);
       tc.setMode(def.pos && (S.tool === 'translate' || !def.rot) ? 'translate' : 'rotate');
     } else {
       updateHandles();
-      tc.attach(proxy);
+      S.target = proxy;
       tc.setMode(sel.name === 'hips' && S.tool === 'translate' && S.anim.mode === 'fk' ? 'translate' : 'rotate');
     }
-    tc.setSpace($('worldSpace').checked || tc.mode === 'translate' ? 'world' : 'local');
+    const axes = S.axes[tc.mode];
+    if (axes === 'camera') syncPivot();
+    tc.attach(axes === 'camera' ? pivot : S.target);
+    tc.setSpace(axes === 'world' ? 'world' : 'local');
   }
-  corner.set({ visible: !!sel, mode: tc.mode, space: tc.space });
+  corner.set({ visible: !!sel, mode: tc.mode, space: S.axes[tc.mode] });
   refreshToolUI();
   for (const el of document.querySelectorAll('#selList .item')) el.classList.toggle('on', !!sel && el.dataset.key === `${sel.kind}:${sel.name}`);
   refreshSelPanel();
@@ -329,12 +358,16 @@ function setDragging(on) {
   S.dragging = on;
   if (on) { pushUndo('drag'); ensureLive(); } else commit();
 }
-tc.addEventListener('dragging-changed', e => setDragging(e.value));
-tc.addEventListener('objectChange', () => onGizmo());
+tc.addEventListener('dragging-changed', e => {
+  if (e.value && tc.object === pivot) pivotFrom = { pivot: pivot.quaternion.clone(), target: S.target.quaternion.clone() };
+  setDragging(e.value);
+});
+tc.addEventListener('objectChange', () => { if (tc.object === pivot) pivotToTarget(); onGizmo(); });
 // Transformateur du coin : il déplace le même objet que la poignée de la vue.
 const corner = new CornerGizmo({
-  el: $('cornerGizmo'), camera, target: () => tc.object ?? null, viewHeight: () => view.clientHeight || 600,
+  el: $('cornerGizmo'), camera, target: () => S.target ?? null, viewHeight: () => view.clientHeight || 600,
   onStart: () => setDragging(true), onChange: () => onGizmo(), onEnd: () => setDragging(false),
+  onHover: id => { if (!tc.dragging) tc.axis = id ? id.toUpperCase() : null; },
 });
 
 // Outils possibles pour la sélection (la plupart des os ne font que tourner).
@@ -364,6 +397,7 @@ function refreshToolUI() {
     b.setAttribute('aria-pressed', String(b.dataset.tool === active));
     b.disabled = !toolAllowed(b.dataset.tool);
   }
+  for (const b of $('axesSeg').children) b.classList.toggle('on', b.dataset.axes === S.axes[active]);
 }
 
 function onGizmo() {
@@ -1304,6 +1338,9 @@ async function resolveRefs() {
   }
   if (token !== refToken) return;
   S.ref = out;
+  // Poses voisines, pour régler la vitesse à la première et à la dernière clé.
+  const edge = p => p && { body: S.anim.mode === 'ik' ? S.rig.ikFromFk(p.fk) : p.fk, fingers: p.fingers, expr: p.expr ?? {} };
+  if (out.before || out.after) S.anim.edges = { in: edge(out.before?.pose), out: edge(out.after) }; else delete S.anim.edges;
   invalidate(); refreshLinkUI(); drawTimeline();
 }
 function setRefs({ start, end } = {}) {
@@ -1820,7 +1857,7 @@ $('animName').onchange = () => setTimeline({ name: $('animName').value });
 for (const b of $('modeSeg').children) b.onclick = () => setMode(b.dataset.mode);
 for (const b of $('toolSeg').children) b.onclick = () => setTool(b.dataset.tool);
 for (const b of $('viewSeg').children) b.onclick = () => setView(b.dataset.view);
-$('worldSpace').onchange = () => select(S.sel);
+for (const b of $('axesSeg').children) b.onclick = () => setAxes(b.dataset.axes);
 $('showFingers').onchange = () => { S.showFingers = $('showFingers').checked; };
 $('trails').onchange = () => { S.trails = $('trails').checked; S.trailsDirty = true; };
 $('resetSel').onclick = () => resetSelected();
@@ -1910,6 +1947,7 @@ window.addEventListener('keydown', e => {
   else if (k === 'delete') deleteKey();
   else if (!ctrl && k === 't') setTool('translate');
   else if (!ctrl && k === 'r') setTool('rotate');
+  else if (!ctrl && k === 'x') setAxes(AXES_MODES[(AXES_MODES.indexOf(S.axes[activeTool()]) + 1) % 3]);
   else if (k === 'escape') { closeMenus(); select(null); }
 });
 

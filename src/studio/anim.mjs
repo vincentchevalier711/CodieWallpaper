@@ -3,7 +3,9 @@
 // Projet (.codieanim, JSON) :
 //   { format: 'codie-anim', version: 1, name, fps, duration, loop, mode: 'ik'|'fk',
 //     interpolation: 'smooth'|'linear'|'step',
-//     keys: [ { t, body, fingers: { os: quat }, expr: { nom: 0..1 } } ] }
+//     keys: [ { t, body, fingers: { os: quat }, expr: { nom: 0..1 } } ],
+//     edges: { in, out } : poses qui précèdent et suivent (refs), au format d'une
+//     clé. Elles ne servent qu'à régler la vitesse à la première et à la dernière clé. }
 // `fps` ne sert qu'à la grille d'édition : la lecture et l'export restent à la
 // vitesse réelle (les clés sont rangées en secondes).
 // `body` suit `mode` : FK { hp, r } ou IK (voir rig.mjs).
@@ -42,11 +44,13 @@ export function leadOf(anim) {
 // ---- Interpolation ------------------------------------------------------------
 // Hermite à tangentes de Catmull-Rom, clés non régulières.
 // Au bout d'une entrée ou d'une sortie libre, le mouvement ne s'arrête pas : la
-// tangente suit le segment (open).
+// tangente suit le segment (open). Si la pose voisine est connue (near), elle
+// compte aussi : partir d'une pose identique à la clé donne un départ doux.
+const ease = (a, b) => (a * b <= 0 ? 0 : 2 * a * b / (a + b));
 function hermite(p0, p1, p2, p3, t0, t1, t2, t3, t, open = {}) {
   const h = t2 - t1, s = (t - t1) / h;
-  const m1 = p0 === null ? (open.in ? p2 - p1 : 0) : (p2 - p0) / (t2 - t0) * h;
-  const m2 = p3 === null ? (open.out ? p2 - p1 : 0) : (p3 - p1) / (t3 - t1) * h;
+  const m1 = open.nearIn && p0 !== null ? ease((p1 - p0) / (t1 - t0), (p2 - p1) / h) * h : p0 === null ? (open.in ? p2 - p1 : 0) : (p2 - p0) / (t2 - t0) * h;
+  const m2 = open.nearOut && p3 !== null ? ease((p2 - p1) / h, (p3 - p2) / (t3 - t2)) * h : p3 === null ? (open.out ? p2 - p1 : 0) : (p3 - p1) / (t3 - t1) * h;
   const s2 = s * s, s3 = s2 * s;
   return (2 * s3 - 3 * s2 + 1) * p1 + (s3 - 2 * s2 + s) * m1 + (-2 * s3 + 3 * s2) * p2 + (s3 - s2) * m2;
 }
@@ -122,13 +126,17 @@ export function evaluate(anim, t) {
     if (i < 0) return structuredClone(pick(keys[0]));
     if (i >= keys.length - 1) return structuredClone(pick(keys.at(-1)));
   } else if (i < 0) { i = -1; } // entre la dernière clé (boucle précédente) et la première
-  const k0 = at(i - 1), k1 = at(i), k2 = at(i + 1), k3 = at(i + 2);
+  const lead = leadOf(anim), open = { in: lead.in > 0, out: lead.out > 0 };
+  let k0 = at(i - 1), k3 = at(i + 2);
+  const k1 = at(i), k2 = at(i + 1);
+  if (!k0 && open.in && anim.edges?.in) { k0 = { k: anim.edges.in, t: 0 }; open.nearIn = true; }
+  if (!k3 && open.out && anim.edges?.out) { k3 = { k: anim.edges.out, t: D }; open.nearOut = true; }
   const mode = anim.interpolation ?? 'smooth';
   const times = [k0?.t ?? 0, k1.t, k2.t, k3?.t ?? 0];
   // En boucle, la dernière clé rejoint la première à t = D.
   if (k2.t - k1.t < 1e-6) return structuredClone(pick(k1.k));
   const parts = ['body', 'fingers', 'expr'];
-  const out = {}, lead = leadOf(anim), open = { in: lead.in > 0, out: lead.out > 0 };
+  const out = {};
   for (const p of parts) out[p] = blend([k0?.k[p] ?? null, k1.k[p], k2.k[p], k3?.k[p] ?? null], times, tt, mode, open);
   return out;
 }
@@ -144,7 +152,7 @@ export function fkAt(anim, rig, t) {
 // ---- Changement de mode -----------------------------------------------------
 export function convertMode(anim, rig, mode) {
   if (anim.mode === mode) return;
-  for (const k of anim.keys) k.body = mode === 'ik' ? rig.ikFromFk(k.body) : rig.solve(k.body);
+  for (const k of [...anim.keys, ...Object.values(anim.edges ?? {})]) if (k) k.body = mode === 'ik' ? rig.ikFromFk(k.body) : rig.solve(k.body);
   anim.mode = mode;
 }
 

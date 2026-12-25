@@ -39,42 +39,115 @@ function lerpPose(a, b, w, clampExpr = true) {
   }
   return { fk: { hp: a.fk.hp.map((v, i) => v + (b.fk.hp[i] - v) * w), r: mapQ(a.fk.r, b.fk.r, w) }, fingers: mapQ(a.fingers, b.fingers, w), expr };
 }
-// Mélange où les pieds vont en ligne droite d'un appui à l'autre : sans cela,
-// ils glissent ou traversent le sol pendant que les hanches descendent.
+// Ajuste une jambe pour que son pied atteigne `foot`, à partir de rotations déjà
+// mélangées : le genou plie autour de son axe, puis la cuisse tourne du plus petit
+// angle. Rien n'est recalculé de zéro, donc la jambe ne peut pas se retourner
+// d'une image à l'autre (ce que fait une IK dont le pôle traverse la jambe).
+const X = new THREE.Vector3(1, 0, 0);
+function fitLeg(rig, fk, side, foot, footQ) {
+  const [U, L, F] = ['UpperLeg', 'LowerLeg', 'Foot'].map(b => side + b);
+  const l1 = rig.offset[L].length(), l2 = rig.offset[F].length();
+  const w = rig.world(fk), A = w.pos[U], parentQ = w.rot[rig.parent[U]];
+  const dist = Math.min(l1 + l2 - 1e-7, Math.max(Math.abs(l1 - l2) + 1e-4, foot.distanceTo(A)));
+  const want = Math.acos(Math.min(1, Math.max(-1, (dist * dist - l1 * l1 - l2 * l2) / (2 * l1 * l2)))); // 0 : jambe tendue
+  let thigh = qa(fk.r[U]), shin = qa(fk.r[L]);
+  const a = rig.offset[L];
+  for (let i = 0; i < 3; i++) {
+    const b = rig.offset[F].clone().applyQuaternion(shin);
+    shin = new THREE.Quaternion().setFromAxisAngle(X, want - Math.atan2(a.y * b.z - a.z * b.y, a.y * b.y + a.z * b.z)).multiply(shin);
+  }
+  const reached = rig.offset[F].clone().applyQuaternion(shin).add(a).applyQuaternion(thigh).applyQuaternion(parentQ).normalize();
+  const turn = new THREE.Quaternion().setFromUnitVectors(reached, foot.clone().sub(A).normalize());
+  const thighW = turn.multiply(parentQ.clone().multiply(thigh));
+  thigh = parentQ.clone().invert().multiply(thighW);
+  fk.r[U] = arr(thigh); fk.r[L] = arr(shin);
+  fk.r[F] = arr(thighW.multiply(shin).invert().multiply(footQ));
+}
+const SIDES = ['left', 'right'];
+const hasLegs = rig => SIDES.every(s => ['UpperLeg', 'LowerLeg', 'Foot'].every(b => rig.has.has(s + b)));
+const legOf = (rig, w, s) => ({ p: w.pos[`${s}Foot`], q: w.rot[`${s}Foot`] });
+// Place les deux pieds. Les hanches descendent si une jambe est trop courte, et
+// montent si un genou passerait sous `floor` (hauteur la plus basse admise).
+function fitLegs(rig, fk, feet, floor = null) {
+  const lift = v => { fk.hp = [fk.hp[0], fk.hp[1] + v, fk.hp[2]]; };
+  const settle = () => {
+    const w = rig.world(fk).pos;
+    let over = 0;
+    for (const s of SIDES) {
+      const A = w[`${s}UpperLeg`], T = feet[s].p, l = rig.offset[`${s}LowerLeg`].length() + rig.offset[`${s}Foot`].length() - 1e-7;
+      const flat = Math.hypot(A.x - T.x, A.z - T.z);
+      if (flat < l) over = Math.max(over, A.y - T.y - Math.sqrt(l * l - flat * flat));
+    }
+    if (over > 0) lift(-over);
+    for (const s of SIDES) fitLeg(rig, fk, s, feet[s].p, feet[s].q);
+  };
+  settle();
+  if (floor === null) return fk;
+  for (let i = 0; i < 6; i++) {
+    const w = rig.world(fk).pos, low = floor - Math.min(w.leftLowerLeg.y, w.rightLowerLeg.y);
+    if (low < 5e-4) break;
+    lift(low); settle();
+  }
+  return fk;
+}
+// Mélange de deux poses : les pieds vont en ligne droite d'un appui à l'autre.
+// Sans cela, ils glissent ou traversent le sol pendant que les hanches descendent.
 export function mixPose(rig, a, b, w) {
   if (w <= 0) return a;
   if (w >= 1) return b;
   const out = lerpPose(a, b, w);
-  if (Math.hypot(...a.fk.hp.map((v, i) => v - b.fk.hp[i])) < 0.02) return out;
-  const ia = rig.ikFromFk(a.fk), ib = rig.ikFromFk(b.fk), ik = rig.ikFromFk(out.fk);
-  const l3 = (p, q) => p.map((v, i) => v + (q[i] - v) * w);
-  for (const s of ['left', 'right']) {
-    if (!ia[`${s}Foot`]) return out;
-    ik[`${s}Foot`] = { p: l3(ia[`${s}Foot`].p, ib[`${s}Foot`].p), q: slerp(ia[`${s}Foot`].q, ib[`${s}Foot`].q, w) };
-    ik[`${s}Knee`] = l3(ia[`${s}Knee`], ib[`${s}Knee`]);
+  if (!hasLegs(rig)) return out;
+  const wa = rig.world(a.fk), wb = rig.world(b.fk), feet = {};
+  for (const s of SIDES) { const p = legOf(rig, wa, s), q = legOf(rig, wb, s); feet[s] = { p: p.p.clone().lerp(q.p, w), q: p.q.clone().slerp(q.q, w) }; }
+  // Un pied qui bascule sur la pointe se lève : ses orteils restent hors du sol.
+  if (rig.has.has('leftToes') && rig.has.has('rightToes')) for (const s of SIDES) {
+    const low = Math.min(wa.pos[`${s}Toes`].y, wb.pos[`${s}Toes`].y), y = rig.offset[`${s}Toes`].clone().applyQuaternion(feet[s].q).y + feet[s].p.y;
+    if (y < low) feet[s].p.y += low - y;
   }
-  const legs = rig.solve(ik).r, la = rig.solve(ia).r, lb = rig.solve(ib).r;
-  // L'IK perd un peu de torsion : l'écart mesuré aux deux bouts est rendu.
-  const res = (exact, got) => qa(got).invert().multiply(qa(exact));
-  for (const bone of LEGS) out.fk.r[bone] = arr(qa(legs[bone]).multiply(qa(slerp(arr(res(a.fk.r[bone], la[bone])), arr(res(b.fk.r[bone], lb[bone])), w))));
+  const knee = x => Math.min(x.pos.leftLowerLeg.y, x.pos.rightLowerLeg.y);
+  fitLegs(rig, out.fk, feet, Math.min(knee(wa), knee(wb)));
   return out;
 }
 
-const DT = 1 / 60, REACH = 0.12;
+const DT = 1 / 60, REACH = 0.12, TURN = 0.35, SHIFT = 0.06;
 const reach = t => REACH * Math.tanh(t / REACH); // prolongement qui s'épuise vite
+const soft = (v, max) => max * Math.tanh(v / max);
+// Prolonge un mouvement mesuré entre p et q (écart de 1/60 s), k fois plus loin
+// (k négatif : vers l'arrière). Chaque os est limité à un petit angle, et les
+// jambes suivent les pieds : la vitesse d'un genou presque tendu est immense et
+// n'a pas de sens prolongée.
+function extend(rig, p, q, k) {
+  const out = lerpPose(p, q, 0), along = (a = IDQ, b = IDQ) => {
+    const th = 2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3])));
+    return th < 1e-5 ? a : slerp(a, b, soft(k * th, TURN) / th);
+  };
+  const LEG = new Set(LEGS), all = (a = {}, b = {}) => Object.fromEntries(Object.keys(a).map(n => [n, along(a[n], b[n])]));
+  const shift = (a, b) => { const d = b.map((v, i) => v - a[i]), l = Math.hypot(...d); return l < 1e-7 ? a.slice() : a.map((v, i) => v + d[i] * soft(k * l, SHIFT) / l); };
+  out.fk = { hp: shift(p.fk.hp, q.fk.hp), r: all(p.fk.r, q.fk.r) };
+  out.fingers = all(p.fingers, q.fingers);
+  if (!hasLegs(rig)) return out;
+  for (const n of LEG) out.fk.r[n] = p.fk.r[n] ?? IDQ;
+  const wp = rig.world(p.fk), wq = rig.world(q.fk), feet = {};
+  for (const s of SIDES) {
+    const a = legOf(rig, wp, s), b = legOf(rig, wq, s);
+    feet[s] = { p: new THREE.Vector3(...shift(a.p.toArray(), b.p.toArray())), q: qa(along(a.q.toArray(), b.q.toArray())) };
+  }
+  fitLegs(rig, out.fk, feet);
+  return out;
+}
 // Raccord sans à-coup : le mouvement quitté continue sur sa lancée pendant que
 // la suite prend le dessus. from : { pose, next } (next : 1/60 s plus tard).
-function carry(from, t) { return from.next && t > 0 ? lerpPose(from.pose, from.next, reach(t) / DT) : from.pose; }
+function carry(rig, from, t) { return from.next && t > 0 ? extend(rig, from.pose, from.next, reach(t) / DT) : from.pose; }
 // Pose d'une prise pendant son entrée : avant la première clé, on y arrive déjà
 // à la vitesse à laquelle le mouvement en repart.
-function entering(take, t) {
+function entering(rig, take, t) {
   if (!(take.leadIn > 0) || t >= take.leadIn) return take.poseAt(t);
-  return lerpPose(take.poseAt(take.leadIn), take.poseAt(take.leadIn + DT), -reach(take.leadIn - t) / DT);
+  return extend(rig, take.poseAt(take.leadIn), take.poseAt(take.leadIn + DT), -reach(take.leadIn - t) / DT);
 }
 export function blendInto(rig, from, take, t, blend) {
   const T = take.leadIn > 0 ? take.leadIn : blend;
   if (!from || t >= T) return take.poseAt(t);
-  return mixPose(rig, carry(from, t), entering(take, t), smooth(t / T));
+  return mixPose(rig, carry(rig, from, t), entering(rig, take, t), smooth(t / T));
 }
 const moment = (take, t) => ({ pose: take.poseAt(t), next: take.poseAt(t + DT) });
 
@@ -85,8 +158,8 @@ export function linkedPose(rig, take, t, { before = null, after = null } = {}) {
   const exit = take.duration - take.leadOut;
   if (after && take.leadOut > 0 && t > exit) {
     const last = { pose: take.poseAt(exit), next: take.poseAt(exit - DT) };
-    last.next = lerpPose(last.next, last.pose, 2); // élan mesuré juste avant la dernière clé
-    return mixPose(rig, carry(last, t - exit), after, smooth((t - exit) / take.leadOut));
+    last.next = extend(rig, last.pose, last.next, -1); // élan mesuré juste avant la dernière clé
+    return mixPose(rig, carry(rig, last, t - exit), after, smooth((t - exit) / take.leadOut));
   }
   return null;
 }
@@ -256,7 +329,7 @@ export class PosePlayer {
   constructor(rig) { this.rig = rig; this.take = null; this.pose = null; }
   play(take, { blend = FADE, loop = false } = {}) {
     // Élan : la pose affichée et celle qu'elle allait prendre 1/60 s plus tard.
-    this.from = this.pose ? { pose: this.pose, next: this.prev ? lerpPose(this.prev.pose, this.pose, 1 + DT / this.prev.dt) : null } : null;
+    this.from = this.pose ? { pose: this.pose, next: this.prev ? extend(this.rig, this.pose, this.prev.pose, -DT / this.prev.dt) : null } : null;
     Object.assign(this, { take, loop, blend, t: 0, ended: false });
   }
   // Avance de dt secondes. Vrai une seule fois, quand la suite doit commencer.

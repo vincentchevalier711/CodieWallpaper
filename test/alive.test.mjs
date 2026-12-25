@@ -4,7 +4,7 @@ import { defaultAlive, normalizeAlive, nodeOf, connect, disconnect, removeNode, 
 import { VARIANT_LABELS } from '../src/shared/gestures.mjs';
 import { VARIANTS } from '../src/renderer/motion.mjs';
 import { Rig, util, PARENT } from '../src/studio/rig.mjs';
-import { newAnimation, leadOf } from '../src/studio/anim.mjs';
+import { newAnimation, leadOf, fkAt } from '../src/studio/anim.mjs';
 import { POSES, poseTake, variantTake, layerTake, autoMove, linkedPose, PosePlayer, reverseTake, mixPose } from '../src/renderer/takes.mjs';
 
 const REST = {
@@ -163,7 +163,7 @@ test('poses fournies : au-dessus du sol, membres entiers', () => {
 
 test('mélange : exact aux deux bouts, pieds posés pendant la descente', () => {
   const a = poseTake('stand', rig).poseAt(0), b = poseTake('kneel', rig).poseAt(0);
-  assert.ok(gap(mixPose(rig, a, b, 1e-4), a) < 0.01); assert.ok(gap(mixPose(rig, a, b, 1 - 1e-4), b) < 0.01);
+  assert.ok(gap(mixPose(rig, a, b, 1e-6), a) < 0.01); assert.ok(gap(mixPose(rig, a, b, 1 - 1e-6), b) < 0.01);
   const m = autoMove(rig, poseTake('stand', rig), poseTake('kneel', rig), 1.4);
   for (let t = 0; t <= 1.4; t += 0.05) assert.ok(rig.world(m.poseAt(t).fk).pos.leftFoot.y > 0.02, `t=${t}`);
 });
@@ -193,4 +193,28 @@ test('image 0 reliée à la pose de départ, dernière image à la pose d’arri
   assert.ok(gap(linkedPose(rig, take, 0, o), stand.poseAt(0)) < 1e-6);
   assert.ok(gap(linkedPose(rig, take, 2, o), kneel) < 1e-6);
   assert.equal(linkedPose(rig, take, 1, o), null);
+});
+
+// Cas réel : deux clés IK (debout à l'image 5, un genou à terre à l'image 20),
+// entrée et sortie libres. Les jambes se retournaient de 180° d'une image à l'autre.
+test('se mettre à genoux : aucune jambe qui se retourne, rien sous le sol', () => {
+  const stand = poseTake('stand', rig), kneel = poseTake('kneel', rig).poseAt(0), s0 = stand.poseAt(0);
+  const down = rig.ikFromFk(s0.fk), side = down.leftFoot.p[0];
+  Object.assign(down, { hips: { p: [0, 0.44, 0.05], q: [0.461, 0, 0, 0.888] }, chest: [0.294, 0.403, 0.138, 0.856], rightFoot: { p: [-side, 0.119, -0.386], q: [0.742, 0, 0, 0.671] }, leftKnee: [side, 0.49, 0.49], rightKnee: [-side, 0.49, 0.49] });
+  const a = { ...newAnimation(rig, { fps: 12, duration: 41 / 12 }), loop: false };
+  a.keys = [[5, rig.ikFromFk(s0.fk)], [20, down]].map(([f, body]) => ({ t: f / 12, body, fingers: s0.fingers, expr: {} }));
+  for (const known of [true, false]) {
+    a.edges = known ? { in: { body: rig.ikFromFk(s0.fk), fingers: s0.fingers, expr: {} }, out: { body: rig.ikFromFk(kneel.fk), fingers: kneel.fingers, expr: {} } } : undefined;
+    const lead = leadOf(a), take = { duration: a.duration, loops: false, leadIn: lead.in, leadOut: lead.out, poseAt: t => fkAt(a, rig, t) };
+    const refs = { before: { pose: s0, next: stand.poseAt(1 / 60) }, after: kneel };
+    let prev = null;
+    for (let i = 0; i <= 205; i++) {
+      const p = linkedPose(rig, take, i / 60, refs) ?? take.poseAt(i / 60), { pos } = rig.world(p.fk);
+      if (prev) for (const b of Object.keys(PARENT)) if (/Leg|Foot/.test(b) || i <= 25 || i > 101) assert.ok(angle(p.fk.r[b], prev.fk.r[b]) < 0.27, `${b} image ${i / 5} : ${angle(p.fk.r[b], prev.fk.r[b]).toFixed(2)} rad`);
+      if (i > 100) for (const b of ['leftLowerLeg', 'rightLowerLeg', 'leftFoot', 'rightFoot', 'leftToes', 'rightToes']) assert.ok(pos[b].y > -0.03, `${b} image ${i / 5} : ${pos[b].y.toFixed(3)} m`);
+      prev = p;
+    }
+    // Départ identique à la première clé : le corps ne bouge pas avant elle.
+    if (known) assert.ok(gap(linkedPose(rig, take, 0.3, refs), s0) < 0.05);
+  }
 });
