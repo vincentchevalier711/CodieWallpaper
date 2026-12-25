@@ -261,7 +261,7 @@ export class Rig {
   // VRM 0 : rotations conjuguées par la rotation de la scène (180° autour de Y).
   applyToVRM(vrm, fk, fingers = {}) {
     const S = this.sceneQ ?? Q(), Si = S.clone().invert();
-    const h = vrm.humanoid;
+    const h = vrm.humanoid, back = this.#canonical(vrm);
     for (const b of this.order) {
       const node = h.getNormalizedBoneNode(b);
       if (!node) continue;
@@ -272,19 +272,30 @@ export class Rig {
         node.position.copy(node.parent.worldToLocal(va(fk.hp ?? this.restHips)));
       }
     }
+    back();
+  }
+
+  // Le fond d'écran tourne et déplace le modèle : on le remet au repère canonique
+  // le temps de lire ou d'écrire la position des hanches.
+  #canonical(vrm) {
+    const s = vrm.scene, p = s.position.clone(), q = s.quaternion.clone(), home = this.sceneQ ?? Q();
+    if (p.lengthSq() === 0 && q.equals(home)) return () => {};
+    s.position.set(0, 0, 0); s.quaternion.copy(home);
+    return () => { s.position.copy(p); s.quaternion.copy(q); vrm.humanoid.getNormalizedBoneNode('hips')?.updateWorldMatrix(true, false); };
   }
 
   // Lecture inverse (import d'une animation jouée par un mixer).
   readFromVRM(vrm) {
     const S = this.sceneQ ?? Q(), Si = S.clone().invert();
-    const fk = { hp: null, r: {} }, fingers = {};
+    const fk = { hp: null, r: {} }, fingers = {}, back = this.#canonical(vrm);
     for (const b of this.order) {
       const node = vrm.humanoid.getNormalizedBoneNode(b);
       if (!node) continue;
       const q = arr(S.clone().multiply(node.quaternion).multiply(Si));
       if (isFinger(b)) fingers[b] = q; else fk.r[b] = q;
-      if (b === 'hips') { vrm.scene.updateMatrixWorld(true); fk.hp = arr(node.getWorldPosition(V())); }
+      if (b === 'hips') fk.hp = arr(node.getWorldPosition(V())); // met à jour ses parents
     }
+    back();
     return { fk, fingers };
   }
 }

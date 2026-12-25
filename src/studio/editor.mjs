@@ -7,11 +7,15 @@ import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { loadExternalClip } from '../renderer/motion.mjs';
 import { t } from '../renderer/i18n.mjs';
 import { Rig, EFFECTORS, BONE_LABEL, BODY_BONES, FINGER_BONES, isFinger, mirrorFk, mirrorFingers, mirrorName, util } from './rig.mjs';
-import { newAnimation, evaluate, fkAt, convertMode, analyze, reduceKeys, smoothKeys, keyAt, frameOf, timeOf, frameCount, sortKeys, EXPRESSIONS, EXPRESSION_LABEL, TRACKED } from './anim.mjs';
+import { TakeStore } from '../renderer/take-store.mjs';
+import { AliveUI } from './alive-ui.mjs';
+import { setupPanes } from './panes.mjs';
+import { PosePlayer, autoMove, linkedPose, moment, restPose } from '../renderer/takes.mjs';
+import { newAnimation, leadOf, evaluate, fkAt, convertMode, analyze, reduceKeys, smoothKeys, keyAt, frameOf, timeOf, frameCount, sortKeys, EXPRESSIONS, EXPRESSION_LABEL, TRACKED } from './anim.mjs';
 import { PRESETS, handRotations, presetList, resolveContact } from './hands.mjs';
 import { buildVrma } from './vrma.mjs';
 import { withBreath, withoutBreath, breathSettings, breathCycles, breathValue } from './breath.mjs';
-import { CornerGizmo } from './corner-gizmo.mjs';
+import { CornerGizmo, spaceQuaternion } from './corner-gizmo.mjs';
 import { PoseDetector, poseFromLandmarks, poseDistance, drawLandmarks, PARTS } from './capture.mjs';
 
 const { qa, va, arr } = util;
@@ -75,6 +79,7 @@ const S = {
   undo: [], redo: [], undoTag: null, undoTime: 0, dirty: false, clipboard: null,
   hand: 'both', handState: { left: defaultHand(), right: defaultHand() },
   capPreview: null, info: null,
+  space: 'anim', ref: { before: null, after: null }, chain: null,
 };
 function defaultHand() { return { preset: 'relaxed', amount: 1, adj: { Thumb: 0, Index: 0, Middle: 0, Ring: 0, Little: 0, spread: 0 } }; }
 const frame = () => frameOf(S.anim, S.t);
@@ -84,19 +89,6 @@ const isLoopEnd = (t = S.t) => !!S.anim?.loop && frameOf(S.anim, t) >= frameCoun
 const editT = (t = S.t) => (isLoopEnd(t) ? 0 : t);
 const topSpine = () => S.rig.spine.at(-1) ?? 'hips';
 const headBone = () => S.rig.neck.at(-1) ?? topSpine();
-
-// Pose de repos des animations : bras le long du corps (comme le fond d'écran), mains détendues.
-function restPose(rig) {
-  const fk = rig.restFk();
-  const e = (x, y, z) => arr(new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z)));
-  Object.assign(fk.r, {
-    leftUpperArm: e(0.05, 0, -1.22), rightUpperArm: e(0.05, 0, 1.22),
-    leftLowerArm: e(0, -0.28, 0), rightLowerArm: e(0, 0.28, 0),
-    leftHand: e(0, 0, -0.1), rightHand: e(0, 0, 0.1),
-  });
-  const fingers = { ...handRotations(rig, 'left', PRESETS.relaxed), ...handRotations(rig, 'right', PRESETS.relaxed) };
-  return { fk, fingers };
-}
 
 // ---- Chargement du modèle ----------------------------------------------------
 async function loadModel(file) {
@@ -124,6 +116,10 @@ async function loadModel(file) {
   buildExprSliders();
   buildSelList();
   frameCamera();
+  stopChain();
+  store.clear();
+  resolveRefs();
+  if (S.space === 'alive') await alive.reset();
   invalidate();
   setStatus('');
 }
@@ -152,12 +148,16 @@ function invalidate() { S.poseDirty = true; S.trailsDirty = true; }
 
 function currentPose() {
   if (S.live) return S.live;
+  // Avant la première clé et après la dernière : relié aux poses choisies.
+  const link = linkedPose(S.rig, animTake(false), S.t, S.ref);
+  // La pose calculée s'affiche telle quelle : repasser par les cibles IK la déformerait.
+  if (link) return { fk: link.fk, body: S.anim.mode === 'ik' ? S.rig.ikFromFk(link.fk) : link.fk, fingers: link.fingers, expr: link.expr };
   return evaluate(S.anim, S.t) ?? { body: S.rig.restFk(), fingers: {}, expr: {} };
 }
 
 function computePose() {
   const p = S.capPreview ?? currentPose();
-  const fk = S.anim.mode === 'ik' && !S.capPreview ? S.rig.solve(p.body) : (S.capPreview ? S.capPreview.body : p.body);
+  const fk = !S.capPreview && p.fk ? p.fk : S.anim.mode === 'ik' && !S.capPreview ? S.rig.solve(p.body) : (S.capPreview ? S.capPreview.body : p.body);
   // Pose affichée (fkb, wd) : avec la respiration, pour que le modèle et les
   // poignées des os restent alignés. Les clés et les cibles IK restent sans elle.
   const fkb = S.capPreview ? fk : withBreath(S.anim, fk, S.t, S.rig.order);
@@ -247,7 +247,7 @@ function updateHandles() {
     } else {
       const tr = ik ? effectorTransform(name) : null;
       visible = !!tr;
-      if (tr && !(S.dragging && tc.object === m)) { m.position.copy(tr.p); m.quaternion.copy(tr.q); }
+      if (tr && !(S.dragging && S.target === m)) { m.position.copy(tr.p); m.quaternion.copy(tr.q); }
     }
     m.visible = visible;
     const selected = S.sel && S.sel.kind === kind && S.sel.name === name;
@@ -280,26 +280,54 @@ function updateHandles() {
   pp.needsUpdate = true;
   poleLines.computeLineDistances();
   if (S.sel?.kind === 'bone' && !S.dragging && w.pos[S.sel.name]) { proxy.position.copy(w.pos[S.sel.name]); proxy.quaternion.copy(w.rot[S.sel.name]); }
+  if (S.target && tc.object === pivot && !tc.dragging) syncPivot();
+}
+
+// ---- Axes des poignées -----------------------------------------------------------
+// Local, global ou caméra, retenu séparément pour déplacer et pour tourner.
+// La poignée de three ne connaît que les deux premiers : en mode caméra, elle est
+// posée sur un pivot orienté comme la vue, qui transmet le mouvement à la cible.
+const AXES_MODES = ['local', 'world', 'camera'];
+S.axes = { translate: 'world', rotate: 'local' };
+try { const a = JSON.parse(localStorage.getItem('studio.axes')); for (const k of Object.keys(S.axes)) if (AXES_MODES.includes(a?.[k])) S.axes[k] = a[k]; } catch { /* valeurs d'origine */ }
+const pivot = new THREE.Object3D();
+scene.add(pivot);
+let pivotFrom = null;
+function syncPivot() { pivot.position.copy(S.target.position); pivot.quaternion.copy(spaceQuaternion('camera', null, camera)); }
+function pivotToTarget() {
+  if (tc.mode === 'translate') S.target.position.copy(pivot.position);
+  else S.target.quaternion.copy(pivot.quaternion).multiply(pivotFrom.pivot.clone().invert()).multiply(pivotFrom.target).normalize();
+}
+const activeTool = () => (S.sel ? tc.mode : S.tool);
+function setAxes(axes) {
+  if (S.dragging || !AXES_MODES.includes(axes)) return;
+  S.axes[activeTool()] = axes;
+  localStorage.setItem('studio.axes', JSON.stringify(S.axes));
+  select(S.sel);
 }
 
 // ---- Sélection ------------------------------------------------------------------
 function select(sel) {
   S.sel = sel;
+  S.target = null;
   tc.detach();
   tc.getHelper().visible = !!sel;
   if (sel) {
     if (sel.kind === 'eff') {
       const def = EFFECTORS[sel.name];
-      tc.attach(handleMap.get(`eff:${sel.name}`));
+      S.target = handleMap.get(`eff:${sel.name}`);
       tc.setMode(def.pos && (S.tool === 'translate' || !def.rot) ? 'translate' : 'rotate');
     } else {
       updateHandles();
-      tc.attach(proxy);
+      S.target = proxy;
       tc.setMode(sel.name === 'hips' && S.tool === 'translate' && S.anim.mode === 'fk' ? 'translate' : 'rotate');
     }
-    tc.setSpace($('worldSpace').checked || tc.mode === 'translate' ? 'world' : 'local');
+    const axes = S.axes[tc.mode];
+    if (axes === 'camera') syncPivot();
+    tc.attach(axes === 'camera' ? pivot : S.target);
+    tc.setSpace(axes === 'world' ? 'world' : 'local');
   }
-  corner.set({ visible: !!sel, mode: tc.mode, space: tc.space });
+  corner.set({ visible: !!sel, mode: tc.mode, space: S.axes[tc.mode] });
   refreshToolUI();
   for (const el of document.querySelectorAll('#selList .item')) el.classList.toggle('on', !!sel && el.dataset.key === `${sel.kind}:${sel.name}`);
   refreshSelPanel();
@@ -309,7 +337,7 @@ const ray = new THREE.Raycaster();
 let downAt = null;
 renderer.domElement.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY, axis: tc.axis }; });
 renderer.domElement.addEventListener('pointerup', e => {
-  if (!downAt || e.button !== 0) return;
+  if (!downAt || e.button !== 0 || S.space === 'alive' || S.chain) return;
   const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
   const wasAxis = downAt.axis;
   downAt = null;
@@ -330,12 +358,16 @@ function setDragging(on) {
   S.dragging = on;
   if (on) { pushUndo('drag'); ensureLive(); } else commit();
 }
-tc.addEventListener('dragging-changed', e => setDragging(e.value));
-tc.addEventListener('objectChange', () => onGizmo());
+tc.addEventListener('dragging-changed', e => {
+  if (e.value && tc.object === pivot) pivotFrom = { pivot: pivot.quaternion.clone(), target: S.target.quaternion.clone() };
+  setDragging(e.value);
+});
+tc.addEventListener('objectChange', () => { if (tc.object === pivot) pivotToTarget(); onGizmo(); });
 // Transformateur du coin : il déplace le même objet que la poignée de la vue.
 const corner = new CornerGizmo({
-  el: $('cornerGizmo'), camera, target: () => tc.object ?? null, viewHeight: () => view.clientHeight || 600,
+  el: $('cornerGizmo'), camera, target: () => S.target ?? null, viewHeight: () => view.clientHeight || 600,
   onStart: () => setDragging(true), onChange: () => onGizmo(), onEnd: () => setDragging(false),
+  onHover: id => { if (!tc.dragging) tc.axis = id ? id.toUpperCase() : null; },
 });
 
 // Outils possibles pour la sélection (la plupart des os ne font que tourner).
@@ -365,6 +397,7 @@ function refreshToolUI() {
     b.setAttribute('aria-pressed', String(b.dataset.tool === active));
     b.disabled = !toolAllowed(b.dataset.tool);
   }
+  for (const b of $('axesSeg').children) b.classList.toggle('on', b.dataset.axes === S.axes[active]);
 }
 
 function onGizmo() {
@@ -441,6 +474,7 @@ function changed() {
   invalidate();
   setDirty(true);
   drawTimeline();
+  refreshLinkUI();
   refreshSelPanel();
   refreshHandsUI();
   refreshExprUI();
@@ -470,9 +504,10 @@ function redo() {
   afterAnimSwap();
   return true;
 }
-function afterAnimSwap() { syncTimelineUI(); keepValidSel(); refreshModeUI(); buildSelList(); changed(); syncAudio(); syncBackdrop(); S.camSlot = null; refreshCamUI(); }
+function afterAnimSwap() { resolveRefs(); syncTimelineUI(); keepValidSel(); refreshModeUI(); buildSelList(); changed(); syncAudio(); syncBackdrop(); S.camSlot = null; refreshCamUI(); }
 
 function setFrame(f, { keepLive = false, follow = true } = {}) {
+  stopChain();
   const n = frameCount(S.anim);
   f = Math.max(0, Math.min(n, Math.round(f)));
   S.t = timeOf(S.anim, f);
@@ -910,6 +945,16 @@ function drawTimeline() {
     }
     if (f % labelEvery === 0) { tctx.fillStyle = sec ? '#cfd2e6' : '#8e91a8'; tctx.fillText(sec ? `${f / fps}s` : String(f), x, 11); }
   }
+  // Entrée et sortie libres : zone verte reliée à la pose de départ ou d'arrivée.
+  const lead = leadOf(S.anim), LY = 36;
+  for (const [from, to, ref, edge] of [[0, lead.in, S.ref.before, 0], [S.anim.duration - lead.out, S.anim.duration, S.ref.after, n]]) {
+    if (to - from < 1e-6) continue;
+    tctx.fillStyle = '#7fe0c01f'; tctx.fillRect(tlTX(from), 16, tlTX(to) - tlTX(from), H - 20);
+    if (!ref) continue;
+    tctx.strokeStyle = '#7fe0c0'; tctx.setLineDash([3, 3]);
+    tctx.beginPath(); tctx.moveTo(tlTX(from), LY); tctx.lineTo(tlTX(to), LY); tctx.stroke(); tctx.setLineDash([]);
+    tctx.fillStyle = '#7fe0c0'; tctx.beginPath(); tctx.arc(tlX(edge), LY, 5, 0, Math.PI * 2); tctx.fill();
+  }
   // Clés (en boucle, celles posées sur la dernière image sont ignorées : elle reprend la première).
   const cur = frame();
   const KEY_Y = 36, BREATH_Y = 60;
@@ -1098,6 +1143,7 @@ function setTimeline({ fps, duration, loop, interpolation, name, category } = {}
 // ---- Lecture ---------------------------------------------------------------------------
 function refreshPlay() { $('tPlay').textContent = S.playing ? '⏸' : '▶'; }
 function togglePlay(force) {
+  stopChain();
   S.playing = force ?? !S.playing;
   if (S.playing) { if (S.live && S.autoKey) commit(); S.live = null; if (!S.anim.loop && S.t >= S.anim.duration) S.t = 0; }
   else setFrame(frame());
@@ -1204,10 +1250,14 @@ function projectJson() { return JSON.stringify({ ...S.anim, rig: S.rig.rest }, n
 async function saveProject(file = S.file) {
   if (!file) file = await window.ae.saveAs('project', `${S.anim.name}.codieanim`);
   if (!file) return null;
-  await window.ae.write(file, projectJson());
   S.file = file;
+  // L'animation suit dans la bibliothèque ; si elle a été créée depuis le mode
+  // Vivant, elle prend aussi la place demandée.
+  let place = null, error = null;
+  try { place = await toLibrary(); } catch (e) { error = e; }
+  await window.ae.write(file, projectJson());
   setDirty(false);
-  toast('Projet enregistré');
+  toast(error ? t('Projet enregistré, mais pas ajouté à la bibliothèque : {error}', { error: error.message }) : place ? t('Enregistré, ajouté à la bibliothèque et placé dans le mode Vivant.') : t('Projet enregistré et bibliothèque à jour.'), 3600);
   return file;
 }
 async function openProject(file) {
@@ -1237,26 +1287,196 @@ function newProject(opts) {
   setDirty(false);
 }
 
+async function toLibrary({ name = S.anim.name, category } = {}) {
+  const r = await window.ae.toLibrary(name, buildVrma(S.anim, S.rig), { category, label: name, id: S.anim.library, project: S.file });
+  S.anim.library = r.id;
+  await refreshLibrary();
+  const place = S.anim.place;
+  delete S.anim.place;
+  const placed = place ? alive.put(`lib:${r.id}`, place) : false;
+  refreshLinkUI();
+  return placed;
+}
+
+// ---- Enchaînement ----------------------------------------------------------------------
+// S.anim.refs = { start: { id, at }, end: { id } } : ce que le personnage fait
+// avant et après. id : « stance:<pose du mode Vivant> » ou une animation ;
+// at : instant de cette animation (0..1), 1 = sa fin.
+const store = new TakeStore({ model: () => S, read: f => window.ae.read(f) });
+const alive = new AliveUI({
+  store, model: () => S, toast,
+  create: infos => createLinked(infos),
+  edit: async item => {
+    setSpace('anim');
+    try {
+      if (item.project) await openProject(item.project);
+      else { await importAnimation(item.file, { library: false }); S.anim.name = item.label; afterAnimSwap(); }
+    } catch (e) { toast(t('Erreur : {error}', { error: e.message }), 5000); }
+  },
+});
+const animTake = (breath = true) => {
+  const lead = leadOf(S.anim);
+  return { duration: S.anim.duration, loops: !!S.anim.loop, leadIn: lead.in, leadOut: lead.out, poseAt: x => { const p = fkAt(S.anim, S.rig, Math.min(x, S.anim.duration)); return breath ? { ...p, fk: withBreath(S.anim, p.fk, x, S.rig.order) } : p; } };
+};
+const refTake = async ref => {
+  if (!ref?.id) return null;
+  if (!ref.id.startsWith('stance:')) return store.load(ref.id);
+  const s = alive.loop(ref.id.slice(7));
+  if (!s) throw new Error(t('cette pose n’existe plus'));
+  return store.stance(s);
+};
+const refMoment = (ref, take) => (ref.id.startsWith('stance:') || ref.id.startsWith('pose:') ? 0 : take.duration * (ref.at ?? 1));
+let refToken = 0;
+async function resolveRefs() {
+  const token = ++refToken, refs = S.anim?.refs ?? {}, out = { before: null, after: null };
+  if (!S.rig || !S.anim) return;
+  for (const [k, ref] of [['before', refs.start], ['after', refs.end]]) {
+    try {
+      const take = await refTake(ref);
+      if (take) out[k] = k === 'before' ? { ...moment(take, refMoment(ref, take)), take } : { ...take.poseAt(0), take };
+    } catch (e) { if (token === refToken) toast(t('Enchaînement : {error}', { error: e.message }), 4000); }
+  }
+  if (token !== refToken) return;
+  S.ref = out;
+  // Poses voisines, pour régler la vitesse à la première et à la dernière clé.
+  const edge = p => p && { body: S.anim.mode === 'ik' ? S.rig.ikFromFk(p.fk) : p.fk, fingers: p.fingers, expr: p.expr ?? {} };
+  if (out.before || out.after) S.anim.edges = { in: edge(out.before?.pose), out: edge(out.after) }; else delete S.anim.edges;
+  invalidate(); refreshLinkUI(); drawTimeline();
+}
+function setRefs({ start, end } = {}) {
+  pushUndo('refs');
+  const r = S.anim.refs = { ...S.anim.refs };
+  if (start !== undefined) r.start = start?.id ? start : null;
+  if (end !== undefined) r.end = end?.id ? end : null;
+  if (r.start || r.end) S.anim.loop = false; // une boucle n'a ni départ ni arrivée
+  syncTimelineUI(); changed();
+  return resolveRefs();
+}
+const LEAD = 5; // images ajoutées par « Libérer »
+function setLead(side, free) {
+  const n = frameCount(S.anim), lead = leadOf(S.anim), has = side === 'in' ? lead.in > 0 : lead.out > 0;
+  if (S.anim.loop) { setTimeline({ loop: false }); if (!free) return; }
+  if (free === has && !S.anim.loop) return;
+  if (!free) { setFrame(side === 'in' ? 0 : n); addKey(); return; }
+  pushUndo();
+  if (side === 'in') for (const k of S.anim.keys) k.t = timeOf(S.anim, frameOf(S.anim, k.t) + LEAD);
+  S.anim.duration = Math.round((S.anim.duration + LEAD / S.anim.fps) * 1e4) / 1e4;
+  syncTimelineUI(); changed();
+}
+function refreshLinkUI() {
+  if (!S.anim || !alive.alive) return;
+  const refs = S.anim.refs ?? {}, lead = leadOf(S.anim), sec = v => v.toFixed(2).replace('.', ',');
+  const fill = (sel, ref, none) => {
+    const groups = [[t('Poses de base'), alive.loops.map(s => [`stance:${s.id}`, s.name])], [t('Mes animations'), store.items.filter(a => a.id !== S.anim.library).map(a => [`lib:${a.id}`, a.label])], [t('Mouvements intégrés'), store.builtin.map(a => [`builtin:${a.id}`, t(a.label)])]];
+    sel.replaceChildren(new Option(none, ''), ...groups.filter(g => g[1].length).map(([label, list]) => { const g = document.createElement('optgroup'); g.label = label; g.append(...list.map(([v, l]) => new Option(l, v))); return g; }));
+    sel.value = ref?.id ?? '';
+  };
+  fill($('refStart'), refs.start, t('rien de précis'));
+  fill($('refEnd'), refs.end, t('rien de précis'));
+  $('refAtRow').hidden = !refs.start || refs.start.id.startsWith('stance:');
+  $('refAt').value = refs.start?.at ?? 1;
+  for (const [id, v, free, fixed] of [['leadIn', lead.in, 'Entrée libre : {s} s pour rejoindre la première clé', 'Entrée fixe : clé à l’image 0'], ['leadOut', lead.out, 'Sortie libre : {s} s pour rejoindre la suite', 'Sortie fixe : clé à la dernière image']]) {
+    const box = $(id), [label, btn] = box.children;
+    box.classList.toggle('free', v > 0);
+    label.textContent = S.anim.loop ? t(id === 'leadIn' ? 'Entrée : sans objet en boucle' : 'Sortie : sans objet en boucle') : v > 0 ? t(free, { s: sec(v) }) : t(fixed);
+    btn.textContent = v > 0 ? t('Fixer') : t('Libérer');
+    btn.title = v > 0 ? t('Ajoute une clé avec la pose affichée à cette extrémité') : t('Ajoute {n} images sans clé : le personnage part de sa pose du moment', { n: LEAD });
+    btn.onclick = () => setLead(id === 'leadIn' ? 'in' : 'out', !(v > 0));
+  }
+  $('chainBtn').textContent = S.chain ? t('⏹ Arrêter') : t('▶ Tester l’enchaînement');
+  const p = S.anim.place, at = p && alive.loop(p.stance);
+  $('placeInfo').hidden = !at;
+  if (at) $('placeInfo').textContent = t('À l’enregistrement, elle sera placée dans le mode Vivant ({where}).', { where: p.to ? `${at.name} → ${alive.name(p.to)}` : at.name });
+}
+// Test : fin de ce qui précède, animation, puis arrivée, comme à l'écran.
+function startChain() {
+  if (S.live && S.autoKey) commit();
+  setFrame(0);
+  S.playing = false; refreshPlay();
+  const refs = S.anim.refs ?? {}, before = S.ref.before, player = new PosePlayer(S.rig), main = animTake();
+  S.chain = { player, stage: 'main', hold: 0 };
+  if (before) {
+    const at = refMoment(refs.start, before.take);
+    player.play({ duration: 0.9, loops: false, leadIn: 0, leadOut: 0, auto: true, poseAt: x => before.take.poseAt(at ? Math.max(0, at - 0.9 + x) : x) });
+    S.chain.stage = 'before';
+  } else player.play(main);
+  S.chain.main = main;
+  select(null); refreshLinkUI();
+}
+function stopChain() {
+  if (!S.chain) return;
+  S.chain = null; S.capPreview = null; S.poseDirty = true;
+  refreshLinkUI();
+}
+function chainTick(dt) {
+  const c = S.chain, end = c.player.update(dt), after = S.ref.after?.take;
+  if (c.stage === 'before' && end) { c.stage = 'main'; c.player.play(c.main, { blend: 0.4 }); }
+  else if (c.stage === 'main' && end) { c.stage = 'after'; if (after) c.player.play(after, { blend: c.player.tail, loop: true }); }
+  else if (c.stage === 'after' && (c.hold += dt) > (after ? 2 : 0.6)) { stopChain(); setFrame(0); return; }
+  if (c.stage === 'main') { S.t = Math.min(S.anim.duration, c.player.t); $('frameInput').value = frame(); }
+  drawTimeline();
+  showPose(c.player.pose);
+}
+const showPose = p => { if (p) { S.capPreview = { body: p.fk, fingers: p.fingers, expr: p.expr }; S.poseDirty = true; } };
+
+// Nouvelle animation demandée par le mode Vivant, déjà reliée à ses poses.
+async function createLinked({ start, end, name, place, duration = 2, loop = false }) {
+  setSpace('anim');
+  const from = await refTake({ id: start }), to = end ? await refTake({ id: end }) : from;
+  pushUndo();
+  const cameras = S.anim?.cameras, a = makeNew({ duration: loop ? 4 : duration });
+  const key = (f, p) => ({ t: timeOf(a, f), body: a.mode === 'ik' ? S.rig.ikFromFk(p.fk) : p.fk, fingers: p.fingers, expr: {}, handMeta: { left: defaultHand(), right: defaultHand() } });
+  const n = frameCount(a), p0 = from.poseAt(0);
+  a.keys = loop ? [key(0, p0)] : end && end !== start ? [1 / 3, 2 / 3].map(x => key(Math.round(n * x), autoMove(S.rig, from, to, 1).poseAt(x))) : [key(LEAD, p0), key(n - LEAD, p0)];
+  Object.assign(a, { name, loop, place, category: 'gesture', refs: loop ? {} : { start: { id: start }, end: end ? { id: end } : null } });
+  if (loop) a.breath = { on: true, intensity: 1, bpm: 14 };
+  if (cameras) a.cameras = cameras;
+  S.anim = a; S.file = null; S.live = null; S.t = 0;
+  await resolveRefs();
+  afterAnimSwap();
+  setFrame(frameOf(a, a.keys[0].t));
+}
+async function refreshLibrary() { store.setLibrary(await window.ae.library()); alive.render(); refreshLinkUI(); }
+async function setSpace(space) {
+  if (S.space === space) return;
+  stopChain();
+  togglePlay(false);
+  if (S.live && S.autoKey) commit();
+  S.space = document.body.dataset.space = space;
+  for (const b of $('spaceSeg').children) b.classList.toggle('on', b.dataset.space === space);
+  select(null);
+  S.capPreview = null; $('capLive').checked = false; S.poseDirty = true;
+  if (space === 'alive') { await alive.reset(); return; }
+  resolveRefs();
+  syncTimelineUI();
+}
+
 // Import .vrma / .fbx / .vmd : échantillonné sur la grille, une clé par image.
-async function importAnimation(file, { reduce = 1.5 } = {}) {
+async function importAnimation(file, { reduce = 1.5, library = true } = {}) {
   if (!file) file = await window.ae.open('animation');
   if (!file) return null;
+  if (library) { await window.ae.importLibrary(file); await refreshLibrary(); }
+  // En mode Vivant, l'animation rejoint seulement la bibliothèque, telle quelle.
+  if (S.space === 'alive') { toast(t('Ajoutée à la bibliothèque : glisse-la où tu veux.')); return { library: true }; }
   const buf = await window.ae.read(file);
   const clip = await loadExternalClip(file, buf, S.vrm);
+  // Au repos une seule fois, avant la lecture (voir clipTake) ; LoopOnce : la
+  // dernière image est bien la fin, pas un retour à la première.
+  S.vrm.humanoid.resetNormalizedPose(); S.vrm.expressionManager?.resetValues();
   const mixer = new THREE.AnimationMixer(S.vrm.scene);
   const action = mixer.clipAction(clip);
+  action.setLoop(THREE.LoopOnce, 1); action.clampWhenFinished = true;
   action.play();
   pushUndo();
   const fps = S.anim.fps;
   const mode = S.anim.mode;
   const anim = { ...makeNew({ fps, duration: Math.max(0.2, +clip.duration.toFixed(3)), mode: 'fk' }), name: file.split(/[\\/]/).pop().replace(/\.\w+$/, ''), keys: [] };
-  anim.loop = true;
+  anim.loop = clip.userData?.loop ?? true;
   // Le son de référence, le fond et les angles de caméra restent (musique d’une danse…).
   for (const k of ['audio', 'backdrop', 'cameras']) if (S.anim[k]) anim[k] = S.anim[k];
   const n = Math.round(clip.duration * fps);
   const em = S.vrm.expressionManager;
   for (let f = 0; f <= n; f++) {
-    S.vrm.humanoid.resetNormalizedPose();
     mixer.setTime(Math.min(clip.duration, f / fps));
     const { fk, fingers } = S.rig.readFromVRM(S.vrm);
     const expr = {};
@@ -1282,12 +1502,11 @@ async function exportVrma(file) {
   toast(`Exporté : ${file}`);
   return { file, bytes: bytes.byteLength };
 }
-async function sendToLibrary(name = S.anim.name, category = S.anim.category ?? 'idle') {
-  const bytes = buildVrma(S.anim, S.rig);
-  const r = await window.ae.toLibrary(name, bytes, category, name);
+async function sendToLibrary(name = S.anim.name, category = 'gesture') {
   S.anim.category = category;
+  await toLibrary({ name, category });
   toast('Animation ajoutée au fond d’écran (rechargement automatique).');
-  return r;
+  return { id: S.anim.library };
 }
 
 // ---- Capture vidéo -----------------------------------------------------------------------
@@ -1613,6 +1832,7 @@ $('bdOffset').onchange = () => setBackdrop({ offset: Math.max(0, Number($('bdOff
 function setStatus(text) { $('status').textContent = text; }
 function statusLine() {
   if (!S.anim) return;
+  if (S.space === 'alive') { setStatus(t('Clic gauche glissé : tourner la vue, clic droit : déplacer, molette : zoom')); return; }
   const sel = S.sel ? t(S.sel.kind === 'eff' ? EFFECTORS[S.sel.name].label : BONE_LABEL[S.sel.name]) : t('rien');
   setStatus(t('{mode} · image {frame} ({time} s) · {keys} clés · sélection : {sel} · clic gauche glissé : tourner la vue, clic droit : déplacer, molette : zoom', { mode: S.anim.mode === 'ik' ? 'IK' : t('Squelette'), frame: frame(), time: S.t.toFixed(2), keys: S.anim.keys.length, sel }));
 }
@@ -1625,16 +1845,22 @@ $('saveBtn').onclick = guard(() => saveProject());
 $('importBtn').onclick = guard(() => importAnimation());
 $('exportBtn').onclick = guard(() => exportVrma());
 $('modelBtn').onclick = guard(async () => { const f = await window.ae.open('model'); if (f) await loadModel(f); });
-$('libraryBtn').onclick = () => { $('libName').value = S.anim.name; $('libCat').value = S.anim.category ?? 'idle'; $('libModal').hidden = false; };
+$('libraryBtn').onclick = () => { $('libName').value = S.anim.name; $('libModal').hidden = false; };
 $('libCancel').onclick = () => { $('libModal').hidden = true; };
-$('libOk').onclick = guard(async () => { $('libModal').hidden = true; await sendToLibrary($('libName').value, $('libCat').value); });
-$('undoBtn').onclick = () => undo();
-$('redoBtn').onclick = () => redo();
+$('libOk').onclick = guard(async () => { $('libModal').hidden = true; await sendToLibrary($('libName').value); });
+$('undoBtn').onclick = () => (S.space === 'alive' ? alive.history(true) : undo());
+$('redoBtn').onclick = () => (S.space === 'alive' ? alive.history(false) : redo());
+for (const b of $('spaceSeg').children) b.onclick = guard(() => setSpace(b.dataset.space));
+for (const b of document.querySelectorAll('.dd-panel.menu button')) b.addEventListener('click', () => closeMenus());
+$('refStart').onchange = () => setRefs({ start: { id: $('refStart').value, at: 1 } });
+$('refEnd').onchange = () => setRefs({ end: { id: $('refEnd').value } });
+$('refAt').onchange = () => setRefs({ start: { ...S.anim.refs.start, at: Number($('refAt').value) } });
+$('chainBtn').onclick = () => (S.chain ? stopChain() : startChain());
 $('animName').onchange = () => setTimeline({ name: $('animName').value });
 for (const b of $('modeSeg').children) b.onclick = () => setMode(b.dataset.mode);
 for (const b of $('toolSeg').children) b.onclick = () => setTool(b.dataset.tool);
 for (const b of $('viewSeg').children) b.onclick = () => setView(b.dataset.view);
-$('worldSpace').onchange = () => select(S.sel);
+for (const b of $('axesSeg').children) b.onclick = () => setAxes(b.dataset.axes);
 $('showFingers').onchange = () => { S.showFingers = $('showFingers').checked; };
 $('trails').onchange = () => { S.trails = $('trails').checked; S.trailsDirty = true; };
 $('resetSel').onclick = () => resetSelected();
@@ -1696,6 +1922,13 @@ window.addEventListener('keydown', e => {
   if (e.target.closest('input, select, textarea') && e.key !== 'Escape') return;
   const ctrl = e.ctrlKey || e.metaKey;
   const k = e.key.toLowerCase();
+  if (S.space === 'alive') {
+    if (ctrl && (k === 'z' || k === 'y')) { e.preventDefault(); alive.history(k === 'z' && !e.shiftKey); }
+    else if (k === ' ') { e.preventDefault(); $('simBtn').click(); }
+    else if (k === 'delete' || k === 'backspace') { e.preventDefault(); alive.removeSelection(); }
+    else if (k === 'escape') { closeMenus(); alive.closeMenu(); }
+    return;
+  }
   if (ctrl && k === 'z') { e.preventDefault(); undo(); }
   else if (ctrl && (k === 'y' || (e.shiftKey && k === 'z'))) { e.preventDefault(); redo(); }
   else if (ctrl && k === 's') { e.preventDefault(); guard(() => saveProject())(); }
@@ -1717,6 +1950,7 @@ window.addEventListener('keydown', e => {
   else if (k === 'delete') deleteKey();
   else if (!ctrl && k === 't') setTool('translate');
   else if (!ctrl && k === 'r') setTool('rotate');
+  else if (!ctrl && k === 'x') setAxes(AXES_MODES[(AXES_MODES.indexOf(S.axes[activeTool()]) + 1) % 3]);
   else if (k === 'escape') { closeMenus(); select(null); }
 });
 
@@ -1736,7 +1970,10 @@ function loop() {
     followPlayhead();
     drawTimeline();
   }
-  capTick();
+  if (S.space === 'alive') showPose(alive.tick(dt));
+  else if (S.chain) chainTick(dt);
+  else capTick();
+  handles.visible = S.space === 'anim' && !S.chain;
   audioTick();
   backdropTick();
   applyPose(dt);
@@ -1779,6 +2016,7 @@ function poseReport() {
 }
 function state() {
   return {
+    space: S.space, lead: leadOf(S.anim), refs: S.anim.refs ?? {}, testing_chain: S.chain?.stage ?? null,
     name: S.anim.name, category: S.anim.category, mode: S.anim.mode, fps: S.anim.fps, duration: S.anim.duration, loop: S.anim.loop,
     interpolation: S.anim.interpolation, breath: { ...breathSettings(S.anim), cycles: breathCycles(S.anim.duration, breathSettings(S.anim).bpm).n }, audio: audioState(), camera_lock: camLocked, camera_slots: Object.keys(S.anim.cameras ?? {}).map(Number), backdrop: { ...bdSettings(), kind: bd.kind, error: bd.error, video_time: bd.kind === 'video' ? round($('bdVideo').currentTime, 3) : null }, timeline_view: (([f0, f1]) => ({ from: round(f0, 1), to: round(f1, 1), zoomed: tlZoomed() }))(tlRange()), frame: frame(), frames: frameCount(S.anim), playing: S.playing,
     keys: S.anim.keys.map(k => frameOf(S.anim, k.t)), selection: S.sel, autoKey: S.autoKey, trails: S.trails,
@@ -1880,14 +2118,44 @@ const API = {
   smooth_keys: a => { pushUndo(); const n = smoothKeys(S.anim, { passes: a.passes ?? 1, from: a.from ?? 0, to: a.to ?? Infinity }); changed(); return { smoothed: n, analysis: analyze(S.anim, S.rig).summary }; },
   reduce_keys: a => { pushUndo(); const n = reduceKeys(S.anim, S.rig, a.tolerance_deg ?? 1.5); changed(); return { removed: n, keys: S.anim.keys.length }; },
   screenshot: a => screenshot(a),
-  export_vrma: async a => (a.to_wallpaper ? sendToLibrary(a.name ?? S.anim.name, a.category ?? S.anim.category ?? 'idle') : exportVrma(a.path)),
+  export_vrma: async a => (a.to_wallpaper ? sendToLibrary(a.name ?? S.anim.name) : exportVrma(a.path)),
   project: async a => {
     if (a.action === 'new') { newProject(a); return state(); }
     if (a.action === 'save') return { file: await saveProject(a.path ?? S.file) };
     if (a.action === 'load') return { file: await openProject(a.path) };
     throw new Error('action : new | save | load');
   },
-  import_animation: a => importAnimation(a.path, { reduce: a.reduce_tolerance ?? 1.5 }),
+  import_animation: a => importAnimation(a.path, { reduce: a.reduce_tolerance ?? 1.5, library: a.to_library ?? true }),
+  link: async a => {
+    if (a.start !== undefined || a.end !== undefined) await setRefs({ start: a.start === undefined ? undefined : { at: 1, ...a.start }, end: a.end });
+    if (a.free_entry !== undefined) setLead('in', a.free_entry);
+    if (a.free_exit !== undefined) setLead('out', a.free_exit);
+    if (a.test) startChain();
+    return state();
+  },
+  alive: async a => {
+    const act = a.action ?? 'get';
+    if (act === 'set') { const before = JSON.stringify(alive.alive); alive.undoStack.push(before); alive.alive = await window.ae.saveAlive(a.config); alive.changed(); }
+    else if (act === 'open') await setSpace('alive');
+    else if (act === 'close') await setSpace('anim');
+    else if (act !== 'get') {
+      if (S.space !== 'alive') await setSpace('alive');
+      if (act === 'emotion') alive.emotion(a.emotion);
+      else if (act === 'go') alive.goTo(a.stance);
+      else if (act === 'play') await alive.preview(a.id);
+      else if (act === 'run') await alive.run(a.id);
+      else if (act === 'select') alive.select({ id: a.id ?? a.stance });
+      else if (act === 'create') {
+        // Même chemin que les boutons « Créer l'animation… » du panneau de droite.
+        await alive.create(alive.prepare(a), a.name);
+        return state();
+      }
+      else if (act === 'auto') { alive.director.auto = !!a.on; alive.renderSim(); }
+      else throw new Error(`action inconnue : ${act}`);
+    }
+    const d = alive.director;
+    return { space: S.space, now: d.step, stance: d.loop, config: alive.alive, library: store.items.map(x => ({ id: `lib:${x.id}`, label: x.label })), builtin: store.builtin.map(x => `builtin:${x.id}`) };
+  },
   capture_pose_from_image: async a => {
     atFrame(a);
     const r = await openMedia(a.path);
@@ -1949,14 +2217,19 @@ window.__editor = {
 };
 
 // ---- Démarrage ----------------------------------------------------------------------------------
+document.body.dataset.space = S.space;
+$('spaceSeg').firstElementChild.classList.add('on');
 buildHandsUI();
 buildCaptureUI();
 buildCamUI();
+setupPanes();
 resize();
 loop();
 (async () => {
   S.info = await window.ae.info();
   $('bridgeInfo').textContent = S.info.bridge ? t('Pont MCP actif (127.0.0.1:{port}).', { port: S.info.bridge.port }) : t('Pont MCP en cours de démarrage…');
+  await alive.load();
+  await refreshLibrary();
   if (S.info.model) {
     await loadModel(S.info.model);
     syncTimelineUI();

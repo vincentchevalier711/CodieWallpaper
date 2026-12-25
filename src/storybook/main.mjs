@@ -21,6 +21,7 @@ app.setPath('userData', path.join(process.env.CODIE_WALLPAPER_HOME, process.argv
 
 const { STORIES, DEFAULTS, BASE_SETTINGS } = await import('./stories.mjs');
 const { DemoDevice } = await import('../main/demo.mjs');
+const { defaultAlive } = await import('../shared/alive.mjs');
 const { CharacterService } = await import('../main/character.mjs');
 const { ChatService } = await import('../main/chat.mjs');
 const { sanitizeScene } = await import('../main/scenes.mjs');
@@ -64,18 +65,8 @@ function dict() {
 }
 const svgThumb = (label, hue) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><defs><linearGradient id="g" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hue} 60% 45%)"/><stop offset="1" stop-color="hsl(${hue + 40} 60% 25%)"/></linearGradient></defs><rect width="320" height="180" fill="url(#g)"/><text x="16" y="160" font-family="Segoe UI" font-size="20" fill="#fff">${label}</text></svg>`)}`;
 
-// Grosse bibliothèque fictive (850 animations étiquetées), pour tester les listes à grande échelle.
-function bigLibrary() {
-  const tags = ['happy', 'laugh', 'excited', 'cheer', 'jump', 'clap', 'surprised', 'shy', 'embarrassed', 'cute', 'proud', 'confident', 'hands_on_hips', 'think', 'puzzled', 'explain', 'sad', 'look_down', 'upset', 'displeased', 'angry', 'stomp', 'cross_arms', 'nervous', 'tired', 'sleepy', 'bored', 'calm', 'playful', 'dance_groove', 'wave', 'greeting', 'idle_stand', 'stretch', 'talk', 'nod', 'shake_head', 'bow', 'point', 'shrug'];
-  const verbs = ['Saut', 'Rire', 'Hochement', 'Pose', 'Geste', 'Danse', 'Salut', 'Balancement', 'Réaction', 'Mouvement'];
-  const packs = ['Gestes du quotidien', 'Danses MMD', 'Mixamo perso', 'Réactions anime', null];
-  let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-  return Array.from({ length: 850 }, (_, i) => {
-    const tg = [...new Set([tags[Math.floor(rnd() * tags.length)], tags[Math.floor(rnd() * tags.length)]])];
-    const pack = packs[i % packs.length];
-    return { id: `big${i}`, label: `${verbs[i % verbs.length]} ${tg.map(x => x.replace(/_/g, ' ')).join(' / ')} ${i + 1}`, category: 'idle', weight: 1, enabled: true, pack, packInfo: pack ? { name: pack } : null, tags: tg, duration: 2 + (i % 9), status: { ok: true } };
-  });
-}
+// Diagramme fictif : « Regarder le ciel » y est placée, pas les autres.
+const demoAlive = () => defaultAlive({ library: [{ id: 'pack:regarder-ciel', category: 'idle' }] });
 
 const handlers = {
   state: () => appState(),
@@ -102,7 +93,8 @@ const handlers = {
     return demo.request(method, `/v1/api/data/user${sub}`, body);
   },
   'models:list': () => ({ remote: [], local: [{ character: 'Mon modèle', outfit: 'Fichier local', vrm: 'C:\\demo\\mon-modele.vrm' }], remoteError: null }),
-  'animations:list': () => story.bigLibrary ? bigLibrary() : [
+  'alive:get': () => demoAlive(),
+  'animations:list': () => [
     { id: 'pack:regarder-ciel', label: 'Regarder le ciel', category: 'idle', weight: 1.5, enabled: true, pack: 'idles', packInfo: { name: 'Idles du quotidien', author: 'Communauté', license: 'CC-BY 4.0' }, status: { ok: true } },
     { id: 'pack:coucou', label: 'Coucou', category: 'greeting', weight: 1, enabled: true, pack: 'idles', packInfo: { name: 'Idles du quotidien', author: 'Communauté', license: 'CC-BY 4.0' }, status: { ok: true } },
     { id: 'file:danse', label: 'Danse (MMD)', category: 'idle', weight: 0.5, enabled: false, pack: null, status: { ok: false, error: 'aucune clé d’os' } },

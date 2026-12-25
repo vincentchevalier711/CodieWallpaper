@@ -17,7 +17,12 @@ contextBridge.exposeInMainWorld('ae', {
   dirty: (d, title) => call('ae:dirty', d, title),
   info: () => call('ae:info'),
   poseModel: () => call('ae:poseModel'),
-  toLibrary: (name, bytes, category, label) => call('ae:toLibrary', name, bytes, category, label),
+  toLibrary: (name, bytes, info) => call('ae:toLibrary', name, bytes, info),
+  library: () => call('ae:library'),
+  importLibrary: f => call('ae:importLibrary', f),
+  alive: () => call('ae:alive'),
+  defaultAlive: () => call('ae:defaultAlive'),
+  saveAlive: data => call('ae:saveAlive', data),
 });
 // Traduction de l'interface (src/renderer/i18n.mjs).
 contextBridge.exposeInMainWorld('codie', { i18n: () => call('ae:i18n') });

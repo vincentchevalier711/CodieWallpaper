@@ -150,14 +150,17 @@
 
 <div class="page" data-page="animations">
   <h1>Animations</h1>
-  <p class="lead">Les animations de repos du personnage, et celles que tu ajoutes.</p>
+  <p class="lead">Ce que fait ton personnage : ses poses, ses petits gestes et ses réactions.</p>
+  <section>
+    <h2>Studio d’animation</h2>
+    <p class="help">Tout se règle dans un diagramme : ce qu’elle fait au repos, quand elle change de pose, et ses gestes pour chaque émotion, pour te saluer ou pendant qu’elle parle. Tu peux aussi y créer tes propres animations.</p>
+    <div class="row"><button id="studioBtn">🎞️ Ouvrir le studio d’animation…</button></div>
+  </section>
   <section>
     <h2>Comportement</h2>
     <label>Vivacité <input type="range" id="animLiveliness" min="0.5" max="2" step="0.1"><output></output></label>
-    <label class="check"><input type="checkbox" id="animBuiltin"> Animations intégrées</label>
+    <p class="help">Plus c’est élevé, moins elle attend entre deux gestes et entre deux changements de pose.</p>
     <label class="check"><input type="checkbox" id="animGreet"> Saluer quand la souris s’approche</label>
-    <div class="row"><select id="animPick"></select><button id="animPlay" class="ghost">Jouer</button></div>
-    <div class="row"><button id="studioBtn" class="ghost" title="Créer ou retoucher des animations du personnage (.vrma)">🎞️ Studio d’animation…</button></div>
   </section>
   <section>
     <h2>Réactions aux émotions</h2>
@@ -173,12 +176,12 @@
   </section>
   <section>
     <h2>Émotions et expressions</h2>
-    <p class="help">Pour chaque émotion : l’expression de son visage et les gestes qu’elle peut faire. Ajoute tes propres animations dans la bibliothèque ci-dessous, puis choisis-les ici avec « ＋ Ajouter… ». Sans geste, seul son visage réagit.</p>
+    <p class="help">L’expression de son visage pour chaque émotion. Décochée, elle n’y réagit pas du tout. Ses gestes se choisissent dans le studio d’animation, mode Vivant.</p>
     <div class="emo-table" id="emoTable"></div>
   </section>
   <section id="library">
-  <h2>Bibliothèque de la communauté</h2>
-  <p class="muted">Les animations officielles du Pod ne sont pas incluses. Ajoute des fichiers <b>.vrma</b>, <b>.fbx</b> (Mixamo, « Without Skin »), <b>.vmd</b> (MikuMikuDance) ou des packs <b>.zip</b> partagés par la communauté : glisse-les ici ou utilise le bouton.</p>
+  <h2>Mes animations</h2>
+  <p class="muted">Les animations officielles du Pod ne sont pas incluses. Ajoute des fichiers <b>.vrma</b>, <b>.fbx</b> (Mixamo, « Without Skin »), <b>.vmd</b> (MikuMikuDance) ou des packs <b>.zip</b> partagés par la communauté : glisse-les ici ou utilise le bouton. Une animation ajoutée ne se joue qu’une fois placée dans le diagramme du studio.</p>
   <div class="row"><button id="animImport">Importer…</button><button id="animFolder" class="ghost">Ouvrir le dossier</button></div>
   <div id="animList"></div>
 </section>

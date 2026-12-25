@@ -79,6 +79,7 @@ export class AnimationLibrary {
       it.category = patch.category;
     }
     if (patch.weight !== undefined) it.weight = Math.min(3, Math.max(0.2, Number(patch.weight) || 1));
+    if (patch.project) it.project = String(patch.project); // projet du studio, pour la rouvrir
     if (patch.label !== undefined) it.label = String(patch.label).slice(0, 80);
     this.#write(db);
   }

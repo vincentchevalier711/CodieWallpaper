@@ -18,7 +18,8 @@ export const OBS_DEFAULTS = {
 
 const MIME = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.html': 'text/html; charset=utf-8', '.css': 'text/css' };
 // Seuls ces dossiers de l'application sont servis.
-const PUBLIC = ['src/renderer/', 'src/vendor/', 'node_modules/three/', 'node_modules/@pixiv/'];
+const PUBLIC = ['src/renderer/', 'src/vendor/', 'node_modules/three/', 'node_modules/@pixiv/',
+  ...['alive', 'emotions', 'gestures'].map(f => `src/shared/${f}.mjs`), ...['rig', 'anim', 'hands', 'breath'].map(f => `src/studio/${f}.mjs`)];
 
 const PAGE = `<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><title>Codie – personnage</title>
@@ -64,6 +65,7 @@ const SHIM = `(() => {
     i18n: () => get('/codie/i18n').then(r => r.json()),
     readModel: f => get('/codie/file?path=' + encodeURIComponent(f)).then(r => r.arrayBuffer()),
     listAnimations: () => get('/codie/animations').then(r => r.json()),
+    alive: () => get('/codie/alive').then(r => r.json()),
     animationStatus: none, reportAnimations: none, previewEdit: none,
     on: (ch, fn) => { if (!handlers.has(ch)) handlers.set(ch, new Set()); handlers.get(ch).add(fn); return () => handlers.get(ch).delete(fn); },
   };
@@ -71,9 +73,10 @@ const SHIM = `(() => {
 
 export class ObsCharacter {
   // root : dossier de l'application ; settings() : réglages ; animations() : bibliothèque ;
+  // alive() : diagramme du mode Vivant ;
   // i18n() : { lang, dict } ; port() : port du serveur (contrôle de l'en-tête Host).
-  constructor({ root, settings, animations, i18n, port }) {
-    Object.assign(this, { root, settings, animations, i18n, port });
+  constructor({ root, settings, animations, alive, i18n, port }) {
+    Object.assign(this, { root, settings, animations, alive, i18n, port });
     this.clients = new Set();
   }
 
@@ -87,7 +90,7 @@ export class ObsCharacter {
       // Seulement ce dont le rendu a besoin (rien du Pod, de Twitch ni des consignes).
       settings: {
         model: s.model ? { vrm: s.model.vrm } : null, language: s.language,
-        animLiveliness: s.animLiveliness, animBuiltin: s.animBuiltin,
+        animLiveliness: s.animLiveliness,
         offsetX: o.x, offsetY: o.y, zoom: o.zoom, rotationY: o.rotation,
         lookAtCursor: false, animGreet: false, fps: o.fps, scene: null,
         voiceVolume: o.voice ? s.voiceVolume ?? 1 : 0,
@@ -131,6 +134,7 @@ export class ObsCharacter {
     if (p === '/codie/state') { json(this.state()); return true; }
     if (p === '/codie/i18n') { json(this.i18n()); return true; }
     if (p === '/codie/animations') { json(this.animations()); return true; }
+    if (p === '/codie/alive') { json(this.alive()); return true; }
     if (p === '/codie/events') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
       res.write('retry: 2000\n\n');

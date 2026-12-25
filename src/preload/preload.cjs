@@ -30,6 +30,7 @@ contextBridge.exposeInMainWorld('codie', {
   reportAnimations: list => call('animations:report', list),
   getAnimations: () => call('animations:get'),
   playAnimation: id => call('animations:play', id),
+  alive: () => call('alive:get'),
   openAnimationsFolder: () => call('animations:openFolder'),
   chatInfo: () => call('chat:info'),
   chatHistory: (slot, cursor) => call('chat:history', slot, cursor),

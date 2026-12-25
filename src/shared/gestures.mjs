@@ -1,6 +1,6 @@
-// Geste joué avec une émotion : choix fait dans Réglages › Animations, sinon
-// quelques animations intégrées. Les identifiants enregistrés portent leur
-// provenance : « builtin:<id> » (intégrée) ou « lib:<id> » (bibliothèque).
+// Gestes de départ de chaque émotion. Ils servent à créer le premier diagramme du
+// mode Vivant (alive.mjs), qui reprend les choix faits dans les réglages avant la
+// 2.2. Identifiants : « builtin:<id> » (intégrée) ou « lib:<id> » (bibliothèque).
 
 // Seulement des animations écrites pour l'app. Sans geste qui convienne
 // (surprise, tristesse, contrariété), le visage réagit seul.
@@ -19,15 +19,13 @@ export function gesturesFor(emotion, rule) {
   return own.length || !rule.anims.length ? own : defaults;
 }
 
-export const animationId = id => String(id).replace(/^(builtin|lib):/, '');
+// Mouvements intégrés (définis dans renderer/motion.mjs), pour les listes.
+export const VARIANT_LABELS = {
+  lookAround: 'Regarder autour', headTilt: 'Pencher la tête', stretch: 'S’étirer', handsBehindBack: 'Mains dans le dos',
+  weightShift: 'Changer d’appui', wave: 'Faire coucou', yawn: 'Bâiller', doze: 'Somnoler', happyBounce: 'Petit sourire',
+};
 
-// Tire un geste disponible selon sa fréquence, en évitant de répéter le dernier.
-// available : ids préfixés jouables. Renvoie l'id pour le moteur d'animation, ou null.
-export function pickGesture(gestures, available, { last = null, random = Math.random } = {}) {
-  let pool = gestures.filter(g => available.has(g.id));
-  if (pool.length > 1) pool = pool.filter(g => animationId(g.id) !== last);
-  const w = g => (g.weight > 0 ? g.weight : 1);
-  let r = random() * pool.reduce((s, g) => s + w(g), 0);
-  for (const g of pool) if ((r -= w(g)) <= 0) return animationId(g.id);
-  return pool.length ? animationId(pool.at(-1).id) : null;
-}
+// Animations fournies avec l'app, créées au studio (données : renderer/included.mjs).
+export const INCLUDED_LABELS = { kneelDown: 'Se mettre à genoux', standUp: 'Se relever' };
+
+export const animationId = id => String(id).replace(/^(builtin|lib):/, '');

@@ -16,30 +16,58 @@
 </script>
 </head>
 <body>
-<header class="bar">
-  <span class="brand">🎞️ Studio d’animation</span>
-  <input id="animName" class="name" spellcheck="false" title="Nom de l’animation">
-  <span class="dirty" id="dirty" hidden>●</span>
-  <div class="group">
-    <button id="newBtn" title="Nouvelle animation (Ctrl+N)">Nouveau</button>
-    <button id="openBtn" title="Ouvrir un projet .codieanim (Ctrl+O)">Ouvrir…</button>
-    <button id="saveBtn" title="Enregistrer le projet (Ctrl+S)">Enregistrer</button>
-    <button id="importBtn" title="Importer une animation .vrma, .fbx (Mixamo) ou .vmd (MikuMikuDance) pour la retoucher">Importer…</button>
+<header class="titlebar">
+  <span class="title">Studio d’animation</span>
+  <div class="seg" id="spaceSeg">
+    <button data-space="anim" title="Créer et retoucher une animation">Animation</button>
+    <button data-space="alive" title="Diagramme de vie : boucles, expressions, gestes et enchaînements">Vivant</button>
+  </div>
+  <div class="dd down" id="fileDd">
+    <button class="dd-btn">Fichier ▾</button>
+    <div class="dd-panel menu" hidden>
+      <button id="newBtn" class="only-anim" title="Nouvelle animation (Ctrl+N)">Nouvelle animation</button>
+      <button id="openBtn" class="only-anim" title="Ouvrir un projet .codieanim (Ctrl+O)">Ouvrir un projet…</button>
+      <button id="importBtn" title="Importer une animation .vrma, .fbx (Mixamo) ou .vmd (MikuMikuDance). Elle est ajoutée à la bibliothèque.">Importer une animation…</button>
+      <button id="exportBtn" class="only-anim" title="Exporter un fichier .vrma">Exporter en .vrma…</button>
+      <button id="libraryBtn" class="only-anim" title="Nom dans la bibliothèque du fond d’écran">Envoyer au fond d’écran…</button>
+      <button id="modelBtn" title="Changer le modèle d’édition (.vrm)">Changer de modèle…</button>
+    </div>
   </div>
   <div class="group">
     <button id="undoBtn" title="Annuler (Ctrl+Z)">↶</button>
     <button id="redoBtn" title="Rétablir (Ctrl+Y)">↷</button>
   </div>
-  <div class="spacer"></div>
-  <div class="group">
-    <button id="modelBtn" title="Changer le modèle d’édition (.vrm)">Modèle…</button>
-    <button id="exportBtn" title="Exporter un fichier .vrma">Exporter .vrma…</button>
-    <button id="libraryBtn" class="accent" title="Ajouter l’animation à la bibliothèque du fond d’écran">Envoyer au fond d’écran</button>
-  </div>
+  <input id="animName" class="name only-anim" spellcheck="false" translate="no" title="Nom de l’animation">
+  <span class="dirty only-anim" id="dirty" hidden>●</span>
+  <button id="saveBtn" class="accent only-anim" title="Enregistrer le projet et le mettre à jour dans la bibliothèque (Ctrl+S)">Enregistrer</button>
+  <span class="muted only-alive" id="aliveSaved"></span>
 </header>
 
 <div class="layout">
-  <aside class="side left">
+  <aside class="side left only-alive">
+    <section>
+      <h3>Boucles</h3>
+      <div class="cards" id="stanceList"></div>
+      <div class="row"><button id="addStance">＋ Nouvelle boucle</button></div>
+    </section>
+    <section class="grow">
+      <h3>Bibliothèque</h3>
+      <input id="libSearch" type="text" placeholder="Rechercher…">
+      <div class="list lib" id="libList"></div>
+      <p class="hint">Glisse une animation dans le diagramme ou vers le panneau de droite. ▶ la joue dans la pose affichée.</p>
+    </section>
+  </aside>
+  <aside class="side left only-anim">
+    <section id="linkPanel">
+      <h3>Enchaînement</h3>
+      <label class="link-row"><span>Part de</span><select id="refStart"></select></label>
+      <label class="link-row" id="refAtRow"><span>à l’instant</span><input id="refAt" type="range" min="0" max="1" step="0.01" value="1"></label>
+      <label class="link-row"><span>Arrive à</span><select id="refEnd"></select></label>
+      <div class="lead" id="leadIn"><span></span><button></button></div>
+      <div class="lead" id="leadOut"><span></span><button></button></div>
+      <button id="chainBtn" title="Pose de départ, animation, puis pose d’arrivée">▶ Tester l’enchaînement</button>
+      <p class="hint" id="placeInfo" hidden></p>
+    </section>
     <section>
       <h3>Mode du corps</h3>
       <div class="seg" id="modeSeg">
@@ -50,7 +78,6 @@
     </section>
     <section>
       <h3>Affichage</h3>
-      <label class="check"><input type="checkbox" id="worldSpace"> Axes du monde</label>
       <label class="check"><input type="checkbox" id="showFingers" checked> Articulations des doigts</label>
     </section>
     <section class="grow">
@@ -74,6 +101,7 @@
     </section>
   </aside>
 
+  <div class="split v" data-pane="left" role="separator" aria-orientation="vertical" aria-label="Largeur du panneau de gauche" tabindex="0"></div>
   <main class="stage">
     <div id="backdrop" hidden><video id="bdVideo" playsinline muted preload="auto"></video><img id="bdImage" alt="" hidden></div>
     <div id="viewport"></div>
@@ -89,17 +117,24 @@
         <button id="camLock" title="Verrouiller la caméra : la souris ne tourne plus et ne déplace plus la vue (L). Les angles enregistrés et les vues restent utilisables.">🔓</button>
         <span class="cam-slots" id="camSlots" title="Angles de caméra : clic pour revenir à l’angle, Ctrl+clic ou clic droit pour enregistrer l’angle actuel. Touches 1 à 9, Ctrl+1 à 9 pour enregistrer."></span>
       </div>
-      <label class="check pill" id="trailsWrap" title="Affiche la trajectoire des 5 images précédentes (bleu) et des 5 suivantes (orange)"><input type="checkbox" id="trails"> Arcs de mouvement</label>
+      <label class="check pill only-anim" id="trailsWrap" title="Affiche la trajectoire des 5 images précédentes (bleu) et des 5 suivantes (orange)"><input type="checkbox" id="trails"> Arcs de mouvement</label>
     </div>
-    <div class="corner-gizmo" id="cornerGizmo" title="Tire une flèche ou un anneau pour transformer la sélection (Maj : réglage fin)" hidden></div>
-    <div class="view-tools" id="toolSeg">
+    <div class="corner-gizmo" id="cornerGizmo" title="Tire une flèche ou un anneau pour transformer la sélection (Maj : réglage fin). Ce repère ne tourne pas avec la vue : les trois axes restent accessibles." hidden></div>
+    <div class="seg small axes-seg only-anim" id="axesSeg" title="Axes suivis par les flèches et les anneaux (X pour changer)">
+      <button data-axes="local" title="Axes de la cible ou de l’os : Y suit sa rotation">Local</button>
+      <button data-axes="world" title="Axes du monde : Y est toujours vers le haut">Global</button>
+      <button data-axes="camera" title="Axes de la vue : X à droite, Y en haut, Z vers toi">Caméra</button>
+    </div>
+    <div class="view-tools only-anim" id="toolSeg">
       <button data-tool="translate" title="Déplacer (T)" aria-label="Déplacer (T)"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 1.5 16 6h-2.6v4.6H18V8l4.5 4-4.5 4v-2.6h-4.6V18H16l-4 4.5L8 18h2.6v-4.6H6V16l-4.500-4L6 8v2.600h4.600V6H8z"/></svg></button>
       <button data-tool="rotate" title="Tourner (R)" aria-label="Tourner (R)"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M18.600 7.200A8.200 8.200 0 1 0 20.200 12" fill="none" stroke="currentColor" stroke-width="2.600"/><path d="M21.800 3v7.200h-7.200z" fill="currentColor"/><circle cx="12" cy="12" r="2.600" fill="currentColor"/></svg></button>
     </div>
     <div class="overlay bottom" id="status"></div>
   </main>
+  <div class="split v" data-pane="right" role="separator" aria-orientation="vertical" aria-label="Largeur du panneau de droite" tabindex="0"></div>
 
-  <aside class="side right">
+  <aside class="side right only-alive" id="inspector"></aside>
+  <aside class="side right only-anim">
     <nav class="tabs" id="tabs">
       <button data-tab="hands" class="on">Mains</button>
       <button data-tab="face">Visage</button>
@@ -165,7 +200,33 @@
   </aside>
 </div>
 
-<footer class="timeline">
+<footer class="timeline only-alive alive-foot">
+  <div class="split h" data-pane="graph" role="separator" aria-orientation="horizontal" aria-label="Hauteur du diagramme" tabindex="0"></div>
+  <div class="transport">
+    <button id="simBtn" class="play" title="Le personnage vit tout seul : les groupes reliés à « Au repos » se déclenchent"></button>
+    <b id="nowLabel" class="now"></b>
+    <span class="spacer"></span>
+    <span class="muted">Simuler une émotion</span>
+    <div class="emos" id="emoBar"></div>
+  </div>
+  <div class="graph-wrap" id="graphWrap">
+    <svg id="graph"></svg>
+    <div class="graph-tools">
+      <button data-add="loop" title="État où le personnage reste : debout, assise…">＋ Boucle</button>
+      <button data-add="play" title="Animation jouée une fois : un geste ou un passage vers une autre boucle">＋ Lecture seule</button>
+      <button data-add="group" title="Plusieurs animations au choix, avec un délai tiré au hasard">＋ Groupe aléatoire</button>
+    </div>
+    <div class="graph-tools end">
+      <button id="gTidy" title="Range les nœuds de gauche à droite">Ranger</button>
+      <button id="gReset" title="Remplace le diagramme par celui fourni avec l’application (annulable)">Par défaut</button>
+      <button id="gFit" title="Affiche tout le diagramme">Tout voir</button>
+      <button id="gOut" title="Dézoomer (molette)">−</button>
+      <button id="gIn" title="Zoomer (molette)">+</button>
+    </div>
+    <div class="node-menu" id="nodeMenu" hidden></div>
+  </div>
+</footer>
+<footer class="timeline only-anim">
   <div class="transport">
     <button id="tStart" title="Début (Origine)">⏮</button>
     <button id="tPrevKey" title="Clé précédente (Maj+←)">◆◀</button>
@@ -227,13 +288,7 @@
   <div class="card">
     <h3>Envoyer au fond d’écran</h3>
     <label>Nom <input id="libName"></label>
-    <label>Catégorie <select id="libCat">
-      <option value="idle">Repos (joué au hasard)</option>
-      <option value="greeting">Salut (quand la souris revient)</option>
-      <option value="sleepy">Fatigue (la nuit)</option>
-      <option value="talk">Parole (pendant une discussion)</option>
-      <option value="gesture">Geste (émotions seulement)</option>
-    </select></label>
+    <p class="hint">Elle se joue une fois placée dans le diagramme du mode Vivant.</p>
     <p class="hint">Le fond d’écran recharge sa bibliothèque tout seul. Conseil : commencez et terminez près de la pose de repos, les transitions seront plus douces.</p>
     <div class="row end"><button id="libCancel">Annuler</button><button id="libOk" class="accent">Envoyer</button></div>
   </div>

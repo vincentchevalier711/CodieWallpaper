@@ -29,8 +29,9 @@ footer.error { color: var(--danger) !important; }
 .pack { margin-top: 10px; }
 .pack-head { display: flex; align-items: baseline; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
 .pack-head .name { font-weight: 600; flex: 1; }
-.anim { display: grid; grid-template-columns: 20px 1fr 92px 82px 28px 28px; gap: 6px; align-items: center; padding: 4px 0; }
+.anim { display: grid; grid-template-columns: 20px 1fr minmax(0, 180px) 28px 28px; gap: 6px; align-items: center; padding: 4px 0; }
 .anim select, .anim button { padding: 3px 4px !important; font-size: 12px; }
+.anim .where { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .anim .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .anim .lbl.err { color: var(--danger); }
 .anim button { background: transparent !important; border: 1px solid var(--line) !important; color: var(--text) !important; font-weight: 400 !important; }
@@ -237,59 +238,17 @@ input.key { font-family: ui-monospace, Consolas, monospace; text-align: center; 
 pre.preview { white-space: pre-wrap; font: 11.5px/1.5 ui-monospace, Consolas, monospace; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 6px 0; max-height: 260px; overflow: auto; user-select: text; }
 
 /* Émotions */
+.emo-row { display: grid; grid-template-columns: 22px 1fr 170px 110px; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); }
+.gadd { padding: 2px 10px !important; border: 1px dashed var(--line) !important; background: transparent !important; color: var(--accent) !important; font-weight: 600 !important; font-size: 12px; }
 .emo-table { display: grid; gap: 4px; margin: 6px 0 8px; }
-.emo-row { display: grid; grid-template-columns: 22px 150px 1fr 1fr 34px; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); }
-.emo-row.head { background: none; border-color: transparent; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding-top: 0; padding-bottom: 0; }
 .emo-row .name { display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 12.5px; }
 .emo-row .name .ico { font-size: 16px; }
-.emo-row .count { display: block; font-weight: 400; font-size: 11px; color: var(--muted); }
 .emo-row select { padding: 3px 6px !important; font-size: 12px; min-width: 0; }
-.emo-row button { padding: 2px 0 !important; background: transparent !important; border: 1px solid var(--line) !important; color: var(--text) !important; font-weight: 400 !important; }
 .emo-row.off .name, .emo-row.off select { opacity: .45; }
 .emo-row input { margin: 0; }
-.emo-wrap { display: grid; gap: 4px; }
-.emo-pack { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 8px 4px 38px; }
-.emo-pack .chip { font-size: 11px; }
 .legend-pack .chip { font-size: 11px; margin-right: 4px; }
 
-/* Gestes par émotion : pastilles */
-.emo-row { grid-template-columns: 22px 140px 130px 1fr; align-items: start; }
-.emo-row.head { align-items: end; }
-.emo-row > input, .emo-row .name, .emo-row > select { margin-top: 4px; }
-.gesture-chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-width: 0; }
-.gchip { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; border: 1px solid var(--line); border-radius: 99px; background: var(--surface); padding: 1px 2px 1px 2px; font-size: 11.5px; }
-.gchip.src-pack { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
-.gchip.todo { border-style: dashed; }
-.gchip .gl { padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
-.gchip button { border: 0 !important; background: transparent !important; color: var(--muted) !important; font-weight: 400 !important; padding: 0 5px !important; font-size: 11px; border-radius: 99px !important; }
-.gchip button:hover { color: var(--text) !important; background: var(--surface-2) !important; }
-.gchip .gw { font-size: 10.5px; border: 1px solid var(--line) !important; }
-.gadd { border: 1px dashed var(--line) !important; background: transparent !important; color: var(--accent) !important; font-weight: 600 !important; padding: 2px 10px !important; border-radius: 99px !important; font-size: 11.5px; }
 
-/* Sélecteur d'animations */
-.picker { position: fixed; inset: 0; z-index: 100; background: rgb(0 0 0 / .45); display: grid; place-items: center; }
-.picker-panel { width: min(720px, calc(100vw - 40px)); height: min(640px, calc(100vh - 60px)); display: grid; grid-template-rows: auto auto auto auto 1fr auto; gap: 8px; padding: 14px 16px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); box-shadow: 0 20px 60px rgb(0 0 0 / .5); }
-.picker-head { display: flex; align-items: center; justify-content: space-between; font-size: 14px; }
-.picker-search { width: 100%; padding: 8px 12px !important; font-size: 13px; }
-.picker-src { margin: 0; }
-.picker-tags { gap: 4px; }
-.picker-tags .sub { font-size: 11.5px; color: var(--muted); margin-right: 2px; }
-.tchip { padding: 1px 9px !important; font-size: 11.5px; border-radius: 99px !important; background: var(--surface-2) !important; color: var(--text) !important; border: 1px solid var(--line) !important; font-weight: 400 !important; }
-.tchip.sugg { border-color: color-mix(in srgb, var(--accent) 50%, transparent) !important; }
-.tchip.on { background: var(--accent) !important; color: var(--on-accent) !important; border-color: var(--accent) !important; }
-.picker-list { overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); min-height: 0; }
-.pgroup { position: sticky; top: 0; z-index: 1; font: 600 10.5px var(--font); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 6px 10px; background: var(--bg); border-bottom: 1px solid var(--line); }
-.prow { display: grid !important; grid-template-columns: 20px 1fr auto !important; gap: 10px !important; align-items: center; margin: 0 !important; padding: 6px 10px; border-bottom: 1px solid var(--line); cursor: pointer; }
-.prow:hover { background: var(--surface-2); }
-.prow.sel { background: color-mix(in srgb, var(--accent) 12%, transparent); }
-.prow input { margin: 0; }
-.pmain { display: grid; min-width: 0; }
-.pname { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pmeta { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pmore, .pempty { padding: 10px; text-align: center; font-size: 12px; color: var(--muted); }
-.picker-foot { display: flex; align-items: center; gap: 8px; }
-.picker-foot .spacer { flex: 1; }
-.picker-foot .muted { font-size: 12px; }
 .lock-note { font-size: 12px; line-height: 1.45; padding: 8px 10px; margin: 6px 0 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, #30a46c 45%, var(--line)); background: color-mix(in srgb, #30a46c 9%, transparent); }
 .lock-note b { display: block; margin-bottom: 2px; }
 
@@ -370,7 +329,6 @@ label.field-col textarea { width: 100%; resize: vertical; font-size: 12.5px; }
 .alarm .days span.once { width: auto; padding: 0 6px; }
 .lp .acts { margin-top: 6px; }
 .lp .acts button { padding: 2px 8px !important; font-size: 11.5px; background: transparent !important; color: var(--text) !important; border: 1px solid var(--line) !important; font-weight: 400 !important; }
-.emo-row.face-only { grid-template-columns: 22px 1fr 170px 110px; align-items: center; } .emo-row.face-only > *, .emo-row.face-only .name { margin-top: 0; }
 .game-form { display: grid; gap: 4px; } .game-form textarea { width: 100%; resize: vertical; font-size: 12.5px; } .pick-running { display: grid; gap: 4px; } .pick-running .route small { display:block; color: var(--muted); font-size: 11px; } .chips .gx { border: 0 !important; background: transparent !important; color: var(--muted) !important; padding: 0 4px !important; }
 .err-text { color: var(--danger) !important; }
 .kv { display: grid; gap: 4px; }
@@ -385,4 +343,3 @@ label.field-col textarea { width: 100%; resize: vertical; font-size: 12.5px; }
 .mode-card.paused b::after { content: '  ⏸'; }
 .mode-hint { margin-top: 6px; }
 .mode-hint.is-paused { color: var(--accent); font-weight: 600; }
-.gesture-chips .gadd { padding: 2px 10px !important; }

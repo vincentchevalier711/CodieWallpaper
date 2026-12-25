@@ -1,4 +1,4 @@
-import { app, BrowserWindow, WebContentsView, ipcMain, Menu, Tray, nativeImage, nativeTheme, safeStorage, screen, dialog, shell, globalShortcut, powerMonitor, Notification } from 'electron';
+import { app, BrowserWindow, WebContentsView, webContents, ipcMain, Menu, Tray, nativeImage, nativeTheme, safeStorage, screen, dialog, shell, globalShortcut, powerMonitor, Notification } from 'electron';
 import { execFile, spawn } from 'node:child_process';
 import os from 'node:os';
 import fs from 'node:fs';
@@ -13,6 +13,7 @@ import { registerStudioScheme, setupStudio, openStudio } from './studio.mjs';
 import { foolPrompt } from '../shared/fool-react.mjs';
 import { attachToDesktop, currentWallpaperPath, moveInDesktop, squareCorners } from './desktop.mjs';
 import { AnimationLibrary } from './animations.mjs';
+import { AliveFile } from './alive-file.mjs';
 import { ChatService } from './chat.mjs';
 import { CharacterService } from './character.mjs';
 import { SceneStore, SCENE_EXT, kindOf } from './scenes.mjs';
@@ -36,7 +37,6 @@ import { KwinBridge } from './kwin-bridge.mjs';
 import { setStacking } from './x11-state.mjs';
 import { linuxStartsAtLogin, linuxSetStartAtLogin, usesPortal, portalCapture, portalForget } from './linux-desktop.mjs';
 import { detectEmotion, parseModelEmotion, FACE } from '../shared/emotions.mjs';
-import { gesturesFor, pickGesture } from '../shared/gestures.mjs';
 import { PERF_DEFAULTS, normalizeExe } from './perf-rules.mjs';
 import { DemoDevice, prepareDemoHome } from './demo.mjs';
 import { t, setLanguage, resolveLanguage, getLanguage, getDictionary, LANGUAGES } from '../shared/i18n.mjs';
@@ -87,8 +87,7 @@ const DEFAULTS = {
   background: { type: 'wallpaper', value: null }, // wallpaper | color | image
   fps: 30,
   animLiveliness: 1,      // 0.5 calme … 2 vif
-  animBuiltin: true,      // animations intégrées
-  animGreet: true,        // coucou quand le curseur s'approche
+  animGreet: true,        // salut quand le curseur s'approche
   speech: 'client',       // voix : client (PC) | device (Pod) | none
   scene: null,            // mise en scène active (id) ; null = arrière-plan simple
   language: 'auto',       // langue de l'interface : auto | fr | en | ja | zh-CN | es
@@ -120,6 +119,12 @@ function animationsChanged() {
   wallpaperWin?.webContents.send('animations:changed');
   obsChar?.emit('animations:changed');
   controlWin?.webContents.send('animations:library', library.list());
+}
+// Diagramme du mode Vivant : lu par le fond d'écran, l'aperçu des scènes et OBS.
+const aliveFile = new AliveFile(path.join(appHome(), 'alive.json'), { library: () => library?.list() ?? [], settings: () => settings, t: s => t(s) });
+function aliveChanged() {
+  for (const w of webContents.getAllWebContents()) if (!w.isDestroyed()) w.send('alive:changed');
+  obsChar?.emit('alive:changed');
 }
 function watchAnimations() {
   library = new AnimationLibrary(ANIM_DIR());
@@ -512,7 +517,7 @@ const needsWelcome = () => !DEMO && deviceState().paired && !settings.model && !
 function createStudio() {
   setupStudio({
     t, i18n: () => ({ lang: getLanguage(), dict: getDictionary() }),
-    onLibraryChanged: animationsChanged, model: () => settings.model?.vrm ?? null,
+    onLibraryChanged: animationsChanged, onAliveChanged: aliveChanged, model: () => settings.model?.vrm ?? null, settings: () => settings,
     icon: ICON, hidden: !!process.env.CODIE_WP_HIDDEN,
   });
   openStudio();
@@ -782,6 +787,7 @@ const obsChar = new ObsCharacter({
   root: path.join(here, '..', '..'),
   settings: () => settings,
   animations: () => library?.list() ?? [],
+  alive: () => aliveFile.load(),
   i18n: () => ({ lang: getLanguage(), dict: getDictionary() }),
   port: () => subtitles.port,
 });
@@ -993,16 +999,6 @@ const mic = new MicService({
 const EMO_INTENSITY = { subtle: 0.5, normal: 0.8, expressive: 1 };
 const emoState = { lastAt: 0, turns: new Set() };
 function emoCfg() { return { enabled: true, detect: 'keywords', intensity: 'normal', cooldown: 10, reactUser: true, reactEvents: true, map: {}, ...settings.emotions }; }
-let lastGesture = null;
-// Geste de l'émotion, parmi les animations activées ; null : le visage seul.
-function emotionGesture(emotion, rule) {
-  const available = new Set((library?.list() ?? []).filter(a => a.enabled && a.status?.ok !== false).map(a => `lib:${a.id}`));
-  const gestures = gesturesFor(emotion, rule);
-  if (settings.animBuiltin !== false) for (const g of gestures) if (g.id.startsWith('builtin:')) available.add(g.id);
-  const id = pickGesture(gestures, available, { last: lastGesture });
-  if (id) lastGesture = id;
-  return id;
-}
 function showEmotion(emotion, { scale = 1, holdMs = 3500, gesture = true } = {}) {
   const c = emoCfg();
   if (!c.enabled || !emotion) return;
@@ -1010,9 +1006,9 @@ function showEmotion(emotion, { scale = 1, holdMs = 3500, gesture = true } = {})
   if (rule.on === false) return;
   const chosen = rule.face ?? FACE[emotion];
   const face = chosen === 'none' ? null : chosen;
-  const anim = gesture ? emotionGesture(emotion, rule) : null;
-  if (!face && !anim) return;
-  const e = { emotion, face, gesture: anim, intensity: (EMO_INTENSITY[c.intensity] ?? 0.8) * scale, holdMs };
+  if (!face && !gesture) return;
+  // Le geste est choisi par le rendu, dans le diagramme du mode Vivant.
+  const e = { emotion, face, gesture, intensity: (EMO_INTENSITY[c.intensity] ?? 0.8) * scale, holdMs };
   wallpaperWin?.webContents.send('emotion', e);
   obsChar.emit('emotion', e);
 }
@@ -1621,6 +1617,7 @@ ipcMain.handle('animations:status', ok((id, st) => {
 ipcMain.handle('animations:report', ok(list => { animationList = list; controlWin?.webContents.send('animations', list); }));
 ipcMain.handle('animations:get', ok(() => animationList));
 ipcMain.handle('animations:play', ok(id => { wallpaperWin?.webContents.send('animations:play', id); obsChar.emit('animations:play', id); }));
+ipcMain.handle('alive:get', ok(() => aliveFile.load()));
 ipcMain.handle('animations:openFolder', ok(() => shell.openPath(ANIM_DIR())));
 
 ipcMain.handle('device:pairRequest', ok(async host => {
