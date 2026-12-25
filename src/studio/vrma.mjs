@@ -93,7 +93,8 @@ export function buildVrma(anim, rig, { rate = 30 } = {}) {
     scene: 0,
     scenes: [{ nodes: [index.hips, ...usedExpr.map(e => exprIndex[e])] }],
     nodes,
-    animations: [{ name: anim.name || 'animation', channels, samplers }],
+    // extras.loop : le fond d'écran sait s'il doit boucler ou passer à la suite.
+    animations: [{ name: anim.name || 'animation', channels, samplers, extras: { loop: !!anim.loop } }],
     accessors, bufferViews,
     buffers: [{ byteLength }],
   };

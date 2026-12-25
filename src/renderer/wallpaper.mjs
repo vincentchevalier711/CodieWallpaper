@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { VRMLookAtQuaternionProxy } from '@pixiv/three-vrm-animation';
-import { Motion, loadExternalClip } from './motion.mjs';
+import { Motion, loadExternalClip, BLEND } from './motion.mjs';
 import { t } from './i18n.mjs';
 
 const msg = document.getElementById('msg');
@@ -33,7 +33,7 @@ scene.add(lookTarget);
 
 let settings = null, vrm = null, loadedFile = null, modelHeight = 1.6;
 // Mise en scène active (ou null) et position courante du personnage.
-const stage = { scene: null, spot: 0, timer: null, pinned: null, play: false, clips: new Map(), poseKey: null };
+const stage = { scene: null, spot: 0, timer: null, swap: null, run: 0, pending: null, pinned: null, play: false, clips: new Map(), poseKey: null };
 const cursor = { x: 0.5, y: 0.4 };
 const clock = new THREE.Clock();
 let nextBlink = 2;
@@ -78,7 +78,7 @@ function playSegment(seg) {
     voice.next = start + buf.duration;
     voice.sources.add(src);
     src.onended = () => voice.sources.delete(src);
-    if (motion && performance.now() - speaking.lastTalk > 8000 && motion.talk()) speaking.lastTalk = performance.now();
+    if (motion && !stage.fading && performance.now() - speaking.lastTalk > 8000 && motion.talk()) speaking.lastTalk = performance.now();
   }).catch(e => console.error(`voix : segment illisible (${seg.format}) : ${e.message}`));
 }
 // Volume de la voix en cours (0..1), ou null si rien ne joue.
@@ -228,11 +228,15 @@ function parallax() {
 }
 
 // ---- Positions et poses --------------------------------------------------------------------
-async function applyPose() {
+async function applyPose({ cut = false } = {}) {
   if (!motion) return;
+  const m = motion;
   const sp = currentSpot();
   const pose = sp?.pose ?? { type: 'idle' };
-  const key = JSON.stringify([pose, loadedFile]);
+  motion.reactive = sp?.react ?? null;
+  // Dans l'éditeur, hors lecture, la pose choisie tourne en boucle pour rester visible.
+  const playback = PREVIEW && !stage.play ? 'loop' : pose.playback ?? 'auto';
+  const key = JSON.stringify([pose, loadedFile, playback]);
   if (key === stage.poseKey) return;
   stage.poseKey = key;
   motion.calm = pose.type === 'calm';
@@ -242,51 +246,106 @@ async function applyPose() {
     if (pose.type === 'asset' && pose.file) {
       let e = stage.clips.get(pose.file);
       if (!e) {
-        e = motion.entryFor(await loadExternalClip(pose.file, await window.codie.readModel(pose.file), vrm));
+        const model = vrm;
+        const clip = await loadExternalClip(pose.file, await window.codie.readModel(pose.file), model);
+        if (m !== motion) return; // modèle changé entre-temps
+        e = m.entryFor(clip);
         stage.clips.set(pose.file, e);
       }
       entry = e;
     }
     if ((pose.type === 'builtin' || pose.type === 'library' || pose.type === 'asset') && !entry) console.error(`scène : pose introuvable (${pose.id ?? pose.src})`);
   } catch (e) { console.error(`scène : animation illisible : ${e.message}`); }
-  if (stage.poseKey === key) motion.setFixed(entry, entry ? pose.hold ?? null : null);
+  if (stage.poseKey !== key || m !== motion) return;
+  const next = nextSpot();
+  motion.setFixed(entry, {
+    hold: pose.hold ?? null, playback, cut,
+    // Fin d'une animation sans boucle : position suivante ; s'il n'y en a pas,
+    // le personnage s'efface, réapparaît et la même animation recommence.
+    lead: next !== null && samePlace(next) ? BLEND : fadeTime(next ?? stage.spot, entry) / 2,
+    onEnd: () => {
+      if (stage.poseKey !== key) return; // une autre pose arrive
+      goToSpot(nextSpot() ?? stage.spot); // recalculé : la scène a pu être modifiée
+    },
+  });
+  if (playsOnce()) clearTimeout(stage.timer);
+}
+const playsOnce = () => !!motion?.fixed?.once;
+
+// Position suivante selon l'enchaînement de la scène, ou null si elle ne change pas.
+function nextSpot() {
+  const c = stage.scene?.character, n = c?.spots.length ?? 0;
+  if (n < 2 || currentSpot()?.stay || (PREVIEW ? !stage.play : c.cycle === 'fixed')) return null;
+  if (c.cycle !== 'random') return (stage.spot + 1) % n;
+  const i = Math.floor(Math.random() * (n - 1));
+  return i >= stage.spot ? i + 1 : i;
+}
+// Durée du fondu vers une position. Quand la même animation recommence, il reste
+// plus court qu'elle : sinon une animation brève ne serait jamais visible.
+function fadeTime(i, entry = motion?.fixed?.entry) {
+  const t = stage.scene?.character.transition ?? 1;
+  return i === stage.spot && entry ? Math.min(t, entry.action.getClip().duration / 2) : t;
+}
+// Même cadrage que la position courante : seule la pose change.
+function samePlace(i) {
+  const a = currentSpot(), b = stage.scene?.character.spots[i];
+  return !!a && !!b && ['x', 'y', 'zoom', 'rotation', 'tilt'].every(k => (a[k] ?? 0) === (b[k] ?? 0));
 }
 
 function scheduleSpot() {
   clearTimeout(stage.timer);
-  const sc = stage.scene;
-  if (!sc || sc.character.spots.length < 2) return;
-  if (PREVIEW ? !stage.play : sc.character.cycle === 'fixed') return;
+  // Une animation jouée une fois décide elle-même du moment (voir applyPose).
+  if (nextSpot() === null || playsOnce()) return;
   stage.timer = setTimeout(() => {
-    const n = sc.character.spots.length;
-    let next = (stage.spot + 1) % n;
-    if (sc.character.cycle === 'random') do { next = Math.floor(Math.random() * n); } while (next === stage.spot);
-    goToSpot(next);
+    const next = nextSpot();
+    if (next !== null) goToSpot(next);
   }, (currentSpot()?.duration ?? 30) * 1000);
 }
-// Changement de position : fondu du personnage, déplacement, nouvelle pose.
+// Changement de position : fondu du personnage, déplacement, nouvelle pose. Au
+// même endroit, le personnage reste visible et passe d'une pose à l'autre.
 function goToSpot(i, instant = false) {
-  const t = instant ? 0 : stage.scene?.character.transition ?? 1;
+  if (i >= (stage.scene?.character.spots.length ?? 0)) i = 0; // scène modifiée entre-temps
+  clearTimeout(stage.timer);
+  clearTimeout(stage.swap);
+  const run = ++stage.run;
+  const blend = !instant && i !== stage.spot && samePlace(i);
+  const t = instant || blend ? 0 : fadeTime(i);
   const canvas = renderer.domElement;
   canvas.style.setProperty('--fade', `${t / 2}s`);
   const swap = () => {
     stage.spot = i;
     applyView();
-    applyPose();
-    stage.fading = false;
-    canvas.style.opacity = String(stage.charOpacity ?? 1);
-    scheduleSpot();
+    if (playsOnce()) stage.poseKey = null; // la même animation peut être rejouée
+    // Le personnage réapparaît une fois sa nouvelle pose prête.
+    applyPose({ cut: !blend }).finally(() => {
+      if (run !== stage.run) return;
+      stage.fading = false;
+      canvas.style.opacity = String(stage.charOpacity ?? 1);
+      scheduleSpot();
+      playPending();
+    });
   };
   if (!t) { swap(); return; }
   stage.fading = true;
   canvas.style.opacity = '0';
-  setTimeout(swap, (t / 2) * 1000);
+  stage.swap = setTimeout(swap, (t / 2) * 1000);
+}
+
+// Animation demandée pendant un fondu : jouée dès que le personnage est revenu.
+function playNow(id) { if (stage.fading) stage.pending = id; else motion?.play(id); }
+function playPending() {
+  const id = stage.pending;
+  stage.pending = null;
+  if (id) motion?.play(id);
 }
 
 function applyScene(sc, preview) {
   const prevId = stage.scene?.id;
+  const changed = sc?.id !== prevId;
   stage.scene = sc ?? null;
-  if (!sc) { motion?.setFixed(null); if (motion) motion.calm = false; stage.poseKey = null; clearTimeout(stage.timer); }
+  // Un changement de position en cours ne concerne plus la nouvelle scène.
+  if (changed) { clearTimeout(stage.swap); stage.run++; stage.fading = false; stage.pending = null; stage.poseKey = null; }
+  if (!sc) { motion?.setFixed(null, { cut: changed }); if (motion) { motion.calm = false; motion.reactive = null; } stage.poseKey = null; clearTimeout(stage.timer); }
   renderLayers();
   if (sc) {
     document.body.style.backgroundImage = 'none';
@@ -296,9 +355,9 @@ function applyScene(sc, preview) {
     if (preview && preview.spot !== undefined) {
       stage.play = !!preview.play;
       if (stage.pinned !== preview.spot || stage.spot >= n) { stage.pinned = preview.spot; stage.spot = Math.min(preview.spot, n - 1); }
-    } else if (sc.id !== prevId || stage.spot >= n) stage.spot = 0;
+    } else if (changed || stage.spot >= n) stage.spot = 0;
     applyView();
-    applyPose();
+    applyPose({ cut: changed });
     scheduleSpot();
   } else applyView();
 }
@@ -364,7 +423,7 @@ async function loadModel(file) {
     msg.textContent = '';
     stage.clips.clear();
     stage.poseKey = null;
-    applyPose();
+    applyPose({ cut: true });
     console.log(`modèle chargé : ${file} (VRM ${next.meta?.metaVersion}, hauteur ${modelHeight.toFixed(2)} m)`);
     applyView();
   } catch (e) {
@@ -379,18 +438,23 @@ function applyMotionOptions() {
   motion.setOptions({ liveliness: settings.animLiveliness ?? 1, useBuiltin: settings.animBuiltin !== false });
 }
 
-let externalKey = null;
+let externalKey = null, externalRun = 0;
 async function loadExternalAnimations(force = false) {
   if (!motion) return;
   // Seules les animations activées dans la bibliothèque sont chargées.
   const items = (await window.codie.listAnimations().catch(() => [])).filter(a => a.enabled);
-  const key = JSON.stringify(items.map(a => [a.id, a.category, a.weight]));
+  // Les animations sont adaptées à un modèle : un autre modèle les recharge.
+  const key = JSON.stringify([loadedFile, items.map(a => [a.id, a.category, a.weight])]);
   if (!force && key === externalKey) return;
   externalKey = key;
-  motion.clearExternal();
+  const run = ++externalRun, m = motion, model = vrm;
+  const stale = () => run !== externalRun || m !== motion;
+  m.clearExternal();
   for (const a of items) {
     try {
-      motion.addExternal(await loadExternalClip(a.file, await window.codie.readModel(a.file), vrm), a);
+      const clip = await loadExternalClip(a.file, await window.codie.readModel(a.file), model);
+      if (stale()) return; // autre modèle ou nouvelle liste : un autre chargement a pris le relais
+      m.addExternal(clip, a);
       console.log(`animation ajoutée : ${a.id} (${a.category})`);
       window.codie.animationStatus(a.id, { ok: true });
     } catch (e) {
@@ -398,8 +462,10 @@ async function loadExternalAnimations(force = false) {
       window.codie.animationStatus(a.id, { ok: false, error: e.message });
     }
   }
-  window.codie.reportAnimations(motion.list());
-  stage.poseKey = null;
+  if (stale()) return;
+  window.codie.reportAnimations(m.list());
+  // Seule une pose de la bibliothèque dépend de ce chargement.
+  if (currentSpot()?.pose?.type === 'library') stage.poseKey = null;
   applyPose();
 }
 
@@ -412,7 +478,7 @@ function headOnScreen() {
 }
 
 function presenceCheck(now) {
-  if (!settings?.animGreet || !motion || motion.current || motion.fixed) return;
+  if (!settings?.animGreet || !motion || motion.current || !motion.mayReact || stage.fading) return;
   if (stage.scene && stage.scene.character.greet === false) return;
   const h = headOnScreen();
   const d = Math.hypot((cursor.x - h.x) * 1.6, cursor.y - h.y - 0.15);
@@ -552,12 +618,12 @@ function onState(s) {
 window.codie.on('state', onState);
 window.codie.on('cursor', c => { cursor.x = c.x; cursor.y = c.y; });
 window.codie.on('animations:changed', () => loadExternalAnimations(true));
-window.codie.on('animations:play', id => motion?.play(id));
+window.codie.on('animations:play', playNow);
 window.codie.on('voice:segment', playSegment);
 window.codie.on('chat:turn', t => { if (t.state === 'cancelled') stopVoice(); });
 window.codie.on('character:state', ({ state }) => {
   speaking.on = state === 'Talking';
-  if (speaking.on && motion && performance.now() - speaking.lastTalk > 8000) {
+  if (speaking.on && motion && !stage.fading && performance.now() - speaking.lastTalk > 8000) {
     if (motion.talk()) speaking.lastTalk = performance.now();
   }
 });

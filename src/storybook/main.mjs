@@ -23,6 +23,7 @@ const { STORIES, DEFAULTS, BASE_SETTINGS } = await import('./stories.mjs');
 const { DemoDevice } = await import('../main/demo.mjs');
 const { CharacterService } = await import('../main/character.mjs');
 const { ChatService } = await import('../main/chat.mjs');
+const { sanitizeScene } = await import('../main/scenes.mjs');
 const { setLanguage, LANGUAGES } = await import('../shared/i18n.mjs');
 
 const args = process.argv.slice(2);
@@ -108,6 +109,8 @@ const handlers = {
   ],
   'animations:get': () => ['Regarder autour', 'Pencher la tête', 'S’étirer', 'Coucou'].map((label, i) => ({ id: `b${i}`, label })),
   'scenes:list': () => ({ list: [{ id: 'demo-scene', name: 'Coucher de soleil' }, { id: 'demo-2', name: 'Chambre de nuit' }], active: session.settings.scene ?? null }),
+  'editor:env': () => ({ aspect: 16 / 9, width: 1920, height: 1080 }),
+  'scenes:get': () => ({ scene: sanitizeScene(story.scene), base: '' }),
   'chat:info': () => chat.info(),
   'chat:history': (slot, cursor) => chat.history(slot, cursor),
   // Conversation hors mémoire fictive (Lilya, jeu imaginaire).
