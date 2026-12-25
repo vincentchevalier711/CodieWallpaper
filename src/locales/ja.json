@@ -2498,7 +2498,14 @@
   "Automatique (selon l’animation)": "自動（アニメーションに応じて）",
   "En boucle": "ループ",
   "Une animation jouée une seule fois passe à la position suivante dès qu’elle est finie. Sans position suivante, le personnage disparaît en fondu, réapparaît et l’animation recommence. Appuie sur ▶ Lecture pour voir l’enchaînement.": "一度だけ再生されるアニメーションは、終了すると次の位置に移動します。次の位置がない場合、キャラクターはフェードアウトして再び現れ、アニメーションが最初から始まります。▶ 再生を押して流れをご覧ください。",
-  "Réagit avec des gestes (parole, salut)": "しぐさで反応する（発話・あいさつ）",
-  "Quand elle parle, elle joue une animation de la catégorie « Parole » de ta bibliothèque, puis reprend sa pose. L’expression du visage réagit toujours.": "話すときにライブラリの「音声」カテゴリのアニメーションを再生し、その後ポーズに戻ります。表情は常に反応します。",
-  "Rester en permanence sur cette position": "この位置にずっととどまる"
+  "Rester en permanence sur cette position": "この位置にずっととどまる",
+  "Réagit avec des gestes (émotions, parole, salut)": "しぐさで反応する（感情・発話・あいさつ）",
+  "Elle joue les gestes choisis pour ses émotions (Réglages › Animations) et ceux de la catégorie « Parole » de ta bibliothèque, puis reprend sa pose. L’expression du visage réagit toujours.": "感情ごとに選んだしぐさ（設定 › アニメーション）と、ライブラリの「音声」カテゴリのアニメーションを再生し、その後ポーズに戻ります。表情は常に反応します。",
+  "Pour chaque émotion : l’expression de son visage et les gestes qu’elle peut faire. Ajoute tes propres animations dans la bibliothèque ci-dessous, puis choisis-les ici avec « ＋ Ajouter… ». Sans geste, seul son visage réagit.": "感情ごとの表情と、キャラクターができるしぐさです。下のライブラリに自分のアニメーションを追加し、ここで「＋追加…」から選んでください。しぐさがない場合は表情だけが反応します。",
+  "{n} geste": "{n} 個のしぐさ",
+  "Montrer cette réaction sur le fond d’écran": "この反応を壁紙で表示",
+  "Intégrée": "内蔵",
+  "Intégrées": "内蔵",
+  "Geste": "しぐさ",
+  "Geste (émotions seulement)": "しぐさ（感情のみ）"
 }

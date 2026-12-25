@@ -2498,7 +2498,14 @@
   "Automatique (selon l’animation)": "Automático (según la animación)",
   "En boucle": "En bucle",
   "Une animation jouée une seule fois passe à la position suivante dès qu’elle est finie. Sans position suivante, le personnage disparaît en fondu, réapparaît et l’animation recommence. Appuie sur ▶ Lecture pour voir l’enchaînement.": "Una animación que se reproduce una sola vez pasa a la siguiente posición al terminar. Si no hay siguiente posición, el personaje se desvanece, reaparece y la animación vuelve a empezar. Presiona ▶ Reproducir para ver la secuencia.",
-  "Réagit avec des gestes (parole, salut)": "Reacciona con gestos (habla, saludo)",
-  "Quand elle parle, elle joue une animation de la catégorie « Parole » de ta bibliothèque, puis reprend sa pose. L’expression du visage réagit toujours.": "Cuando el personaje habla, reproduce una animación de la categoría «Voz» de tu biblioteca y luego recupera su pose. La expresión del rostro siempre reacciona.",
-  "Rester en permanence sur cette position": "Quedarse siempre en esta posición"
+  "Rester en permanence sur cette position": "Quedarse siempre en esta posición",
+  "Réagit avec des gestes (émotions, parole, salut)": "Reacciona con gestos (emociones, habla, saludo)",
+  "Elle joue les gestes choisis pour ses émotions (Réglages › Animations) et ceux de la catégorie « Parole » de ta bibliothèque, puis reprend sa pose. L’expression du visage réagit toujours.": "El personaje reproduce los gestos elegidos para sus emociones (Configuración › Animaciones) y los de la categoría «Voz» de tu biblioteca, y luego recupera su pose. La expresión del rostro siempre reacciona.",
+  "Pour chaque émotion : l’expression de son visage et les gestes qu’elle peut faire. Ajoute tes propres animations dans la bibliothèque ci-dessous, puis choisis-les ici avec « ＋ Ajouter… ». Sans geste, seul son visage réagit.": "Para cada emoción: la expresión del rostro y los gestos que puede hacer el personaje. Añade tus propias animaciones a la biblioteca de abajo y elígelas aquí con «＋ Agregar…». Sin gesto, solo reacciona el rostro.",
+  "{n} geste": "{n} gesto",
+  "Montrer cette réaction sur le fond d’écran": "Mostrar esta reacción en el fondo de pantalla",
+  "Intégrée": "Integrada",
+  "Intégrées": "Integradas",
+  "Geste": "Gesto",
+  "Geste (émotions seulement)": "Gesto (solo emociones)"
 }

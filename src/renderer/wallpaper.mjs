@@ -570,7 +570,14 @@ window.codie.on('perf:pause', p => {
 });
 
 const emo = { face: null, target: 0, level: 0, until: 0 };
+// Geste d'une émotion : il passe avant l'animation de parole, sauf si la
+// position de la scène n'autorise pas les gestes.
+function playGesture(id) {
+  if (!motion?.mayReact || motion.current?.id === id) return;
+  playNow(id);
+}
 window.codie.on('emotion', e => {
+  if (e?.gesture) playGesture(e.gesture);
   if (!e?.face) { emo.target = 0; return; }
   if (emo.face && emo.face !== e.face) emo.level = 0;
   emo.face = e.face;

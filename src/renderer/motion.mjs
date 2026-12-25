@@ -313,7 +313,7 @@ export class Motion {
     if (useBuiltin !== undefined) this.useBuiltin = useBuiltin;
   }
 
-  // meta : { id, label, category: idle|greeting|sleepy|talk, weight: 0.5..3 }
+  // meta : { id, label, category: idle|greeting|sleepy|talk|gesture, weight: 0.5..3 }
   addExternal(clip, meta = {}) {
     const action = this.mixer.clipAction(clip);
     const category = meta.category ?? 'idle';

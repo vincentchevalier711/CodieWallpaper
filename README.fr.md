@@ -108,6 +108,7 @@ Chaque animation peut être activée ou désactivée, et a une **catégorie** et
 | **Repos** (`idle`) | Au hasard, toutes les 5 à 15 secondes. |
 | **Salut** (`greeting`) | Quand la souris revient près du personnage, et rarement au hasard. |
 | **Nuit** (`sleepy`) | Seulement entre 23 h et 6 h. |
+| **Geste** (`gesture`) | Seulement comme geste d’une émotion (Réglages › Animations), jamais au hasard. |
 | **Parole** (`talk`) | Quand le Pod commence à parler. |
 
 La catégorie est devinée d’après le nom du fichier : `wave` et `hello` donnent Salut, `yawn` et `sleep` donnent Nuit, `talk` donne Parole. Tu peux la changer ensuite.

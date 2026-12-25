@@ -14,12 +14,13 @@
 //     "animations": [ { "file": "idle_01.fbx", "label": "Se gratter la tête",
 //                       "category": "idle", "weight": 1.5 } ] }
 // Catégories : idle (repos, au hasard), greeting (quand la souris revient),
-// sleepy (la nuit), talk (pendant que le personnage parle).
+// sleepy (la nuit), talk (pendant que le personnage parle), gesture (seulement
+// comme geste d'une émotion, jamais au hasard).
 import fs from 'node:fs';
 import path from 'node:path';
 import { unzipSync } from 'fflate';
 
-export const CATEGORIES = ['idle', 'greeting', 'sleepy', 'talk'];
+export const CATEGORIES = ['idle', 'greeting', 'sleepy', 'talk', 'gesture'];
 const EXT = /\.(vrma|fbx|vmd)$/i;
 
 export class AnimationLibrary {

@@ -46,7 +46,7 @@ export const BASE_SETTINGS = {
   },
   otherToolSlots: 2,
   liveMix: { balance: 40, order: ['events', 'named', 'gameHighlights', 'gameComments', 'chat'], queueMax: 20, quietIntense: true, annoyed: true, threshold: 3, window: 120, style: 'teasing', phrases: '', liveOnly: true },
-  emotions: { enabled: true, detect: 'keywords', intensity: 'normal', cooldown: 10, reactUser: true, reactEvents: true, map: { tired: { on: false, face: 'relaxed', anim: 'auto' }, laugh: { on: true, face: 'happy', anim: 'builtin:b0' } } },
+  emotions: { enabled: true, detect: 'keywords', intensity: 'normal', cooldown: 10, reactUser: true, reactEvents: true, map: { tired: { on: false, face: 'relaxed', anim: 'auto' }, laugh: { on: true, face: 'happy', anims: [{ id: 'lib:pack:regarder-ciel', weight: 2 }, { id: 'builtin:happyBounce', weight: 0.5 }] } } },
   screenShare: {
     watchScreen: true, sourceId: 'screen:1', interval: 25, sensitivity: 8, keepHistory: false, prompt: '',
     twitch: { enabled: false, channel: '', cooldown: 20, batch: 3, minRole: 'all', onlyMentions: false, ignoreCommands: true, ignoreUsers: 'nightbot, streamelements', blockWords: '', userCooldown: 60, attachScreen: true, events: true, nicknames: '', prompt: '' },
@@ -106,7 +106,7 @@ export const STORIES = [
   { id: 'settings-wallpaper', group: 'Réglages', title: 'Fond d’écran', ...settingsPage('wallpaper') },
   { id: 'settings-wallpaper-scene', group: 'Réglages', title: 'Fond d’écran : scène active', ...settingsPage('wallpaper'), settings: { scene: 'demo-scene' } },
   { id: 'settings-animations', group: 'Réglages', title: 'Animations', ...settingsPage('animations') },
-  { id: 'settings-animations-emo', group: 'Réglages', title: 'Animations : émotions (visage)', ...settingsPage('animations'), scrollTo: '#emoTable', wait: 2600 },
+  { id: 'settings-animations-emo', group: 'Réglages', title: 'Animations : émotions (visage et gestes)', ...settingsPage('animations'), scrollTo: '#emoTable', wait: 2600 },
   { id: 'settings-streaming-mix', group: 'Réglages', title: 'Streaming : live gaming', ...settingsPage('streaming'), scrollTo: '#liveMix', wait: 2600 },
   { id: 'settings-streaming-interrupt', group: 'Réglages', title: 'Streaming : quand tu lui coupes la parole', ...settingsPage('streaming'), scrollTo: '#lmInterrupt', wait: 2600, settings: { voiceInput: { enabled: true, interrupt: 'cancel', eventsWait: true } } },
   { id: 'settings-streaming-events', group: 'Réglages', title: 'Streaming : remerciements', ...settingsPage('streaming'), scrollTo: '#streamEvents', wait: 2600 },
