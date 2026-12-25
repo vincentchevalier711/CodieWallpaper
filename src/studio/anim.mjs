@@ -29,17 +29,29 @@ export const frameCount = anim => Math.round(anim.duration * anim.fps);
 export const sortKeys = anim => anim.keys.sort((a, b) => a.t - b.t);
 export const keyAt = (anim, t) => anim.keys.find(k => Math.abs(k.t - t) < 0.5 / anim.fps) ?? null;
 
+// Entrée et sortie libres (secondes), sans boucle : le temps avant la première
+// clé et après la dernière. Le personnage part de sa pose du moment et rejoint
+// la suite pendant ce temps. Une clé à l'image 0 ou à la fin les supprime.
+export function leadOf(anim) {
+  if (anim.loop || !anim.keys.length) return { in: 0, out: 0 };
+  const first = anim.keys[0].t, last = anim.keys.at(-1).t, eps = 0.5 / anim.fps, r = v => Math.round(v * 1e4) / 1e4;
+  const single = anim.keys.length === 1 && first < eps; // une seule clé au début : pose tenue
+  return { in: first > eps && first < anim.duration ? r(first) : 0, out: !single && anim.duration - last > eps ? r(anim.duration - last) : 0 };
+}
+
 // ---- Interpolation ------------------------------------------------------------
 // Hermite à tangentes de Catmull-Rom, clés non régulières.
-function hermite(p0, p1, p2, p3, t0, t1, t2, t3, t) {
+// Au bout d'une entrée ou d'une sortie libre, le mouvement ne s'arrête pas : la
+// tangente suit le segment (open).
+function hermite(p0, p1, p2, p3, t0, t1, t2, t3, t, open = {}) {
   const h = t2 - t1, s = (t - t1) / h;
-  const m1 = p0 === null ? 0 : (p2 - p0) / (t2 - t0) * h;
-  const m2 = p3 === null ? 0 : (p3 - p1) / (t3 - t1) * h;
+  const m1 = p0 === null ? (open.in ? p2 - p1 : 0) : (p2 - p0) / (t2 - t0) * h;
+  const m2 = p3 === null ? (open.out ? p2 - p1 : 0) : (p3 - p1) / (t3 - t1) * h;
   const s2 = s * s, s3 = s2 * s;
   return (2 * s3 - 3 * s2 + 1) * p1 + (s3 - 2 * s2 + s) * m1 + (-2 * s3 + 3 * s2) * p2 + (s3 - s2) * m2;
 }
 
-function lerpArr(vals, times, t, mode, isQuat) {
+function lerpArr(vals, times, t, mode, isQuat, open) {
   const [a0, a1, a2, a3] = vals;
   if (isQuat) {
     // Même hémisphère que a1 pour éviter les retournements.
@@ -51,7 +63,7 @@ function lerpArr(vals, times, t, mode, isQuat) {
   let out;
   if (mode === 'step') out = b1.slice();
   else if (mode === 'linear') { const s = (t - t1) / (t2 - t1); out = b1.map((v, i) => v + (b2[i] - v) * s); }
-  else out = b1.map((v, i) => hermite(b0 ? b0[i] : null, v, b2[i], b3 ? b3[i] : null, t0, t1, t2, t3, t));
+  else out = b1.map((v, i) => hermite(b0 ? b0[i] : null, v, b2[i], b3 ? b3[i] : null, t0, t1, t2, t3, t, open));
   if (isQuat) { const l = Math.hypot(...out) || 1; out = out.map(x => x / l); }
   return out;
 }
@@ -60,22 +72,22 @@ const IDQ = [0, 0, 0, 1];
 // Mélange générique de deux structures de pose (objets imbriqués de tableaux).
 // Les tableaux de longueur 4 sont des quaternions, de longueur 3 des positions,
 // les nombres des poids d'expression.
-function blend(nodes, times, t, mode, path = '') {
+function blend(nodes, times, t, mode, open) {
   const [n0, n1, n2, n3] = nodes;
   if (Array.isArray(n1) || Array.isArray(n2)) {
     const len = (n1 ?? n2).length;
     const def = len === 4 ? IDQ : null;
     const g = n => (Array.isArray(n) ? n : def);
     const a1 = g(n1) ?? n2, a2 = g(n2) ?? n1;
-    return lerpArr([g(n0), a1, a2, g(n3)], times, t, mode, len === 4);
+    return lerpArr([g(n0), a1, a2, g(n3)], times, t, mode, len === 4, open);
   }
   if (typeof n1 === 'number' || typeof n2 === 'number') {
     const v = x => (typeof x === 'number' ? x : 0);
-    return lerpArr([n0 == null ? null : [v(n0)], [v(n1)], [v(n2)], n3 == null ? null : [v(n3)]], times, t, mode, false)[0];
+    return lerpArr([n0 == null ? null : [v(n0)], [v(n1)], [v(n2)], n3 == null ? null : [v(n3)]], times, t, mode, false, open)[0];
   }
   const out = {};
   const keys = new Set([...Object.keys(n1 ?? {}), ...Object.keys(n2 ?? {})]);
-  for (const k of keys) out[k] = blend(nodes.map(n => n?.[k]), times, t, mode, `${path}.${k}`);
+  for (const k of keys) out[k] = blend(nodes.map(n => n?.[k]), times, t, mode, open);
   return out;
 }
 
@@ -116,8 +128,8 @@ export function evaluate(anim, t) {
   // En boucle, la dernière clé rejoint la première à t = D.
   if (k2.t - k1.t < 1e-6) return structuredClone(pick(k1.k));
   const parts = ['body', 'fingers', 'expr'];
-  const out = {};
-  for (const p of parts) out[p] = blend([k0?.k[p] ?? null, k1.k[p], k2.k[p], k3?.k[p] ?? null], times, tt, mode);
+  const out = {}, lead = leadOf(anim), open = { in: lead.in > 0, out: lead.out > 0 };
+  for (const p of parts) out[p] = blend([k0?.k[p] ?? null, k1.k[p], k2.k[p], k3?.k[p] ?? null], times, tt, mode, open);
   return out;
 }
 const pick = k => ({ body: k.body, fingers: k.fingers, expr: k.expr });

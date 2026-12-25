@@ -4,7 +4,7 @@
 // rotations identité : les quaternions canoniques de l'éditeur sont donc
 // écrits tels quels, et three-vrm-animation les reconvertit pour les modèles
 // VRM 0 à la lecture. L'animation est cuite à `rate` images/s (vitesse réelle).
-import { fkAt } from './anim.mjs';
+import { fkAt, leadOf } from './anim.mjs';
 import { EXPRESSIONS } from './anim.mjs';
 import { withBreath } from './breath.mjs';
 
@@ -12,7 +12,7 @@ export function buildVrma(anim, rig, { rate = 30 } = {}) {
   const n = Math.max(2, Math.round(anim.duration * rate) + 1);
   const times = new Float32Array(n);
   for (let i = 0; i < n; i++) times[i] = Math.min(anim.duration, i / rate);
-  const frames = [];
+  const frames = [], lead = leadOf(anim);
   for (let i = 0; i < n; i++) {
     // Le dernier échantillon d'une boucle reprend exactement le premier.
     const t = anim.loop && i === n - 1 ? 0 : times[i];
@@ -94,7 +94,8 @@ export function buildVrma(anim, rig, { rate = 30 } = {}) {
     scenes: [{ nodes: [index.hips, ...usedExpr.map(e => exprIndex[e])] }],
     nodes,
     // extras.loop : le fond d'écran sait s'il doit boucler ou passer à la suite.
-    animations: [{ name: anim.name || 'animation', channels, samplers, extras: { loop: !!anim.loop } }],
+    // extras.lead : entrée et sortie libres, raccordées à la pose du moment.
+    animations: [{ name: anim.name || 'animation', channels, samplers, extras: { loop: !!anim.loop, ...(lead.in || lead.out ? { lead } : {}) } }],
     accessors, bufferViews,
     buffers: [{ byteLength }],
   };

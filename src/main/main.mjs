@@ -512,7 +512,7 @@ const needsWelcome = () => !DEMO && deviceState().paired && !settings.model && !
 function createStudio() {
   setupStudio({
     t, i18n: () => ({ lang: getLanguage(), dict: getDictionary() }),
-    onLibraryChanged: animationsChanged, model: () => settings.model?.vrm ?? null,
+    onLibraryChanged: animationsChanged, model: () => settings.model?.vrm ?? null, emotions: () => emoCfg().map ?? {},
     icon: ICON, hidden: !!process.env.CODIE_WP_HIDDEN,
   });
   openStudio();

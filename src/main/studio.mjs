@@ -14,6 +14,8 @@ import { Readable } from 'node:stream';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { appHome } from '../shared/device.mjs';
 import { AnimationLibrary } from './animations.mjs';
+import { defaultAlive, normalizeAlive } from '../shared/alive.mjs';
+import { VARIANT_LABELS } from '../shared/gestures.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..'); // racine de l'app (app.asar une fois installée)
@@ -54,7 +56,9 @@ let dirty = false;
 let bridge = null; // { server, info }
 const media = new Set();
 const log = m => { fs.mkdirSync(HOME(), { recursive: true }); fs.appendFile(path.join(HOME(), 'editor.log'), `${new Date().toISOString()} ${m}\n`, () => {}); };
-let opts = { t: s => s, i18n: () => ({ lang: 'fr', dict: {} }), onLibraryChanged: () => {}, icon: undefined, model: () => null, hidden: false };
+let opts = { t: s => s, i18n: () => ({ lang: 'fr', dict: {} }), onLibraryChanged: () => {}, icon: undefined, model: () => null, emotions: () => ({}), hidden: false };
+const ALIVE = () => path.join(appHome(), 'alive.json');
+const library = () => new AnimationLibrary(path.join(appHome(), 'animations'));
 
 const FILTERS = () => ({
   model: [{ name: opts.t('Modèle VRM'), extensions: ['vrm', 'glb'] }],
@@ -120,18 +124,49 @@ export function setupStudio(options = {}) {
   ipcMain.handle('ae:poseModel', ok(() => { const b = fs.readFileSync(path.join(STUDIO, 'models', 'pose_landmarker_full.task')); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); }));
   ipcMain.handle('ae:i18n', ok(() => opts.i18n()));
   // Envoi dans la bibliothèque du fond d'écran.
-  ipcMain.handle('ae:toLibrary', ok((name, bytes, category, label) => {
-    const dir = path.join(appHome(), 'animations');
-    fs.mkdirSync(dir, { recursive: true });
-    const lib = new AnimationLibrary(dir);
+  // id : animation déjà envoyée, à remplacer ; sinon un nouveau fichier est créé
+  // sans jamais en écraser un autre qui porterait le même nom.
+  ipcMain.handle('ae:toLibrary', ok((name, bytes, { category, label, id: known, project } = {}) => {
+    const lib = library(), dir = lib.dir;
+    const old = known ? lib.list().find(a => a.id === known && /\.vrma$/i.test(a.id)) : null;
     const safe = String(name).replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').trim().slice(0, 60) || 'animation';
-    const file = path.join(dir, `${safe}.vrma`);
+    let id = old?.id ?? `${safe}.vrma`;
+    for (let i = 2; !old && fs.existsSync(path.join(dir, id)); i++) { id = `${safe} (${i}).vrma`; label = `${name} (${i})`; }
+    const file = old?.file ?? path.join(dir, id);
     fs.writeFileSync(file, Buffer.from(bytes));
     lib.list();
-    const id = `${safe}.vrma`;
-    lib.update(id, { category, label: label || safe });
+    // Ajout automatique : « geste », donc jamais jouée au hasard avant d'être placée.
+    lib.update(id, { category: category ?? old?.category ?? 'gesture', label: label || safe, project });
     opts.onLibraryChanged();
     return { file, id };
+  }));
+  ipcMain.handle('ae:library', ok(() => ({
+    builtin: Object.entries(VARIANT_LABELS).map(([id, label]) => ({ id, label })),
+    items: library().list().map(({ id, file, label, category, enabled, project, pack }) => ({ id, file, label, category, enabled, pack, project: project && fs.existsSync(project) ? project : null, stamp: fs.statSync(file).mtimeMs })),
+  })));
+  ipcMain.handle('ae:importLibrary', ok(file => {
+    const lib = library(), { added, skipped } = lib.import([file]);
+    if (!added.length) throw new Error(skipped[0] ?? 'import impossible');
+    for (const id of added) lib.update(id, { category: 'gesture' });
+    opts.onLibraryChanged();
+    return added;
+  }));
+  // Mode vivant : poses, passages, repos et gestes (alive.json).
+  ipcMain.handle('ae:alive', ok(() => {
+    if (fs.existsSync(ALIVE())) {
+      let saved = null;
+      try { saved = normalizeAlive(JSON.parse(fs.readFileSync(ALIVE(), 'utf8'))); } catch { /* illisible */ }
+      if (saved) return saved;
+      fs.copyFileSync(ALIVE(), `${ALIVE()}.illisible`); // gardé, au lieu d'être écrasé
+    }
+    return defaultAlive({ library: library().list(), emotions: opts.emotions() });
+  }));
+  ipcMain.handle('ae:saveAlive', ok(data => {
+    const a = normalizeAlive(data);
+    if (!a) throw new Error('il faut au moins une pose');
+    fs.writeFileSync(`${ALIVE()}.tmp`, JSON.stringify(a, null, 2));
+    fs.renameSync(`${ALIVE()}.tmp`, ALIVE());
+    return a;
   }));
 }
 
@@ -141,7 +176,10 @@ export function openStudio() {
   dirty = false;
   win = new BrowserWindow({
     width: 1600, height: 960, minWidth: 1100, minHeight: 700,
-    show: false, backgroundColor: '#15161f', title: opts.t('Studio d’animation'),
+    show: false, backgroundColor: '#1c1c22', title: opts.t('Studio d’animation'),
+    // Même barre que les autres fenêtres (main.mjs, modernWindow). Le studio reste
+    // sombre quel que soit le thème de Windows : les boutons sont donc clairs.
+    titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#ececf1', height: 40 },
     autoHideMenuBar: true, icon: opts.icon,
     webPreferences: {
       preload: path.join(STUDIO, 'preload.cjs'), contextIsolation: true, sandbox: false,

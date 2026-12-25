@@ -15,7 +15,7 @@ import { vmdToClip } from './vmd.mjs';
 import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-vrm-animation';
 
 // ---- Pose de repos ----------------------------------------------------------
-const REST = {
+export const REST = {
   hips: [0, 0, 0], spine: [0, 0, 0], chest: [0, 0, 0], upperChest: [0, 0, 0], neck: [0, 0, 0], head: [0, 0, 0],
   leftShoulder: [0, 0, 0], rightShoulder: [0, 0, 0],
   leftUpperArm: [0.05, 0, -1.22], rightUpperArm: [0.05, 0, 1.22],
@@ -28,7 +28,7 @@ const BONES = Object.keys(REST);
 // Une variante : durée, poids de tirage, et pour chaque os une liste de
 // [temps, dx, dy, dz] (décalage par rapport au repos, en radians). Les os
 // absents restent au repos. `face` anime des expressions : [temps, valeur].
-const IDLE_LOOP = {
+export const IDLE_LOOP = {
   duration: 6,
   bones: {
     hips: [[0, 0, 0, 0], [3, 0, 0.03, 0.015], [6, 0, 0, 0]],
@@ -150,7 +150,7 @@ export const VARIANTS = {
 
 const _e = new THREE.Euler(), _q = new THREE.Quaternion();
 
-function sample(keys, t) {
+export function sample(keys, t) {
   if (!keys?.length) return [0, 0, 0];
   if (t <= keys[0][0]) return keys[0].slice(1);
   for (let i = 1; i < keys.length; i++) {
@@ -256,6 +256,9 @@ export async function loadExternalClip(file, buffer, vrm) {
   // Le studio note dans le fichier si l'animation boucle.
   const loop = gltf.parser.json.animations?.[0]?.extras?.loop;
   if (typeof loop === 'boolean') clip.userData = { ...clip.userData, loop };
+  // Entrée et sortie libres (secondes avant la première clé, après la dernière).
+  const lead = gltf.parser.json.animations?.[0]?.extras?.lead;
+  if (lead) clip.userData = { ...clip.userData, lead: { in: Math.min(clip.duration, Math.max(0, Number(lead.in) || 0)), out: Math.min(clip.duration, Math.max(0, Number(lead.out) || 0)) } };
   return clip;
 }
 

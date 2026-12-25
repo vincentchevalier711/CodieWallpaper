@@ -20,7 +20,7 @@ registerStudioScheme();
 
 app.whenReady().then(() => {
   setLanguage(resolveLanguage(settings().language, app.getLocale()));
-  setupStudio({ t, i18n: () => ({ lang: getLanguage(), dict: getDictionary() }), model: () => settings().model?.vrm ?? null, hidden: HIDDEN });
+  setupStudio({ t, i18n: () => ({ lang: getLanguage(), dict: getDictionary() }), model: () => settings().model?.vrm ?? null, emotions: () => settings().emotions?.map ?? {}, hidden: HIDDEN });
   openStudio();
 });
 app.on('window-all-closed', () => app.quit());

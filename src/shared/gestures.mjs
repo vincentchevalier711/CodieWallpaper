@@ -19,6 +19,12 @@ export function gesturesFor(emotion, rule) {
   return own.length || !rule.anims.length ? own : defaults;
 }
 
+// Mouvements intégrés (définis dans renderer/motion.mjs), pour les listes.
+export const VARIANT_LABELS = {
+  lookAround: 'Regarder autour', headTilt: 'Pencher la tête', stretch: 'S’étirer', handsBehindBack: 'Mains dans le dos',
+  weightShift: 'Changer d’appui', wave: 'Faire coucou', yawn: 'Bâiller', doze: 'Somnoler', happyBounce: 'Petit sourire',
+};
+
 export const animationId = id => String(id).replace(/^(builtin|lib):/, '');
 
 // Tire un geste disponible selon sa fréquence, en évitant de répéter le dernier.
