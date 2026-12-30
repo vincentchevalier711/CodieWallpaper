@@ -125,6 +125,20 @@ function fromV1(raw) {
   return { start: raw.start, nodes };
 }
 
+// Replaces the animations of a diagram. fn(id) gives the new identifier, or null: the
+// animation is then removed, and a loop goes back to the standing pose.
+export function mapAnims(alive, fn) {
+  const nodes = (Array.isArray(alive?.nodes) ? alive.nodes : []).map(n => {
+    if (n?.kind === 'loop') { const id = fn(n.pose?.id); return { ...n, pose: id ? { ...n.pose, id } : { id: 'pose:stand', at: null } }; }
+    if (n?.kind === 'play') return { ...n, anim: n.anim ? fn(n.anim) : null };
+    if (n?.kind === 'group') return { ...n, items: (Array.isArray(n.items) ? n.items : []).map(x => ({ ...x, id: fn(x?.id) })).filter(x => x.id) };
+    return n;
+  });
+  return { ...alive, nodes };
+}
+// Every animation of a diagram, once.
+export function animsOf(alive) { const ids = new Set(); mapAnims(alive, id => { if (id) ids.add(id); return id; }); return ids; }
+
 // Starting diagram: standing and kneeling. It takes up the library (according to the
 // old categories) and the gestures chosen before 2.2. t: translation of the names.
 export function defaultAlive({ library = [], emotions = {}, builtin = true, t = s => s } = {}) {

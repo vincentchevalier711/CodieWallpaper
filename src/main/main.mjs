@@ -7,14 +7,16 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Device, appHome, loadDevice, saveDevice, setProtector, listDevices, activateDevice, forgetDevice, renameDevice } from '../shared/device.mjs';
 import * as vault from './vault.mjs';
 import { UpdateService } from './updates.mjs';
+import { latestNews, newsToShow } from '../shared/whats-new.mjs';
 import { discoverPods } from '../shared/discovery.mjs';
 import { exportModel, importLocalVrm, listCustomModels, listLocalVrms } from '../shared/models.mjs';
-import { registerStudioScheme, setupStudio, openStudio } from './studio.mjs';
+import { aliveReplaced, registerStudioScheme, setupStudio, openStudio } from './studio.mjs';
 import { foolPrompt } from '../shared/fool-react.mjs';
 import { attachToDesktop, currentWallpaperPath, desktopStatus, moveInDesktop, squareCorners } from './desktop.mjs';
 import { DesktopWatch } from './desktop-watch.mjs';
 import { SCREENS_DEFAULTS, ScreenRelay, sceneOf, screensConfig, withScene, withoutScene } from './screens.mjs';
 import { AnimationLibrary } from './animations.mjs';
+import { dataUrl, readShipped, readZip, safeName, shippedPacks } from './packs.mjs';
 import { AliveFile } from './alive-file.mjs';
 import { ChatService } from './chat.mjs';
 import { CharacterService } from './character.mjs';
@@ -85,6 +87,7 @@ const DEFAULTS = {
   displayLabel: null,     // name of the chosen monitor, in case its id changes (driver, cable)
   screens: { ...SCREENS_DEFAULTS }, // several screens (Windows): see screens.mjs
   updates: 'auto',        // updates: auto | notify (only warn) | off
+  seenVersion: null,      // last version whose news were shown (or first one installed)
   startAtLogin: false,    // launch at system startup (reflects the system setting)
   floating: false,        // Windows: character in a floating window instead of the wallpaper (Linux: always)
   offsetX: 0.25,          // -1..1, fraction of the width
@@ -159,7 +162,7 @@ function saveSettings() {
   }, 300);
 }
 
-let welcomeWin = null;
+let welcomeWin = null, newsWin = null;
 let wallpaperWin = null, controlWin = null, chatWin = null, charWin = null, editorWin = null, previewView = null, tray = null, desktopMode = null;
 
 // ---- Modern windows -----------------------------------------------------
@@ -175,7 +178,8 @@ const overlay = () => ({
   height: TITLEBAR_H,
 });
 const modernWindows = new Set();
-function modernWindow(opts) {
+// inactive: shown without taking the focus (nobody asked for it).
+function modernWindow({ inactive = false, ...opts }) {
   const dark = nativeTheme.shouldUseDarkColors;
   const win = new BrowserWindow({
     show: false,
@@ -198,7 +202,7 @@ function modernWindow(opts) {
       if (level >= 2) fs.appendFileSync(path.join(appHome(), 'wallpaper.log'), `${new Date().toISOString()} [${opts.title} ${level}] ${message} (${path.basename(source || '')}:${line})\n`);
     });
   }
-  else win.once('ready-to-show', () => win.show());
+  else win.once('ready-to-show', () => (inactive ? win.showInactive() : win.show()));
   return win;
 }
 nativeTheme.on('updated', () => {
@@ -655,6 +659,29 @@ function createWelcome() {
 }
 // To be shown as long as no character has been chosen nor the welcome dismissed.
 const needsWelcome = () => !DEMO && deviceState().paired && !settings.model && !settings.welcomeDone;
+
+// What's new, after an update (texts: src/shared/whats-new.mjs) or from the settings.
+let newsShown = [];
+function createNews(news, { inactive = false } = {}) {
+  if (newsWin) { newsWin.show(); newsWin.focus(); return; }
+  newsShown = news;
+  newsWin = modernWindow({ width: 720, height: 780, minWidth: 480, minHeight: 440, title: t('Nouveautés'), inactive });
+  newsWin.loadFile(R('whats-new.html'));
+  newsWin.on('closed', () => { newsWin = null; });
+}
+// Once per version. During a game or a stream, it waits for the end.
+function announceNews() {
+  if (DEMO || SHOTS) return;
+  const current = app.getVersion(), news = newsToShow({ seen: settings.seenVersion, current, firstLaunch: FIRST_LAUNCH });
+  const seen = () => { if (settings.seenVersion !== current) { settings = { ...settings, seenVersion: current }; saveSettings(); } };
+  if (!news.length) return seen();
+  const attempt = () => {
+    if (game.active || share.status.enabled || ['fullscreen', 'app', 'appGpu', 'gpu', 'locked'].includes(perf.decision.reason)) { setTimeout(attempt, 60e3); return; }
+    createNews(news, { inactive: true });
+    seen();
+  };
+  setTimeout(attempt, 5000); // time to notice a game already running
+}
 
 // Character animation studio (src/main/studio.mjs).
 function createStudio() {
@@ -1844,10 +1871,7 @@ ipcMain.handle('animations:pick', ok(async () => {
     properties: ['openFile', 'multiSelections'],
     filters: [{ name: t('Animations (.vrma, .fbx, .vmd, pack .zip)'), extensions: ['vrma', 'fbx', 'vmd', 'zip'] }],
   });
-  if (r.canceled) return null;
-  const res = library.import(r.filePaths);
-  animationsChanged();
-  return res;
+  return r.canceled ? null : r.filePaths;
 }));
 ipcMain.handle('animations:status', ok((id, st) => {
   library.status[id] = st;
@@ -1858,6 +1882,43 @@ ipcMain.handle('animations:report', ok(list => { animationList = list; controlWi
 ipcMain.handle('animations:get', ok(() => animationList));
 ipcMain.handle('animations:play', ok(id => { toWalls('animations:play', id); obsChar.emit('animations:play', id); }));
 ipcMain.handle('alive:get', ok(() => aliveFile.load()));
+ipcMain.handle('alive:status', ok(() => aliveFile.status()));
+// Animation packs: shipped (src/packs), imported (library) and to be shared (.zip).
+const words = { t: s => t(s) };
+const findPack = ({ source, pack, file }) => (file ? readZip(file) : source ? readShipped(source, words) : library.packs().find(p => p.pack === pack));
+const useAlive = (diagram, name) => { aliveFile.replace(diagram, name); aliveReplaced(); aliveChanged(); };
+ipcMain.handle('packs:list', ok(() => {
+  const mine = library.packs(), show = p => ({ ...p, image: p.image ? pathToFileURL(p.image).href : null });
+  return [
+    ...shippedPacks(words).map(p => { const have = mine.find(m => m.source === p.source); return { ...show(p), shipped: true, pack: have?.pack ?? null, update: !!have && (have.version ?? 0) < p.version }; }),
+    ...mine.filter(p => !p.source?.startsWith('app:')).map(show),
+  ];
+}));
+ipcMain.handle('packs:inspect', ok(file => { const p = readZip(file); return { ...p.info, file, count: p.files.length, hasAlive: !!p.alive, image: p.image && dataUrl(p.image), plain: !p.source && !p.alive && !p.image }; }));
+// which: { source } shipped, { file } .zip, { pack } already in the library (its diagram only).
+ipcMain.handle('packs:use', ok((which, { alive = false } = {}) => {
+  const p = findPack(which);
+  if (!p) throw new Error('pack introuvable');
+  const r = which.pack ? { pack: which.pack, name: p.name, added: [], updated: [], kept: [], old: [] } : library.install(p);
+  if (r.added.length || r.kept.length || !which.pack) animationsChanged();
+  // The diagram of this pack, left as it was, follows its new version.
+  const now = aliveFile.status(), follows = !which.pack && now.kind === 'pack' && now.pack === r.name;
+  const diagram = alive || follows ? library.packAlive(r.pack) : null;
+  if (alive && !diagram) throw new Error('ce pack n’a pas de mode Vivant');
+  if (diagram) useAlive(diagram, r.name);
+  const removed = library.prune(r.old, aliveFile.used());
+  if (removed.length) animationsChanged();
+  return { name: r.name, added: r.added.length, updated: r.updated.length, removed: removed.length, kept: r.kept.length, alive: !!diagram };
+}));
+ipcMain.handle('packs:exportInfo', ok(() => library.exportInfo(aliveFile.load())));
+ipcMain.handle('packs:export', ok(async ({ image, ...o }) => {
+  const { bytes, count } = library.exportPack({ ...o, image: image ? new Uint8Array(image) : null }, aliveFile.load());
+  const r = await dialog.showSaveDialog(controlWin, { filters: [{ name: t('Pack d’animations (.zip)'), extensions: ['zip'] }], defaultPath: path.join(app.getPath('documents'), `${safeName(o.name)}.zip`) });
+  if (r.canceled) return null;
+  fs.writeFileSync(r.filePath, bytes);
+  return { file: r.filePath, count };
+}));
+for (const action of ['reset', 'restore']) ipcMain.handle(`alive:${action}`, ok(() => { aliveFile[action](); aliveReplaced(); aliveChanged(); return aliveFile.status(); }));
 ipcMain.handle('animations:openFolder', ok(() => shell.openPath(ANIM_DIR())));
 
 ipcMain.handle('device:pairRequest', ok(async host => {
@@ -2109,6 +2170,11 @@ ipcMain.handle('lights:saved', ok(() => { controlWin?.webContents.send('lights:s
 ipcMain.handle('updates:status', ok(() => updates.status));
 ipcMain.handle('updates:check', ok(() => updates.check('manual')));
 ipcMain.handle('updates:install', ok(() => updates.install()));
+ipcMain.handle('news:get', ok(() => ({
+  version: app.getVersion(), news: newsShown,
+  covers: newsShown.some(n => n.items.some(i => i.packs)) ? shippedPacks(words).map(p => ({ name: p.name, image: pathToFileURL(p.image).href })) : [],
+})));
+ipcMain.handle('news:open', ok(() => createNews(latestNews(app.getVersion()))));
 ipcMain.handle('app:info', ok(() => ({ version: app.getVersion(), home: appHome(), electron: process.versions.electron, packaged: app.isPackaged })));
 ipcMain.handle('app:openFolder', ok(() => shell.openPath(appHome())));
 ipcMain.handle('perf:pickApp', ok(async () => {
@@ -2208,6 +2274,7 @@ app.whenReady().then(async () => {
   if (startScene) openSceneFile(startScene);
   if (needsWelcome() || process.env.CODIE_WP_WELCOME) createWelcome();
   else if (!deviceState().paired || !settings.model) createControl();
+  announceNews();
   if (process.env.CODIE_WP_CHAT) createChat();
   if (process.env.CODIE_WP_STUDIO) createStudio();
   if (process.env.CODIE_WP_FOOL) createFool();

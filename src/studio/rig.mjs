@@ -249,8 +249,11 @@ export class Rig {
     const cosA = THREE.MathUtils.clamp((l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist), -1, 1);
     const E = A.clone().addScaledVector(d, l1 * cosA).addScaledVector(n, l1 * Math.sqrt(1 - cosA * cosA));
     const End = A.clone().addScaledVector(d, dist);
-    const Wroot = aim(this.offset[c.mid], c.pole, E.clone().sub(A), n);
-    const Wmid = aim(this.offset[c.end], c.pole, End.clone().sub(E), n);
+    // Front of each bone in the flexion plane, from the angle and not from n: on a limb
+    // folded past 90° from the root-target line, n would turn the bone around.
+    const front = v => { const u = v.clone().normalize(); return n.clone().multiplyScalar(u.dot(d)).addScaledVector(d, -u.dot(n)); };
+    const Wroot = aim(this.offset[c.mid], c.pole, E.clone().sub(A), front(E.clone().sub(A)));
+    const Wmid = aim(this.offset[c.end], c.pole, End.clone().sub(E), front(End.clone().sub(E)));
     const parentW = w.rot[this.parent[c.root]];
     fk.r[c.root] = arr(parentW.clone().invert().multiply(Wroot));
     fk.r[c.mid] = arr(Wroot.clone().invert().multiply(Wmid));

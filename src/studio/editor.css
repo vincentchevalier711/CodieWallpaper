@@ -154,7 +154,7 @@ button.on .muted { color: #ffffffc0; }
 .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 4px; }
 #tl { width: 100%; height: 80px; display: block; cursor: pointer; border-radius: 6px; background: #17171c; }
 
-.modal { position: fixed; inset: 0; background: #0008; display: grid; place-items: center; z-index: 30; }
+.modal { position: fixed; inset: 0; background: #0008; display: grid; place-items: center; z-index: 38; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; width: 420px; display: flex; flex-direction: column; gap: 8px; }
 .card label { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 8px; }
 .toast { position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); background: #000d; padding: 8px 16px; border-radius: 8px; z-index: 40; max-width: 70vw; }
@@ -164,6 +164,14 @@ button.on .muted { color: #ffffffc0; }
 .dd-panel.menu { width: 240px; padding: 5px; gap: 0; }
 .dd-panel.menu button { text-align: left; background: transparent; border: 0; padding: 6px 10px; }
 .dd-panel.menu button:hover { background: #ffffff14; }
+
+/* Library in the title bar, and foldable groups. */
+.dd-panel.pick { width: 320px; height: min(70vh, 640px); }
+.list details > summary { display: flex; justify-content: space-between; padding: 6px 8px; cursor: pointer; position: sticky; top: 0; background: #17171c; }
+.list details > summary::before { content: "▸"; margin-right: 6px; }
+.list details[open] > summary::before { content: "▾"; }
+.list details > summary span { flex: 1; }
+.list details > .item { overflow: hidden; text-overflow: ellipsis; }
 
 /* Sequencing (Animation mode). */
 .link-row { display: grid; grid-template-columns: 62px 1fr; align-items: center; gap: 6px; margin-top: 5px; font-size: 12px; }
@@ -194,7 +202,7 @@ button.on .muted { color: #ffffffc0; }
 #inspector .fields .pair input[type=number] { width: 54px; }
 .drop { border: 1px dashed transparent; border-radius: 8px; }
 .drop.over { border-color: var(--accent); background: #8a7dff1f; }
-.chip { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 2px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; margin-top: 4px; font-size: 12px; }
+.chip { display: grid; grid-template-columns: auto 1fr repeat(3, auto); align-items: center; gap: 2px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; margin-top: 4px; font-size: 12px; }
 .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chip select { border: 0; background: transparent; color: var(--muted); font-size: 11px; padding: 2px 0; }
 .chip .legs { grid-column: 2 / -1; color: var(--muted); font-size: 11px; margin: 0 0 3px; }

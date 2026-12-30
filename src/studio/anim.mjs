@@ -75,13 +75,14 @@ function lerpArr(vals, times, t, mode, isQuat, open) {
 const IDQ = [0, 0, 0, 1];
 // Generic blend of two pose structures (nested objects of arrays).
 // Arrays of length 4 are quaternions, of length 3 positions, numbers are expression
-// weights.
+// weights. A null neighbour (n0, n3) means "no key on that side": it must stay null down
+// to the bones, for a flat tangent. A bone missing from an existing key is at rest.
 function blend(nodes, times, t, mode, open) {
   const [n0, n1, n2, n3] = nodes;
   if (Array.isArray(n1) || Array.isArray(n2)) {
     const len = (n1 ?? n2).length;
     const def = len === 4 ? IDQ : null;
-    const g = n => (Array.isArray(n) ? n : def);
+    const g = n => (Array.isArray(n) ? n : n === null ? null : def);
     const a1 = g(n1) ?? n2, a2 = g(n2) ?? n1;
     return lerpArr([g(n0), a1, a2, g(n3)], times, t, mode, len === 4, open);
   }
@@ -91,7 +92,7 @@ function blend(nodes, times, t, mode, open) {
   }
   const out = {};
   const keys = new Set([...Object.keys(n1 ?? {}), ...Object.keys(n2 ?? {})]);
-  for (const k of keys) out[k] = blend(nodes.map(n => n?.[k]), times, t, mode, open);
+  for (const k of keys) out[k] = blend(nodes.map(n => (n === null ? null : n?.[k])), times, t, mode, open);
   return out;
 }
 
@@ -137,7 +138,7 @@ export function evaluate(anim, t) {
   if (k2.t - k1.t < 1e-6) return structuredClone(pick(k1.k));
   const parts = ['body', 'fingers', 'expr'];
   const out = {};
-  for (const p of parts) out[p] = blend([k0?.k[p] ?? null, k1.k[p], k2.k[p], k3?.k[p] ?? null], times, tt, mode, open);
+  for (const p of parts) out[p] = blend([k0 ? k0.k[p] : null, k1.k[p], k2.k[p], k3 ? k3.k[p] : null], times, tt, mode, open);
   return out;
 }
 const pick = k => ({ body: k.body, fingers: k.fingers, expr: k.expr });
@@ -206,25 +207,31 @@ export function analyze(anim, rig, { from = 0, to = anim.duration, rate = 60 } =
 // ---- Key reduction -----------------------------------------------------
 // Removes the keys that interpolation recovers within `tolDeg` degrees.
 export function reduceKeys(anim, rig, tolDeg = 2) {
-  const tol = THREE.MathUtils.degToRad(tolDeg);
+  const tol = THREE.MathUtils.degToRad(tolDeg), all = anim.keys, bones = rig.order;
+  if (all.length < 3) return 0;
+  const refs = all.map(k => ({ fk: anim.mode === 'ik' ? rig.solve(k.body) : k.body, fingers: k.fingers, expr: k.expr ?? {} }));
   const err = (a, b) => {
-    let m = 0;
-    for (const bone of rig.order) m = Math.max(m, qa(a.fk.r?.[bone] ?? a.fingers?.[bone]).angleTo(qa(b.fk.r?.[bone] ?? b.fingers?.[bone])));
-    const dp = va(a.fk.hp).distanceTo(va(b.fk.hp));
-    return Math.max(m, dp * 5); // 1 cm ~ 3°
+    let m = va(a.fk.hp).distanceTo(va(b.fk.hp)) * 5; // 1 cm ~ 3°
+    for (const bone of bones) m = Math.max(m, qa(a.fk.r?.[bone] ?? a.fingers?.[bone]).angleTo(qa(b.fk.r?.[bone] ?? b.fingers?.[bone])));
+    for (const e of new Set([...Object.keys(a.expr), ...Object.keys(b.expr ?? {})])) m = Math.max(m, Math.abs((a.expr[e] ?? 0) - (b.expr?.[e] ?? 0)) * tol * 10); // 10 % of an expression
+    return m;
   };
-  let removed = 0;
-  for (let changed = true; changed;) {
-    changed = false;
-    for (let i = 1; i < anim.keys.length - 1; i++) {
-      const k = anim.keys[i];
-      const ref = { fk: anim.mode === 'ik' ? rig.solve(k.body) : k.body, fingers: k.fingers };
-      anim.keys.splice(i, 1);
-      const got = fkAt(anim, rig, k.t);
-      if (err(ref, got) <= tol) { removed++; changed = true; i--; } else anim.keys.splice(i, 0, k);
+  // Starts from both ends and puts back the worst key of each gap until every original
+  // key is within the tolerance: the errors cannot add up.
+  const kept = new Set([0, all.length - 1]);
+  for (let missing = true; missing;) {
+    missing = false;
+    anim.keys = all.filter((_, i) => kept.has(i));
+    let worst = -1, max = tol;
+    const add = [];
+    for (let i = 1; i < all.length; i++) {
+      if (kept.has(i)) { if (worst > 0) add.push(worst); worst = -1; max = tol; continue; }
+      const e = err(refs[i], fkAt(anim, rig, all[i].t));
+      if (e > max) { max = e; worst = i; }
     }
+    for (const i of add) { kept.add(i); missing = true; }
   }
-  return removed;
+  return all.length - anim.keys.length;
 }
 
 // ---- Smoothing --------------------------------------------------------------------

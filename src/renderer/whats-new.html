@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src 'self' file: data:; style-src 'self' 'unsafe-inline'">
+<title>Nouveautés</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="whats-new.css">
+</head>
+<body>
+<div class="titlebar-bg"></div>
+<header class="titlebar"><span class="title">Codie Wallpaper</span></header>
+<main>
+  <h1>Quoi de neuf ?</h1>
+  <p class="muted" id="version" translate="no"></p>
+  <div id="news"></div>
+</main>
+<footer>
+  <button id="notesBtn" class="ghost">Toutes les nouveautés sur GitHub</button>
+  <span class="spacer"></span>
+  <button id="closeBtn" class="primary">C’est parti</button>
+</footer>
+<script type="module" src="whats-new.mjs"></script>
+</body>
+</html>

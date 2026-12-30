@@ -5,8 +5,9 @@
 // Free entry (leadIn > 0): the first key is not at frame 0. The pose displayed at
 // that instant serves as frame 0 and reaches that key in time. Free exit (leadOut):
 // after the last key, the character is already joining what follows.
+import { propsAt, reverseProps } from './props.mjs';
 import * as THREE from 'three';
-import { util, isFinger, PARENT, FINGER_BONES } from '../studio/rig.mjs';
+import { aim, util, isFinger, PARENT, FINGER_BONES } from '../studio/rig.mjs';
 import { withBreath } from '../studio/breath.mjs';
 import { handRotations, PRESETS } from '../studio/hands.mjs';
 import { VARIANTS, IDLE_LOOP, REST, sample, clipLoops } from './motion.mjs';
@@ -190,12 +191,26 @@ function place(rig, pose, targets) {
   return pose;
 }
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
+// Legs given by directions (canonical frame), whatever the proportions of the model.
+// legs: { side: { thigh, shin, toes, sole } }; toes: direction of the foot, sole: where
+// its top faces (null: pointed foot, in line with the shin).
+function legsAlong(rig, pose, legs) {
+  const W = {}, Y = V(0, 1, 0), Z = V(0, 0, 1);
+  for (const side of ['left', 'right']) {
+    const { thigh, shin, toes = null, top = null } = legs[side], t = V(...thigh).normalize(), s = V(...shin).normalize();
+    W[`${side}UpperLeg`] = aim(rig.offset[`${side}LowerLeg`], Z, t, s.clone().negate());
+    W[`${side}LowerLeg`] = aim(rig.offset[`${side}Foot`], Z, s, t);
+    W[`${side}Foot`] = aim(Z, Y, toes ? V(...toes) : s, top ? V(...top) : t);
+  }
+  pose.fk = rig.setWorldRotations(pose.fk, W);
+  return pose;
+}
 
 // Provided base poses, computed from the model's proportions.
 export const POSES = {
   stand: { label: 'Debout' },
   kneel: {
-    label: 'À genoux',
+    label: 'Assise sur les talons',
     build(rig) {
       const p = restPose(rig);
       Object.assign(p.fk.r, {
@@ -216,14 +231,66 @@ export const POSES = {
     build(rig) {
       const p = restPose(rig);
       Object.assign(p.fk.r, {
-        leftUpperLeg: eq(-2.2, 0, 0.05), rightUpperLeg: eq(-2.2, 0, -0.05),
-        leftLowerLeg: eq(1.75, 0, 0), rightLowerLeg: eq(1.75, 0, 0), leftFoot: eq(0.35, 0, 0), rightFoot: eq(0.35, 0, 0),
-        spine: eq(0.16, 0, 0), chest: eq(0.1, 0, 0), head: eq(-0.12, 0, 0),
+        hips: eq(-0.1, 0, 0), spine: eq(0.2, 0, 0), chest: eq(0.12, 0, 0), head: eq(-0.12, 0, 0),
       });
-      ground(rig, p, { hips: rig.legLength * 0.1, leftFoot: rig.rest.leftFoot[1] });
+      // Buttocks and feet both on the floor: the knees follow.
+      const L = rig.legLength, ik = rig.ikFromFk(p.fk);
+      ik.hips.p = [0, L * 0.195, ik.hips.p[2]];
+      for (const [side, m] of [['left', 1], ['right', -1]]) {
+        ik[`${side}Foot`] = { p: [0.115 * L * m, rig.rest.leftFoot[1], 0.5 * L], q: [0, 0, 0, 1] };
+        ik[`${side}Knee`] = [0.14 * L * m, 2 * L, 0.6 * L];
+      }
+      p.fk = rig.solve(ik);
       return place(rig, p, (side, w, m, k) => ({
         hand: w[`${side}LowerLeg`].clone().add(V(-0.015 * m, 0.055 * k, 0.02 * k)),
         turn: [0.5, -1.2 * m, -0.15 * m], elbow: w[`${side}LowerArm`].clone().add(V(0.3 * m, -0.2, -0.1)),
+      }));
+    },
+  },
+  kneelUp: {
+    label: 'À genoux, buste droit',
+    build(rig) {
+      // Heels up, toes bent: only the toes and the ball of the foot touch the floor.
+      const p = restPose(rig), heel = 1.36, leg = m => ({ thigh: [0.1 * m, -1, 0.03], shin: [0.05 * m, 0.17, -1], toes: [0, -Math.sin(heel), Math.cos(heel)], top: [0, Math.cos(heel), Math.sin(heel)] });
+      legsAlong(rig, p, { left: leg(1), right: leg(-1) });
+      for (const b of ['leftToes', 'rightToes']) if (rig.has.has(b)) p.fk.r[b] = eq(-1.15, 0, 0);
+      const c = rig.legLength * 0.06;
+      return ground(rig, p, { leftLowerLeg: c, leftToes: c * 0.45 });
+    },
+  },
+  sitSide: {
+    label: 'Assise, jambes sur le côté',
+    build(rig) {
+      const p = restPose(rig);
+      Object.assign(p.fk.r, { hips: eq(0, 0.12, -0.06), spine: eq(0.05, -0.04, 0.05), chest: eq(0.03, -0.04, 0.03), head: eq(0, -0.04, -0.02) });
+      legsAlong(rig, p, {
+        // Relaxed ankles: without `toes`, the foot would carry on past the line of the shin.
+        left: { thigh: [0.62, -0.1, 0.8], shin: [-0.93, -0.06, -0.12], toes: [-0.85, 0, 0.53], top: [0.93, 0.06, 0.12] },
+        right: { thigh: [-0.12, -0.06, 1], shin: [-0.62, -0.1, -0.8], toes: [-0.95, 0, 0.22], top: [0.62, 0.1, 0.8] },
+      });
+      const c = rig.legLength * 0.06;
+      ground(rig, p, { hips: rig.legLength * 0.12, leftLowerLeg: c, rightLowerLeg: c, leftFoot: c, rightFoot: c, leftToes: c * 0.45, rightToes: c * 0.45 });
+      return place(rig, p, (side, w, m, k) => ({
+        hand: w[`${side}UpperLeg`].clone().lerp(w[`${side}LowerLeg`], side === 'left' ? 0.5 : 0.62).add(V(0, 0.09 * k, 0)),
+        turn: [0.2, -1.2 * m, -0.05 * m], elbow: w[`${side}LowerArm`].clone().add(V(0.25 * m, 0, -0.3)),
+      }));
+    },
+  },
+  sitCross: {
+    label: 'Assise en tailleur',
+    build(rig) {
+      const p = restPose(rig);
+      Object.assign(p.fk.r, { hips: eq(-0.08, 0, 0), spine: eq(0.1, 0, 0), chest: eq(0.06, 0, 0), head: eq(-0.04, 0, 0) });
+      legsAlong(rig, p, {
+        // Feet rest on their outer edge, at a right angle to the shin (as when standing), not in line with it.
+        left: { thigh: [0.76, 0.1, 0.64], shin: [-0.93, -0.22, -0.31], toes: [-0.38, 0, 0.92], top: [0.93, 0.22, 0.31] },
+        right: { thigh: [-0.72, 0.1, 0.69], shin: [0.95, -0.22, 0.2], toes: [-0.1, 0, 0.99], top: [-0.95, 0.22, -0.2] },
+      });
+      const c = rig.legLength * 0.06;
+      ground(rig, p, { hips: rig.legLength * 0.12, leftLowerLeg: c, rightLowerLeg: c, leftFoot: c, rightFoot: c, leftToes: c, rightToes: c });
+      return place(rig, p, (side, w, m, k) => ({
+        hand: w[`${side}UpperLeg`].clone().lerp(w[`${side}LowerLeg`], 0.78).add(V(-0.02 * m, 0.08 * k, 0.01)),
+        turn: [0.3, -0.95 * m, -0.1 * m], elbow: w[`${side}LowerArm`].clone().add(V(0.28 * m, 0, -0.2)),
       }));
     },
   },
@@ -297,18 +364,49 @@ export function clipTake(clip, vrm, rig, expressions) {
   action.stop(); mixer.uncacheRoot(vrm.scene); restore(before);
   const lead = clip.userData?.lead;
   return {
-    duration: D, loops: clipLoops(clip), leadIn: lead?.in ?? 0, leadOut: lead?.out ?? 0,
+    duration: D, loops: clipLoops(clip), leadIn: lead?.in ?? 0, leadOut: lead?.out ?? 0, upper: !!clip.userData?.upper, props: clip.userData?.props,
     poseAt(t) {
       const x = Math.min(n, Math.max(0, t * rate)), i = Math.min(n - 1, Math.floor(x));
       return x === i || n === 0 ? frames[i] : lerpPose(frames[i], frames[i + 1], x - i);
     },
   };
 }
-export const reverseTake = k => ({ ...k, leadIn: k.leadOut, leadOut: k.leadIn, offsets: undefined, poseAt: t => k.poseAt(k.duration - t) });
+export const reverseTake = k => ({ ...k, leadIn: k.leadOut, leadOut: k.leadIn, offsets: undefined, props: reverseProps(k.props, k.duration), poseAt: t => k.poseAt(k.duration - t) });
 
-// Applies a movement on top of a base pose: offsets (built-in movements), or upper
-// body only (files, if requested).
-export function layerTake(take, base, { upper = false } = {}) {
+// Same legs, within 0.4 rad?
+function sameLegs(a, b) {
+  return LEGS.every(k => k.endsWith('Foot') || 2 * Math.acos(Math.min(1, Math.abs((a.fk.r[k] ?? IDQ).reduce((n, v, i) => n + v * (b.fk.r[k] ?? IDQ)[i], 0)))) < 0.4);
+}
+// Gesture made standing, replayed in another posture: hips and legs stay in place, the
+// lean of the hips moves up into the spine, and an arm only leaves the posture (hands on
+// the knees…) as far as the gesture lifts it from rest. So one file serves everywhere.
+// Rest of an arm: hanging, or the pose the gesture starts from and comes back to (hand on
+// the hip, in a pocket…).
+function adaptTake(take, under, rig) {
+  const rest = restPose(rig), ARM = side => ['Shoulder', 'UpperArm', 'LowerArm', 'Hand'].map(b => side + b);
+  const first = take.poseAt(0).fk.r, last = take.poseAt(take.duration).fk.r, ends = !take.leadIn && !take.leadOut;
+  const from = Object.fromEntries(SIDES.map(s => [s, ends && ARM(s).every(b => !first[b] || qa(first[b]).angleTo(qa(last[b])) < 0.1) ? first : rest.fk.r]));
+  const off = (r, side, b) => qa(r[side + b]).angleTo(qa(from[side][side + b]));
+  return {
+    ...take,
+    poseAt(t) {
+      const b = under(t), p = take.poseAt(t), r = { ...p.fk.r }, fingers = { ...p.fingers };
+      for (const k of LOWER) r[k] = b.fk.r[k] ?? IDQ;
+      if (r.spine) r.spine = arr(qa(b.fk.r.spine).multiply(qa(p.fk.r.hips)).multiply(qa(p.fk.r.spine)));
+      for (const side of SIDES) {
+        const w = smooth((Math.max(off(r, side, 'UpperArm'), off(r, side, 'LowerArm')) - 0.15) / 0.5);
+        for (const k of ARM(side)) if (r[k]) r[k] = slerp(b.fk.r[k], r[k], w);
+        for (const k of Object.keys(fingers)) if (k.startsWith(side)) fingers[k] = slerp(b.fingers[k], fingers[k], w);
+      }
+      return { fk: { hp: b.fk.hp, r }, fingers, expr: p.expr };
+    },
+  };
+}
+
+// Applies a movement on top of a base pose: offsets (built-in movements), upper body
+// only (files, if requested), or adapted by itself when the file allows it (take.upper)
+// and the posture is not the one it was made in.
+export function layerTake(take, base, { upper = false, rig = null } = {}) {
   const under = t => base.poseAt(base.loops ? t % base.duration : t);
   if (take.offsets) return {
     ...take,
@@ -318,6 +416,7 @@ export function layerTake(take, base, { upper = false } = {}) {
       return { fk: { hp: b.fk.hp, r }, fingers: b.fingers, expr: { ...b.expr, ...o.expr } };
     },
   };
+  if (take.upper && rig && !sameLegs(take.poseAt(take.leadIn), base.poseAt(0))) return adaptTake(take, under, rig);
   if (!upper) return take;
   return {
     ...take,
@@ -366,7 +465,9 @@ export class PosePlayer {
     this.ended = true;
     return true;
   }
+  // Objects held at this moment.
+  get props() { return propsAt(this.take?.props, this.t); }
   // End of the take left to the joining with what follows.
   get tail() { const k = this.take; return k.auto ? 0 : k.leadOut > 0 ? k.leadOut : Math.min(FADE, k.duration / 3); }
 }
-export { moment, isFinger };
+export { moment, isFinger, fitLegs };

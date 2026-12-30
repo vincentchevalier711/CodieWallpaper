@@ -185,6 +185,14 @@
 <div class="page" data-page="animations">
   <h1>Animations</h1>
   <p class="lead">Ce que fait ton personnage : ses poses, ses petits gestes et ses réactions.</p>
+  <section id="packs">
+    <h2>Packs d’animations</h2>
+    <p class="help">Chaque pack donne une personnalité à ton personnage. Clique dessus pour prendre ses animations, ou tout son mode Vivant.</p>
+    <div class="pack-cards" id="packList"></div>
+    <div class="row"><button id="animImport">Importer…</button><button id="packExport" class="ghost">Exporter mon pack…</button></div>
+    <p class="help" id="aliveState"></p>
+    <div class="row"><button id="aliveRestore" class="ghost" hidden>↩ Reprendre mon diagramme</button><button id="aliveReset" class="ghost">↺ Remettre le diagramme de base</button></div>
+  </section>
   <section>
     <h2>Studio d’animation</h2>
     <p class="help">Tout se règle dans un diagramme : ce qu’elle fait au repos, quand elle change de pose, et ses gestes pour chaque émotion, pour te saluer ou pendant qu’elle parle. Tu peux aussi y créer tes propres animations.</p>
@@ -215,8 +223,8 @@
   </section>
   <section id="library">
   <h2>Mes animations</h2>
-  <p class="muted">Les animations officielles du Pod ne sont pas incluses. Ajoute des fichiers <b>.vrma</b>, <b>.fbx</b> (Mixamo, « Without Skin »), <b>.vmd</b> (MikuMikuDance) ou des packs <b>.zip</b> partagés par la communauté : glisse-les ici ou utilise le bouton. Une animation ajoutée ne se joue qu’une fois placée dans le diagramme du studio.</p>
-  <div class="row"><button id="animImport">Importer…</button><button id="animFolder" class="ghost">Ouvrir le dossier</button></div>
+  <p class="muted">Les animations officielles du Pod ne sont pas incluses. Ajoute des fichiers <b>.vrma</b>, <b>.fbx</b> (Mixamo, « Without Skin »), <b>.vmd</b> (MikuMikuDance) ou des packs <b>.zip</b> partagés par la communauté : glisse-les ici ou utilise le bouton « Importer… » en haut de la page. Une animation ajoutée ne se joue qu’une fois placée dans le diagramme du studio.</p>
+  <div class="row"><button id="animFolder" class="ghost">Ouvrir le dossier</button></div>
   <div id="animList"></div>
 </section>
 </div>
@@ -679,13 +687,51 @@
   <section>
     <h2>À propos</h2>
     <dl class="kv" id="aboutInfo" translate="no"></dl>
-    <div class="row"><button id="openFolder" class="ghost">Ouvrir le dossier des données</button></div>
+    <div class="row"><button id="newsBtn" class="ghost">Quoi de neuf ?</button> <button id="openFolder" class="ghost">Ouvrir le dossier des données</button></div>
     <p class="muted small">Application communautaire non officielle : elle n’est ni développée ni soutenue par CODE27.</p>
   </section>
 </div>
 
   </main>
 </div>
+<dialog id="packDlg" class="pack-dlg">
+  <div class="cols">
+    <div id="packCover"></div>
+    <div>
+      <h2 id="packName" translate="no"></h2>
+      <p class="muted small" id="packInfo" translate="no"></p>
+      <p id="packDesc" translate="no"></p>
+      <p class="muted small" id="packCredits" translate="no"></p>
+      <p class="pack-update" id="packUpdate" hidden>Une nouvelle version de ce pack est disponible. Les animations que tu as modifiées seront gardées.</p>
+      <button class="choice" id="packAnims"><b>Animations seulement</b><span>Elles rejoignent ta bibliothèque. Ton mode Vivant ne change pas : tu les places toi-même dans le studio.</span></button>
+      <button class="choice" id="packAlive"><b id="packAliveTitle"></b><span id="packAliveHelp"></span></button>
+      <p class="help" id="packNoAlive" hidden>Ce pack est déjà dans ta bibliothèque, et il n’a pas de mode Vivant.</p>
+      <div class="row end"><button class="ghost" data-close>Fermer</button></div>
+    </div>
+  </div>
+</dialog>
+<dialog id="exportDlg" class="pack-dlg">
+  <div class="cols">
+    <div>
+      <button id="expImage" class="pick-image" title="Choisir une image…"></button>
+      <button id="expNoImage" class="ghost" hidden>Retirer l’image</button>
+      <input type="file" id="expFile" accept="image/*" hidden>
+    </div>
+    <div>
+      <h2>Exporter mon pack</h2>
+      <label>Nom <input type="text" id="expName" maxlength="80"></label>
+      <label>Description <input type="text" id="expDesc" maxlength="300" placeholder="Facultatif"></label>
+      <label>Auteur <input type="text" id="expAuthor" maxlength="80" placeholder="Facultatif : visible par tous"></label>
+      <label>Licence <input type="text" id="expLicense" maxlength="80" placeholder="Facultatif : CC0, CC-BY 4.0…"></label>
+      <label>Animations <select id="expScope"></select></label>
+      <label class="check"><input type="checkbox" id="expAlive" checked> Avec mon mode Vivant</label>
+      <p class="help">Les autres pourront prendre les animations seules, ou ton diagramme complet.</p>
+      <p class="help" id="expEmpty" hidden>Aucune animation à exporter : crée-en dans le studio, ou importes-en.</p>
+      <p class="help" id="expFrom"></p>
+      <div class="row end"><button class="ghost" data-close>Fermer</button><button id="expGo">Enregistrer le pack…</button></div>
+    </div>
+  </div>
+</dialog>
 <footer id="status" class="muted"></footer>
 <script type="module" src="control.mjs"></script>
 <script type="module" src="settings-preview.mjs"></script>

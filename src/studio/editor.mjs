@@ -9,7 +9,8 @@ import { applyPodToon } from '../renderer/pod-toon.mjs';
 import { t } from '../renderer/i18n.mjs';
 import { Rig, EFFECTORS, BONE_LABEL, BODY_BONES, FINGER_BONES, isFinger, mirrorFk, mirrorFingers, mirrorName, util } from './rig.mjs';
 import { TakeStore } from '../renderer/take-store.mjs';
-import { AliveUI } from './alive-ui.mjs';
+import { AliveUI, foldList } from './alive-ui.mjs';
+import { PROPS, PropRack, cleanProps, propsAt } from '../renderer/props.mjs';
 import { setupPanes } from './panes.mjs';
 import { PosePlayer, autoMove, linkedPose, moment, restPose } from '../renderer/takes.mjs';
 import { newAnimation, leadOf, evaluate, fkAt, convertMode, analyze, reduceKeys, smoothKeys, keyAt, frameOf, timeOf, frameCount, sortKeys, EXPRESSIONS, EXPRESSION_LABEL, TRACKED } from './anim.mjs';
@@ -110,6 +111,7 @@ async function loadModel(file) {
   S.vrm = vrm;
   scene.add(vrm.scene);
   S.rig = Rig.fromVRM(vrm);
+  S.rack = new PropRack(vrm, S.rig.legLength / 0.76);
   S.modelFile = file;
   if (S.anim && oldRig) retarget(S.anim, oldRig, S.rig);
   if (!S.anim) S.anim = makeNew();
@@ -174,6 +176,8 @@ function applyPose(dt) {
   S.rig.applyToVRM(S.vrm, S.pose.fkb, S.pose.fingers);
   const em = S.vrm.expressionManager;
   if (em) for (const e of EXPRESSIONS) if (em.getExpression(e)) em.setValue(e, S.pose.expr?.[e] ?? 0);
+  // Objects in the hand: those of the displayed take, or of the edited animation.
+  S.rack.update(S.space === 'alive' ? alive.live.props : S.chain ? S.chain.player.props : S.capPreview ? [] : propsAt(cleanProps(S.anim.props, S.anim.duration), Math.min(S.t, S.anim.duration - 1e-4)), S.playing || S.chain || S.space === 'alive' ? dt : 0);
   S.vrm.update(dt);
 }
 
@@ -482,28 +486,31 @@ function changed() {
   refreshExprUI();
 }
 
+// The file goes with the animation: undoing past an opening must not save into the other file.
+const snapshot = () => ({ anim: JSON.stringify(S.anim), file: S.file });
+const restore = s => { S.anim = JSON.parse(s.anim); S.file = s.file; };
 function pushUndo(tag = null) {
   const now = performance.now();
   if (tag && tag === S.undoTag && now - S.undoTime < 1200) { S.undoTime = now; return; }
   S.undoTag = tag; S.undoTime = now;
-  S.undo.push(JSON.stringify(S.anim));
+  S.undo.push(snapshot());
   if (S.undo.length > 150) S.undo.shift();
   S.redo = [];
 }
 function undo() {
   if (!S.undo.length) return false;
-  S.redo.push(JSON.stringify(S.anim));
-  S.anim = JSON.parse(S.undo.pop());
+  S.redo.push(snapshot());
+  restore(S.undo.pop());
   S.live = null; S.undoTag = null;
-  afterAnimSwap();
+  afterAnimSwap(); renderPicker();
   return true;
 }
 function redo() {
   if (!S.redo.length) return false;
-  S.undo.push(JSON.stringify(S.anim));
-  S.anim = JSON.parse(S.redo.pop());
+  S.undo.push(snapshot());
+  restore(S.redo.pop());
   S.live = null; S.undoTag = null;
-  afterAnimSwap();
+  afterAnimSwap(); renderPicker();
   return true;
 }
 function afterAnimSwap() { resolveRefs(); syncTimelineUI(); keepValidSel(); refreshModeUI(); buildSelList(); changed(); syncAudio(); syncBackdrop(); S.camSlot = null; refreshCamUI(); }
@@ -1086,11 +1093,27 @@ function syncTimelineUI() {
   $('durInput').value = a.duration;
   $('loopBtn').classList.toggle('on', !!a.loop);
   $('interpSel').value = a.interpolation ?? 'smooth';
+  $('upperChk').checked = !!a.upper && !a.loop; $('upperChk').disabled = !!a.loop;
+  syncPropUI();
   syncBreathUI();
   $('frameTotal').textContent = frameCount(a);
   refreshZoomUI();
   $('animName').value = a.name;
   setFrame(Math.min(frame(), frameCount(a)));
+}
+// Object held in the hand; the panel edits the first one, others (from a file) are kept.
+function syncPropUI() {
+  const sel = $('propSel'), p = cleanProps(S.anim.props, S.anim.duration)[0];
+  if (!sel.options.length) { sel.add(new Option(t('Aucun'), '')); for (const [id, d] of Object.entries(PROPS)) sel.add(new Option(t(d.label), id)); }
+  sel.value = p?.id ?? '';
+  $('propMore').hidden = !p;
+  if (!p) return;
+  $('propHand').value = p.hand; $('propFrom').value = round(p.from); $('propTo').value = round(p.to);
+}
+function editProp() {
+  const id = $('propSel').value, rest = cleanProps(S.anim.props, S.anim.duration).slice(1), old = cleanProps(S.anim.props, S.anim.duration)[0];
+  const next = !id ? [] : [old ? { ...old, id, hand: $('propHand').value, from: Number($('propFrom').value), to: Number($('propTo').value) } : { id, hand: 'right', from: 0, to: S.anim.duration }];
+  setTimeline({ props: [...next, ...rest] });
 }
 function syncBreathUI() {
   const b = breathSettings(S.anim);
@@ -1122,7 +1145,7 @@ function setBreath({ on, intensity, bpm } = {}) {
   changed();
   return b;
 }
-function setTimeline({ fps, duration, loop, interpolation, name, category } = {}) {
+function setTimeline({ fps, duration, loop, interpolation, name, category, upper, props } = {}) {
   pushUndo('timeline');
   const a = S.anim;
   if (fps !== undefined) {
@@ -1138,6 +1161,8 @@ function setTimeline({ fps, duration, loop, interpolation, name, category } = {}
   if (interpolation !== undefined) a.interpolation = interpolation;
   if (name !== undefined) a.name = String(name).slice(0, 80);
   if (category !== undefined) a.category = category;
+  if (upper !== undefined) a.upper = !!upper;
+  if (props !== undefined) { const list = cleanProps(props, a.duration); if (list.length) a.props = list; else delete a.props; }
   syncTimelineUI();
   changed();
 }
@@ -1307,17 +1332,66 @@ const store = new TakeStore({ model: () => S, read: f => window.ae.read(f) });
 const alive = new AliveUI({
   store, model: () => S, toast,
   create: infos => createLinked(infos),
-  edit: async item => {
-    setSpace('anim');
-    try {
-      if (item.project) await openProject(item.project);
-      else { await importAnimation(item.file, { library: false }); S.anim.name = item.label; afterAnimSwap(); }
-    } catch (e) { toast(t('Erreur : {error}', { error: e.message }), 5000); }
-  },
+  edit: item => editItem(item).catch(e => toast(t('Erreur : {error}', { error: e.message }), 5000)),
 });
+// Opens a library animation: its project if there is one, otherwise the .vrma turned
+// back into keys. Saving then updates that same animation. false: the user stayed.
+async function editItem(item, { ask = true, play = false } = {}) {
+  await setSpace('anim');
+  if (ask && !await mayLeave()) return false;
+  togglePlay(false);
+  if (item.project) await openProject(item.project);
+  else await importAnimation(item.file, { library: false, ...(item.pack && { fps: 30 }) }); // packs: at their own rate
+  S.anim.name = item.label;
+  if (/\.vrma$/i.test(item.id)) S.anim.library = item.id;
+  afterAnimSwap();
+  setDirty(false);
+  setFrame(0);
+  renderPicker();
+  if (play) togglePlay(true);
+  return true;
+}
+// Unsaved changes: save, drop or stay.
+let leaving = null;
+function mayLeave() {
+  if (S.live && S.autoKey) commit();
+  if (!S.dirty) return Promise.resolve(true);
+  leaving?.(false);
+  $('leaveText').textContent = t('« {name} » a des modifications non enregistrées.', { name: S.anim.name });
+  $('leaveModal').hidden = false;
+  return new Promise(done => { leaving = v => { leaving = null; $('leaveModal').hidden = true; done(v); }; });
+}
+$('leaveCancel').onclick = () => leaving?.(false);
+$('leaveDrop').onclick = () => leaving?.(true);
+$('leaveSave').onclick = async () => { let ok = null; try { ok = await saveProject(); } catch (e) { toast(t('Erreur : {error}', { error: e.message }), 5000); } leaving?.(!!ok); };
+
+// Library in the title bar: choose the animation to edit.
+const picker = { open: new Set([t('Mes animations')]), shown: null };
+const openItem = () => S.anim?.library ?? null;
+function renderPicker() {
+  const q = $('pickSearch').value.trim().toLowerCase(), now = openItem(), groups = store.groups();
+  // The group of the open animation unfolds when the animation changes.
+  if (now !== picker.shown) { picker.shown = now; const g = groups.find(([, l]) => l.some(a => a.id === now)); if (g) picker.open.add(g[0]); }
+  foldList($('pickList'), groups.map(([g, list]) => [g, list.filter(a => !q || a.label.toLowerCase().includes(q)).map(a => {
+    const row = document.createElement('div');
+    row.className = `item${a.id === now ? ' on' : ''}`; row.textContent = row.title = a.label; row.translate = false;
+    row.onclick = () => pick(a);
+    return row;
+  })]), picker.open, !!q);
+  $('pickEmpty').hidden = groups.length > 0;
+  $('pickPrev').disabled = $('pickNext').disabled = !groups.length;
+}
+const pick = a => editItem(a, { play: true }).then(ok => { if (ok) $('pickList').querySelector('.on')?.scrollIntoView({ block: 'nearest' }); }).catch(e => toast(t('Erreur : {error}', { error: e.message }), 5000));
+function pickNext(step) {
+  const list = store.groups().flatMap(([, l]) => l), i = list.findIndex(a => a.id === openItem());
+  if (list.length) pick(list[i < 0 ? (step > 0 ? 0 : list.length - 1) : (i + step + list.length) % list.length]);
+}
+$('pickSearch').oninput = () => renderPicker();
+$('pickPrev').onclick = () => pickNext(-1);
+$('pickNext').onclick = () => pickNext(1);
 const animTake = (breath = true) => {
   const lead = leadOf(S.anim);
-  return { duration: S.anim.duration, loops: !!S.anim.loop, leadIn: lead.in, leadOut: lead.out, poseAt: x => { const p = fkAt(S.anim, S.rig, Math.min(x, S.anim.duration)); return breath ? { ...p, fk: withBreath(S.anim, p.fk, x, S.rig.order) } : p; } };
+  return { duration: S.anim.duration, loops: !!S.anim.loop, leadIn: lead.in, leadOut: lead.out, upper: !!S.anim.upper, props: cleanProps(S.anim.props, S.anim.duration), poseAt: x => { const p = fkAt(S.anim, S.rig, Math.min(x, S.anim.duration)); return breath ? { ...p, fk: withBreath(S.anim, p.fk, x, S.rig.order) } : p; } };
 };
 const refTake = async ref => {
   if (!ref?.id) return null;
@@ -1368,7 +1442,7 @@ function refreshLinkUI() {
   if (!S.anim || !alive.alive) return;
   const refs = S.anim.refs ?? {}, lead = leadOf(S.anim), sec = v => v.toFixed(2).replace('.', ',');
   const fill = (sel, ref, none) => {
-    const groups = [[t('Poses de base'), alive.loops.map(s => [`stance:${s.id}`, s.name])], [t('Mes animations'), store.items.filter(a => a.id !== S.anim.library).map(a => [`lib:${a.id}`, a.label])], [t('Mouvements intégrés'), store.builtin.map(a => [`builtin:${a.id}`, t(a.label)])]];
+    const groups = [[t('Poses de base'), alive.loops.map(s => [`stance:${s.id}`, s.name])], ...store.groups().map(([g, list]) => [g, list.filter(a => a.id !== S.anim.library).map(a => [`lib:${a.id}`, a.label])]), [t('Mouvements intégrés'), store.builtin.map(a => [`builtin:${a.id}`, t(a.label)])]];
     sel.replaceChildren(new Option(none, ''), ...groups.filter(g => g[1].length).map(([label, list]) => { const g = document.createElement('optgroup'); g.label = label; g.append(...list.map(([v, l]) => new Option(l, v))); return g; }));
     sel.value = ref?.id ?? '';
   };
@@ -1437,7 +1511,7 @@ async function createLinked({ start, end, name, place, duration = 2, loop = fals
   afterAnimSwap();
   setFrame(frameOf(a, a.keys[0].t));
 }
-async function refreshLibrary() { store.setLibrary(await window.ae.library()); alive.render(); refreshLinkUI(); }
+async function refreshLibrary() { store.setLibrary(await window.ae.library()); alive.render(); renderPicker(); refreshLinkUI(); }
 async function setSpace(space) {
   if (S.space === space) return;
   stopChain();
@@ -1453,7 +1527,7 @@ async function setSpace(space) {
 }
 
 // .vrma / .fbx / .vmd import: sampled on the grid, one key per frame.
-async function importAnimation(file, { reduce = 1.5, library = true } = {}) {
+async function importAnimation(file, { reduce = 1.5, library = true, fps = S.anim.fps } = {}) {
   if (!file) file = await window.ae.open('animation');
   if (!file) return null;
   if (library) { await window.ae.importLibrary(file); await refreshLibrary(); }
@@ -1469,10 +1543,11 @@ async function importAnimation(file, { reduce = 1.5, library = true } = {}) {
   action.setLoop(THREE.LoopOnce, 1); action.clampWhenFinished = true;
   action.play();
   pushUndo();
-  const fps = S.anim.fps;
   const mode = S.anim.mode;
   const anim = { ...makeNew({ fps, duration: Math.max(0.2, +clip.duration.toFixed(3)), mode: 'fk' }), name: file.split(/[\\/]/).pop().replace(/\.\w+$/, ''), keys: [] };
   anim.loop = clip.userData?.loop ?? true;
+  if (clip.userData?.upper) anim.upper = true;
+  if (clip.userData?.props) anim.props = clip.userData.props;
   // The reference sound, the background and the camera angles stay (music of a dance…).
   for (const k of ['audio', 'backdrop', 'cameras']) if (S.anim[k]) anim[k] = S.anim[k];
   const n = Math.round(clip.duration * fps);
@@ -1839,9 +1914,11 @@ function statusLine() {
 }
 
 // ---- Buttons ----------------------------------------------------------------------------------
+const startNew = async () => { if (await mayLeave()) { newProject(); renderPicker(); } };
+const openAsked = async () => { if (await mayLeave()) { await openProject(); renderPicker(); } };
 const guard = fn => () => Promise.resolve().then(fn).catch(e => toast(t('Erreur : {error}', { error: e.message }), 5000));
-$('newBtn').onclick = guard(() => newProject());
-$('openBtn').onclick = guard(() => openProject());
+$('newBtn').onclick = guard(startNew);
+$('openBtn').onclick = guard(openAsked);
 $('saveBtn').onclick = guard(() => saveProject());
 $('importBtn').onclick = guard(() => importAnimation());
 $('exportBtn').onclick = guard(() => exportVrma());
@@ -1879,6 +1956,8 @@ $('tPlay').onclick = () => togglePlay();
 $('frameInput').onchange = () => setFrame(Number($('frameInput').value));
 $('fpsSel').onchange = () => setTimeline({ fps: Number($('fpsSel').value) });
 $('durInput').onchange = () => setTimeline({ duration: Number($('durInput').value) });
+$('upperChk').onchange = () => setTimeline({ upper: $('upperChk').checked });
+for (const id of ['propSel', 'propHand', 'propFrom', 'propTo']) $(id).onchange = editProp;
 $('loopBtn').onclick = () => setTimeline({ loop: !S.anim.loop });
 $('interpSel').onchange = () => setTimeline({ interpolation: $('interpSel').value });
 $('breathChk').onchange = () => setBreath({ on: $('breathChk').checked });
@@ -1937,8 +2016,8 @@ window.addEventListener('keydown', e => {
   if (ctrl && k === 'z') { e.preventDefault(); undo(); }
   else if (ctrl && (k === 'y' || (e.shiftKey && k === 'z'))) { e.preventDefault(); redo(); }
   else if (ctrl && k === 's') { e.preventDefault(); guard(() => saveProject())(); }
-  else if (ctrl && k === 'o') { e.preventDefault(); guard(() => openProject())(); }
-  else if (ctrl && k === 'n') { e.preventDefault(); newProject(); }
+  else if (ctrl && k === 'o') { e.preventDefault(); guard(openAsked)(); }
+  else if (ctrl && k === 'n') { e.preventDefault(); guard(startNew)(); }
   else if (ctrl && k === 'c') copyPose();
   else if (ctrl && k === 'v') pastePose();
   else if (k === ' ') { e.preventDefault(); togglePlay(); }
@@ -2022,7 +2101,7 @@ function poseReport() {
 function state() {
   return {
     space: S.space, lead: leadOf(S.anim), refs: S.anim.refs ?? {}, testing_chain: S.chain?.stage ?? null,
-    name: S.anim.name, category: S.anim.category, mode: S.anim.mode, fps: S.anim.fps, duration: S.anim.duration, loop: S.anim.loop,
+    name: S.anim.name, category: S.anim.category, mode: S.anim.mode, fps: S.anim.fps, duration: S.anim.duration, loop: S.anim.loop, upper: !!S.anim.upper, props: cleanProps(S.anim.props, S.anim.duration),
     interpolation: S.anim.interpolation, breath: { ...breathSettings(S.anim), cycles: breathCycles(S.anim.duration, breathSettings(S.anim).bpm).n }, audio: audioState(), camera_lock: camLocked, camera_slots: Object.keys(S.anim.cameras ?? {}).map(Number), backdrop: { ...bdSettings(), kind: bd.kind, error: bd.error, video_time: bd.kind === 'video' ? round($('bdVideo').currentTime, 3) : null }, timeline_view: (([f0, f1]) => ({ from: round(f0, 1), to: round(f1, 1), zoomed: tlZoomed() }))(tlRange()), frame: frame(), frames: frameCount(S.anim), playing: S.playing,
     keys: S.anim.keys.map(k => frameOf(S.anim, k.t)), selection: S.sel, autoKey: S.autoKey, trails: S.trails,
     project_file: S.file, model_file: S.modelFile, model_height_m: round(modelHeight, 2), dirty: S.dirty,
@@ -2128,7 +2207,13 @@ const API = {
     if (a.action === 'new') { newProject(a); return state(); }
     if (a.action === 'save') return { file: await saveProject(a.path ?? S.file) };
     if (a.action === 'load') return { file: await openProject(a.path) };
-    throw new Error('action : new | save | load');
+    if (a.action === 'edit') {
+      const id = String(a.id ?? '').replace(/^lib:/, ''), item = store.items.find(x => x.id === id);
+      if (!item) throw new Error(t('animation absente de la bibliothèque : {name}', { name: id }));
+      await editItem(item, { ask: false });
+      return state();
+    }
+    throw new Error('action : new | save | load | edit');
   },
   import_animation: a => importAnimation(a.path, { reduce: a.reduce_tolerance ?? 1.5, library: a.to_library ?? true }),
   link: async a => {

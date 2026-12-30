@@ -26,6 +26,8 @@ export const PRESETS = {
   thumbsUp: { label: 'Pouce levé 👍', fingers: { Index: FIST, Middle: FIST, Ring: FIST, Little: FIST }, thumb: { c: [-12, -8, 0], s: 30, t: 0 } },
   ok: { label: 'OK 👌', fingers: { Index: F(45, 62, 40, 2), Middle: F(8, 10, 5, 2), Ring: F(10, 12, 6, -5), Little: F(12, 14, 8, -12) }, thumb: { c: [28, 28, 18], s: -4, t: 15 } ,
     contact: { bone: 'IndexDistal', at: 1, offset: [0, -0.006, 0] } },
+  phone: { label: 'Tenir un téléphone', fingers: { Index: F(6, 10, 12, 4), Middle: F(8, 14, 16, 0), Ring: F(10, 18, 20, -3), Little: F(16, 30, 26, -4) }, thumb: { c: [22, 10, 8], s: 8, t: 20 } },
+  phoneTap: { label: 'Téléphone, pouce sur l’écran', fingers: { Index: F(6, 10, 12, 4), Middle: F(8, 14, 16, 0), Ring: F(10, 18, 20, -3), Little: F(16, 30, 26, -4) }, thumb: { c: [34, 14, 22], s: -6, t: 25 } },
   heart: { label: 'Cœur (moitié, à deux mains)', fingers: { Index: F(25, 62, 40, -2), Middle: F(28, 64, 40, 0), Ring: F(30, 66, 40, 2), Little: F(32, 68, 40, 3) }, thumb: { c: [8, 12, 12], s: 14, t: 0 } },
   fingerHeart: { label: 'Cœur pouce + index (coréen)', fingers: { Index: F(48, 22, 8, 6), Middle: FIST, Ring: FIST, Little: FIST }, thumb: { c: [20, 5, 0], s: -30, t: 30 },
     // The tip of the thumb crosses the middle of the index, on the palm side.

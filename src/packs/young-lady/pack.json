@@ -1,0 +1,7455 @@
+{
+ "name": "Young Lady",
+ "version": 1,
+ "digest": "cc228e2985674c5c4435",
+ "description": "Vive et expressive : elle sautille, boude, rougit et ne tient pas en place.",
+ "order": 1,
+ "image": "cover.webp",
+ "author": "Codie Wallpaper",
+ "license": "CC0",
+ "animations": [
+  {
+   "file": "idle01.vrma",
+   "label": "Changer d’appui",
+   "group": "Repos",
+   "category": "idle"
+  },
+  {
+   "file": "idle02.vrma",
+   "label": "Mains jointes devant",
+   "group": "Repos",
+   "category": "idle"
+  },
+  {
+   "file": "idle03.vrma",
+   "label": "Regarder au loin",
+   "group": "Repos",
+   "category": "idle"
+  },
+  {
+   "file": "idle04.vrma",
+   "label": "Regarder ses ongles",
+   "group": "Repos",
+   "category": "idle"
+  },
+  {
+   "file": "idle05.vrma",
+   "label": "Replacer une mèche",
+   "group": "Repos",
+   "category": "idle"
+  },
+  {
+   "file": "idle06.vrma",
+   "label": "Lisser sa jupe",
+   "group": "Repos",
+   "category": "idle"
+  },
+  {
+   "file": "idle07.vrma",
+   "label": "Se balancer sur ses pieds",
+   "group": "Repos",
+   "category": "idle"
+  },
+  {
+   "file": "idle08.vrma",
+   "label": "Petit étirement des épaules",
+   "group": "Repos",
+   "category": "idle"
+  },
+  {
+   "file": "idle09.vrma",
+   "label": "Étirer un bras",
+   "group": "Repos",
+   "category": "idle"
+  },
+  {
+   "file": "idle10.vrma",
+   "label": "Pencher la tête, curieuse",
+   "group": "Repos",
+   "category": "idle"
+  },
+  {
+   "file": "idle11.vrma",
+   "label": "Main sur la hanche",
+   "group": "Repos",
+   "category": "idle"
+  },
+  {
+   "file": "idle12.vrma",
+   "label": "Fredonner",
+   "group": "Repos",
+   "category": "idle"
+  },
+  {
+   "file": "idle13.vrma",
+   "label": "Pas de danse discret",
+   "group": "Repos",
+   "category": "idle"
+  },
+  {
+   "file": "idle14.vrma",
+   "label": "Jouer avec une mèche",
+   "group": "Repos",
+   "category": "idle"
+  },
+  {
+   "file": "idle15.vrma",
+   "label": "Lever les yeux au ciel",
+   "group": "Repos",
+   "category": "idle"
+  },
+  {
+   "file": "idle16.vrma",
+   "label": "Tapoter son menton",
+   "group": "Repos",
+   "category": "idle"
+  },
+  {
+   "file": "idle17.vrma",
+   "label": "Regarder ses pieds",
+   "group": "Repos",
+   "category": "idle"
+  },
+  {
+   "file": "idle18.vrma",
+   "label": "Se dégourdir les poignets",
+   "group": "Repos",
+   "category": "idle"
+  },
+  {
+   "file": "idle19.vrma",
+   "label": "Respirer, mains sur le ventre",
+   "group": "Repos",
+   "category": "idle"
+  },
+  {
+   "file": "idle20.vrma",
+   "label": "Patte de chat",
+   "group": "Repos",
+   "category": "idle"
+  },
+  {
+   "file": "phone01.vrma",
+   "label": "Regarder son téléphone",
+   "group": "Téléphone",
+   "category": "idle"
+  },
+  {
+   "file": "phone02.vrma",
+   "label": "Écrire un message",
+   "group": "Téléphone",
+   "category": "idle"
+  },
+  {
+   "file": "phone03.vrma",
+   "label": "Prendre un selfie",
+   "group": "Téléphone",
+   "category": "idle"
+  },
+  {
+   "file": "phone04.vrma",
+   "label": "Téléphoner",
+   "group": "Téléphone",
+   "category": "idle"
+  },
+  {
+   "file": "phone05.vrma",
+   "label": "Montrer son écran",
+   "group": "Téléphone",
+   "category": "idle"
+  },
+  {
+   "file": "phone06.vrma",
+   "label": "Rire devant une vidéo",
+   "group": "Téléphone",
+   "category": "idle"
+  },
+  {
+   "file": "greet01.vrma",
+   "label": "Coucou",
+   "group": "Salut",
+   "category": "greeting"
+  },
+  {
+   "file": "greet02.vrma",
+   "label": "Coucou à deux mains",
+   "group": "Salut",
+   "category": "greeting"
+  },
+  {
+   "file": "greet03.vrma",
+   "label": "Petite révérence",
+   "group": "Salut",
+   "category": "greeting"
+  },
+  {
+   "file": "talk01.vrma",
+   "label": "Expliquer d’une main",
+   "group": "Parole",
+   "category": "talk"
+  },
+  {
+   "file": "talk02.vrma",
+   "label": "Expliquer à deux mains",
+   "group": "Parole",
+   "category": "talk"
+  },
+  {
+   "file": "talk03.vrma",
+   "label": "Compter les points",
+   "group": "Parole",
+   "category": "talk"
+  },
+  {
+   "file": "talk04.vrma",
+   "label": "Hausser les épaules",
+   "group": "Parole",
+   "category": "talk"
+  },
+  {
+   "file": "talk05.vrma",
+   "label": "Acquiescer",
+   "group": "Parole",
+   "category": "talk"
+  },
+  {
+   "file": "joy01.vrma",
+   "label": "Poings de joie",
+   "group": "Joie",
+   "category": "gesture"
+  },
+  {
+   "file": "joy02.vrma",
+   "label": "Mains sur le cœur",
+   "group": "Joie",
+   "category": "gesture"
+  },
+  {
+   "file": "joy03.vrma",
+   "label": "Applaudir",
+   "group": "Joie",
+   "category": "gesture"
+  },
+  {
+   "file": "joy04.vrma",
+   "label": "Petit saut",
+   "group": "Joie",
+   "category": "gesture"
+  },
+  {
+   "file": "joy05.vrma",
+   "label": "Signe de paix",
+   "group": "Joie",
+   "category": "gesture"
+  },
+  {
+   "file": "joy06.vrma",
+   "label": "Cœur avec les mains",
+   "group": "Joie",
+   "category": "gesture"
+  },
+  {
+   "file": "joy07.vrma",
+   "label": "Se balancer, mains dans le dos",
+   "group": "Joie",
+   "category": "gesture"
+  },
+  {
+   "file": "joy08.vrma",
+   "label": "Pouce levé",
+   "group": "Joie",
+   "category": "gesture"
+  },
+  {
+   "file": "joy09.vrma",
+   "label": "Joues dans les mains",
+   "group": "Joie",
+   "category": "gesture"
+  },
+  {
+   "file": "joy10.vrma",
+   "label": "Bras grands ouverts",
+   "group": "Joie",
+   "category": "gesture"
+  },
+  {
+   "file": "laugh01.vrma",
+   "label": "Rire derrière la main",
+   "group": "Rire",
+   "category": "gesture"
+  },
+  {
+   "file": "laugh02.vrma",
+   "label": "Fou rire, mains sur le ventre",
+   "group": "Rire",
+   "category": "gesture"
+  },
+  {
+   "file": "laugh03.vrma",
+   "label": "Éclat de rire en arrière",
+   "group": "Rire",
+   "category": "gesture"
+  },
+  {
+   "file": "laugh04.vrma",
+   "label": "Rire à deux mains",
+   "group": "Rire",
+   "category": "gesture"
+  },
+  {
+   "file": "laugh05.vrma",
+   "label": "Essuyer une larme de rire",
+   "group": "Rire",
+   "category": "gesture"
+  },
+  {
+   "file": "laugh06.vrma",
+   "label": "Main qui bat l’air",
+   "group": "Rire",
+   "category": "gesture"
+  },
+  {
+   "file": "laugh07.vrma",
+   "label": "Rire et pointer",
+   "group": "Rire",
+   "category": "gesture"
+  },
+  {
+   "file": "laugh08.vrma",
+   "label": "Petit rire discret",
+   "group": "Rire",
+   "category": "gesture"
+  },
+  {
+   "file": "laugh09.vrma",
+   "label": "Rire fier « ohoho »",
+   "group": "Rire",
+   "category": "gesture"
+  },
+  {
+   "file": "laugh10.vrma",
+   "label": "Taper des mains en riant",
+   "group": "Rire",
+   "category": "gesture"
+  },
+  {
+   "file": "excited01.vrma",
+   "label": "Sautiller sur place",
+   "group": "Excitation",
+   "category": "gesture"
+  },
+  {
+   "file": "excited02.vrma",
+   "label": "Poing en l’air",
+   "group": "Excitation",
+   "category": "gesture"
+  },
+  {
+   "file": "excited03.vrma",
+   "label": "Yes ! coudes serrés",
+   "group": "Excitation",
+   "category": "gesture"
+  },
+  {
+   "file": "excited04.vrma",
+   "label": "Agiter les deux bras",
+   "group": "Excitation",
+   "category": "gesture"
+  },
+  {
+   "file": "excited05.vrma",
+   "label": "Trépigner",
+   "group": "Excitation",
+   "category": "gesture"
+  },
+  {
+   "file": "excited06.vrma",
+   "label": "Regard émerveillé",
+   "group": "Excitation",
+   "category": "gesture"
+  },
+  {
+   "file": "excited07.vrma",
+   "label": "Petits poings qui tournent",
+   "group": "Excitation",
+   "category": "gesture"
+  },
+  {
+   "file": "excited08.vrma",
+   "label": "En avant !",
+   "group": "Excitation",
+   "category": "gesture"
+  },
+  {
+   "file": "excited09.vrma",
+   "label": "Mains qui s’ouvrent, tadam",
+   "group": "Excitation",
+   "category": "gesture"
+  },
+  {
+   "file": "excited10.vrma",
+   "label": "Se balancer d’impatience",
+   "group": "Excitation",
+   "category": "gesture"
+  },
+  {
+   "file": "surprised01.vrma",
+   "label": "Mains ouvertes",
+   "group": "Surprise",
+   "category": "gesture"
+  },
+  {
+   "file": "surprised02.vrma",
+   "label": "Main devant la bouche",
+   "group": "Surprise",
+   "category": "gesture"
+  },
+  {
+   "file": "surprised03.vrma",
+   "label": "Deux mains devant la bouche",
+   "group": "Surprise",
+   "category": "gesture"
+  },
+  {
+   "file": "surprised04.vrma",
+   "label": "Mains sur les joues",
+   "group": "Surprise",
+   "category": "gesture"
+  },
+  {
+   "file": "surprised05.vrma",
+   "label": "Sursaut",
+   "group": "Surprise",
+   "category": "gesture"
+  },
+  {
+   "file": "surprised06.vrma",
+   "label": "Se retourner d’un coup",
+   "group": "Surprise",
+   "category": "gesture"
+  },
+  {
+   "file": "surprised07.vrma",
+   "label": "Hein ? Se pencher",
+   "group": "Surprise",
+   "category": "gesture"
+  },
+  {
+   "file": "surprised08.vrma",
+   "label": "Pointer, stupéfaite",
+   "group": "Surprise",
+   "category": "gesture"
+  },
+  {
+   "file": "surprised09.vrma",
+   "label": "Oh ! ravie",
+   "group": "Surprise",
+   "category": "gesture"
+  },
+  {
+   "file": "surprised10.vrma",
+   "label": "Se protéger",
+   "group": "Surprise",
+   "category": "gesture"
+  },
+  {
+   "file": "shy01.vrma",
+   "label": "Doigts qui se touchent",
+   "group": "Gêne, timidité",
+   "category": "gesture"
+  },
+  {
+   "file": "shy02.vrma",
+   "label": "Cacher son visage",
+   "group": "Gêne, timidité",
+   "category": "gesture"
+  },
+  {
+   "file": "shy03.vrma",
+   "label": "Replacer une mèche",
+   "group": "Gêne, timidité",
+   "category": "gesture"
+  },
+  {
+   "file": "shy04.vrma",
+   "label": "Mains jointes, se tortiller",
+   "group": "Gêne, timidité",
+   "category": "gesture"
+  },
+  {
+   "file": "shy05.vrma",
+   "label": "Main sur la joue",
+   "group": "Gêne, timidité",
+   "category": "gesture"
+  },
+  {
+   "file": "shy06.vrma",
+   "label": "Non non, mains agitées",
+   "group": "Gêne, timidité",
+   "category": "gesture"
+  },
+  {
+   "file": "shy07.vrma",
+   "label": "Se gratter la nuque",
+   "group": "Gêne, timidité",
+   "category": "gesture"
+  },
+  {
+   "file": "shy08.vrma",
+   "label": "Tenir son bras",
+   "group": "Gêne, timidité",
+   "category": "gesture"
+  },
+  {
+   "file": "shy09.vrma",
+   "label": "Tirer sur sa jupe",
+   "group": "Gêne, timidité",
+   "category": "gesture"
+  },
+  {
+   "file": "shy10.vrma",
+   "label": "Regard par-dessous",
+   "group": "Gêne, timidité",
+   "category": "gesture"
+  },
+  {
+   "file": "proud01.vrma",
+   "label": "Mains sur les hanches",
+   "group": "Fierté",
+   "category": "gesture"
+  },
+  {
+   "file": "proud02.vrma",
+   "label": "Bras croisés",
+   "group": "Fierté",
+   "category": "gesture"
+  },
+  {
+   "file": "proud03.vrma",
+   "label": "Main sur la poitrine",
+   "group": "Fierté",
+   "category": "gesture"
+  },
+  {
+   "file": "proud04.vrma",
+   "label": "Rejeter ses cheveux",
+   "group": "Fierté",
+   "category": "gesture"
+  },
+  {
+   "file": "proud05.vrma",
+   "label": "Montrer son biceps",
+   "group": "Fierté",
+   "category": "gesture"
+  },
+  {
+   "file": "proud06.vrma",
+   "label": "Index levé, évidemment",
+   "group": "Fierté",
+   "category": "gesture"
+  },
+  {
+   "file": "proud07.vrma",
+   "label": "Salut militaire",
+   "group": "Fierté",
+   "category": "gesture"
+  },
+  {
+   "file": "proud08.vrma",
+   "label": "Lisser son épaule",
+   "group": "Fierté",
+   "category": "gesture"
+  },
+  {
+   "file": "proud09.vrma",
+   "label": "Menton levé, mains dans le dos",
+   "group": "Fierté",
+   "category": "gesture"
+  },
+  {
+   "file": "proud10.vrma",
+   "label": "Révérence de scène",
+   "group": "Fierté",
+   "category": "gesture"
+  },
+  {
+   "file": "think01.vrma",
+   "label": "Doigt sur le menton",
+   "group": "Réflexion",
+   "category": "gesture"
+  },
+  {
+   "file": "think02.vrma",
+   "label": "Bras croisés, tête penchée",
+   "group": "Réflexion",
+   "category": "gesture"
+  },
+  {
+   "file": "think03.vrma",
+   "label": "Se gratter la tête",
+   "group": "Réflexion",
+   "category": "gesture"
+  },
+  {
+   "file": "think04.vrma",
+   "label": "Tapoter sa joue",
+   "group": "Réflexion",
+   "category": "gesture"
+  },
+  {
+   "file": "think05.vrma",
+   "label": "Eurêka",
+   "group": "Réflexion",
+   "category": "gesture"
+  },
+  {
+   "file": "think06.vrma",
+   "label": "Compter sur ses doigts",
+   "group": "Réflexion",
+   "category": "gesture"
+  },
+  {
+   "file": "think07.vrma",
+   "label": "Main au front",
+   "group": "Réflexion",
+   "category": "gesture"
+  },
+  {
+   "file": "think08.vrma",
+   "label": "Peser le pour et le contre",
+   "group": "Réflexion",
+   "category": "gesture"
+  },
+  {
+   "file": "think09.vrma",
+   "label": "Regarder au loin",
+   "group": "Réflexion",
+   "category": "gesture"
+  },
+  {
+   "file": "think10.vrma",
+   "label": "Tortiller une mèche",
+   "group": "Réflexion",
+   "category": "gesture"
+  },
+  {
+   "file": "sad01.vrma",
+   "label": "Mains contre la poitrine",
+   "group": "Tristesse",
+   "category": "gesture"
+  },
+  {
+   "file": "sad02.vrma",
+   "label": "Épaules tombantes",
+   "group": "Tristesse",
+   "category": "gesture"
+  },
+  {
+   "file": "sad03.vrma",
+   "label": "Essuyer ses larmes",
+   "group": "Tristesse",
+   "category": "gesture"
+  },
+  {
+   "file": "sad04.vrma",
+   "label": "Pleurer dans ses mains",
+   "group": "Tristesse",
+   "category": "gesture"
+  },
+  {
+   "file": "sad05.vrma",
+   "label": "Se serrer dans ses bras",
+   "group": "Tristesse",
+   "category": "gesture"
+  },
+  {
+   "file": "sad06.vrma",
+   "label": "Regarder le sol, tenir son bras",
+   "group": "Tristesse",
+   "category": "gesture"
+  },
+  {
+   "file": "sad07.vrma",
+   "label": "Non de la tête",
+   "group": "Tristesse",
+   "category": "gesture"
+  },
+  {
+   "file": "sad08.vrma",
+   "label": "Pardon",
+   "group": "Tristesse",
+   "category": "gesture"
+  },
+  {
+   "file": "sad09.vrma",
+   "label": "Regard triste vers le ciel",
+   "group": "Tristesse",
+   "category": "gesture"
+  },
+  {
+   "file": "sad10.vrma",
+   "label": "Bouder tristement",
+   "group": "Tristesse",
+   "category": "gesture"
+  },
+  {
+   "file": "upset01.vrma",
+   "label": "Bouder bras croisés",
+   "group": "Contrariété",
+   "category": "gesture"
+  },
+  {
+   "file": "upset02.vrma",
+   "label": "Taper du pied",
+   "group": "Contrariété",
+   "category": "gesture"
+  },
+  {
+   "file": "upset03.vrma",
+   "label": "Gronder du doigt",
+   "group": "Contrariété",
+   "category": "gesture"
+  },
+  {
+   "file": "upset04.vrma",
+   "label": "Poings serrés vers le bas",
+   "group": "Contrariété",
+   "category": "gesture"
+  },
+  {
+   "file": "upset05.vrma",
+   "label": "Main au front, exaspérée",
+   "group": "Contrariété",
+   "category": "gesture"
+  },
+  {
+   "file": "upset06.vrma",
+   "label": "Stop !",
+   "group": "Contrariété",
+   "category": "gesture"
+  },
+  {
+   "file": "upset07.vrma",
+   "label": "Lever les bras d’agacement",
+   "group": "Contrariété",
+   "category": "gesture"
+  },
+  {
+   "file": "upset08.vrma",
+   "label": "Joues gonflées",
+   "group": "Contrariété",
+   "category": "gesture"
+  },
+  {
+   "file": "upset09.vrma",
+   "label": "Se frotter les tempes",
+   "group": "Contrariété",
+   "category": "gesture"
+  },
+  {
+   "file": "upset10.vrma",
+   "label": "Soupir agacé",
+   "group": "Contrariété",
+   "category": "gesture"
+  },
+  {
+   "file": "nervous01.vrma",
+   "label": "Se tordre les mains",
+   "group": "Inquiétude",
+   "category": "gesture"
+  },
+  {
+   "file": "nervous02.vrma",
+   "label": "Se ronger les ongles",
+   "group": "Inquiétude",
+   "category": "gesture"
+  },
+  {
+   "file": "nervous03.vrma",
+   "label": "Jeter des regards",
+   "group": "Inquiétude",
+   "category": "gesture"
+  },
+  {
+   "file": "nervous04.vrma",
+   "label": "Trembler",
+   "group": "Inquiétude",
+   "category": "gesture"
+  },
+  {
+   "file": "nervous05.vrma",
+   "label": "S’éventer",
+   "group": "Inquiétude",
+   "category": "gesture"
+  },
+  {
+   "file": "nervous06.vrma",
+   "label": "Changer d’appui sans arrêt",
+   "group": "Inquiétude",
+   "category": "gesture"
+  },
+  {
+   "file": "nervous07.vrma",
+   "label": "Regarder l’heure",
+   "group": "Inquiétude",
+   "category": "gesture"
+  },
+  {
+   "file": "nervous08.vrma",
+   "label": "Rire gêné, main sur la nuque",
+   "group": "Inquiétude",
+   "category": "gesture"
+  },
+  {
+   "file": "nervous09.vrma",
+   "label": "Calmer le jeu",
+   "group": "Inquiétude",
+   "category": "gesture"
+  },
+  {
+   "file": "nervous10.vrma",
+   "label": "Grande inspiration",
+   "group": "Inquiétude",
+   "category": "gesture"
+  },
+  {
+   "file": "tired01.vrma",
+   "label": "Bâiller",
+   "group": "Fatigue",
+   "category": "sleepy"
+  },
+  {
+   "file": "tired02.vrma",
+   "label": "S’étirer",
+   "group": "Fatigue",
+   "category": "sleepy"
+  },
+  {
+   "file": "tired03.vrma",
+   "label": "Se frotter les yeux",
+   "group": "Fatigue",
+   "category": "sleepy"
+  },
+  {
+   "file": "tired04.vrma",
+   "label": "Piquer du nez",
+   "group": "Fatigue",
+   "category": "sleepy"
+  },
+  {
+   "file": "tired05.vrma",
+   "label": "Se masser la nuque",
+   "group": "Fatigue",
+   "category": "sleepy"
+  },
+  {
+   "file": "tired06.vrma",
+   "label": "Gros soupir",
+   "group": "Fatigue",
+   "category": "sleepy"
+  },
+  {
+   "file": "tired07.vrma",
+   "label": "Tête sur la main",
+   "group": "Fatigue",
+   "category": "sleepy"
+  },
+  {
+   "file": "tired08.vrma",
+   "label": "Essuyer son front",
+   "group": "Fatigue",
+   "category": "sleepy"
+  },
+  {
+   "file": "tired09.vrma",
+   "label": "Mains sur les genoux",
+   "group": "Fatigue",
+   "category": "sleepy"
+  },
+  {
+   "file": "tired10.vrma",
+   "label": "Tapoter ses joues pour se réveiller",
+   "group": "Fatigue",
+   "category": "sleepy"
+  },
+  {
+   "file": "move_stand_kneelUp.vrma",
+   "label": "Debout → à genoux",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_stand_kneel.vrma",
+   "label": "Debout → assise sur les talons",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_stand_sit.vrma",
+   "label": "Debout → assise au sol",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_stand_sitSide.vrma",
+   "label": "Debout → assise jambes sur le côté",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_stand_sitCross.vrma",
+   "label": "Debout → assise en tailleur",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_kneelUp_stand.vrma",
+   "label": "À genoux → debout",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_kneelUp_kneel.vrma",
+   "label": "À genoux → assise sur les talons",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_kneelUp_sit.vrma",
+   "label": "À genoux → assise au sol",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_kneelUp_sitSide.vrma",
+   "label": "À genoux → assise jambes sur le côté",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_kneelUp_sitCross.vrma",
+   "label": "À genoux → assise en tailleur",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_kneel_stand.vrma",
+   "label": "Assise sur les talons → debout",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_kneel_kneelUp.vrma",
+   "label": "Assise sur les talons → à genoux",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_kneel_sit.vrma",
+   "label": "Assise sur les talons → assise au sol",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_kneel_sitSide.vrma",
+   "label": "Assise sur les talons → assise jambes sur le côté",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_kneel_sitCross.vrma",
+   "label": "Assise sur les talons → assise en tailleur",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_sit_stand.vrma",
+   "label": "Assise au sol → debout",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_sit_kneelUp.vrma",
+   "label": "Assise au sol → à genoux",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_sit_kneel.vrma",
+   "label": "Assise au sol → assise sur les talons",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_sit_sitSide.vrma",
+   "label": "Assise au sol → assise jambes sur le côté",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_sit_sitCross.vrma",
+   "label": "Assise au sol → assise en tailleur",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_sitSide_stand.vrma",
+   "label": "Assise jambes sur le côté → debout",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_sitSide_kneelUp.vrma",
+   "label": "Assise jambes sur le côté → à genoux",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_sitSide_kneel.vrma",
+   "label": "Assise jambes sur le côté → assise sur les talons",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_sitSide_sit.vrma",
+   "label": "Assise jambes sur le côté → assise au sol",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_sitSide_sitCross.vrma",
+   "label": "Assise jambes sur le côté → assise en tailleur",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_sitCross_stand.vrma",
+   "label": "Assise en tailleur → debout",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_sitCross_kneelUp.vrma",
+   "label": "Assise en tailleur → à genoux",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_sitCross_kneel.vrma",
+   "label": "Assise en tailleur → assise sur les talons",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_sitCross_sit.vrma",
+   "label": "Assise en tailleur → assise au sol",
+   "group": "Changements de posture",
+   "category": "gesture"
+  },
+  {
+   "file": "move_sitCross_sitSide.vrma",
+   "label": "Assise en tailleur → assise jambes sur le côté",
+   "group": "Changements de posture",
+   "category": "gesture"
+  }
+ ],
+ "alive": {
+  "version": 3,
+  "start": "stand",
+  "free": false,
+  "nodes": [
+   {
+    "kind": "loop",
+    "id": "stand",
+    "x": 0,
+    "y": 0,
+    "name": "Debout",
+    "folded": false,
+    "pose": {
+     "id": "pose:stand",
+     "at": null
+    },
+    "ex": {
+     "x": 206,
+     "y": 0
+    },
+    "outs": {
+     "idle": [
+      "stand-idle",
+      "stand-slow",
+      "stand-phone",
+      "stand-wait-kneelUp",
+      "stand-wait-kneel",
+      "stand-wait-sit",
+      "stand-wait-sitSide",
+      "stand-wait-sitCross"
+     ],
+     "greet": [
+      "stand-greet"
+     ],
+     "talk": [
+      "stand-talk"
+     ],
+     "joy": [
+      "stand-joy"
+     ],
+     "laugh": [
+      "stand-laugh"
+     ],
+     "excited": [
+      "stand-excited"
+     ],
+     "surprised": [
+      "stand-surprised"
+     ],
+     "shy": [
+      "stand-shy"
+     ],
+     "proud": [
+      "stand-proud"
+     ],
+     "think": [
+      "stand-think"
+     ],
+     "sad": [
+      "stand-sad"
+     ],
+     "upset": [
+      "stand-upset"
+     ],
+     "nervous": [
+      "stand-nervous"
+     ],
+     "tired": [
+      "stand-tired"
+     ]
+    }
+   },
+   {
+    "kind": "group",
+    "id": "stand-idle",
+    "x": 412,
+    "y": 0,
+    "name": "Petits gestes",
+    "wait": [
+     6,
+     16
+    ],
+    "items": [
+     {
+      "id": "pack:idle01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle10.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle11.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle12.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle14.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle15.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle16.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle17.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle19.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "stand-slow",
+    "x": 412,
+    "y": 60,
+    "name": "De temps en temps",
+    "wait": [
+     45,
+     120
+    ],
+    "items": [
+     {
+      "id": "pack:idle08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle13.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle18.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle20.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "stand-phone",
+    "x": 412,
+    "y": 120,
+    "name": "Téléphone",
+    "wait": [
+     90,
+     240
+    ],
+    "items": [
+     {
+      "id": "pack:phone01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone06.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "play",
+    "id": "stand-to-kneelUp",
+    "x": 618,
+    "y": 180,
+    "anim": "pack:move_stand_kneelUp.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "kneelUp"
+   },
+   {
+    "kind": "group",
+    "id": "stand-wait-kneelUp",
+    "x": 412,
+    "y": 180,
+    "name": "À genoux",
+    "wait": [
+     180,
+     720
+    ],
+    "items": [],
+    "base": null,
+    "next": "stand-to-kneelUp"
+   },
+   {
+    "kind": "play",
+    "id": "stand-to-kneel",
+    "x": 618,
+    "y": 240,
+    "anim": "pack:move_stand_kneel.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "kneel"
+   },
+   {
+    "kind": "group",
+    "id": "stand-wait-kneel",
+    "x": 412,
+    "y": 240,
+    "name": "Assise sur les talons",
+    "wait": [
+     180,
+     720
+    ],
+    "items": [],
+    "base": null,
+    "next": "stand-to-kneel"
+   },
+   {
+    "kind": "play",
+    "id": "stand-to-sit",
+    "x": 618,
+    "y": 300,
+    "anim": "pack:move_stand_sit.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "sit"
+   },
+   {
+    "kind": "group",
+    "id": "stand-wait-sit",
+    "x": 412,
+    "y": 300,
+    "name": "Assise au sol",
+    "wait": [
+     180,
+     720
+    ],
+    "items": [],
+    "base": null,
+    "next": "stand-to-sit"
+   },
+   {
+    "kind": "play",
+    "id": "stand-to-sitSide",
+    "x": 618,
+    "y": 360,
+    "anim": "pack:move_stand_sitSide.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "sitSide"
+   },
+   {
+    "kind": "group",
+    "id": "stand-wait-sitSide",
+    "x": 412,
+    "y": 360,
+    "name": "Assise, jambes sur le côté",
+    "wait": [
+     180,
+     720
+    ],
+    "items": [],
+    "base": null,
+    "next": "stand-to-sitSide"
+   },
+   {
+    "kind": "play",
+    "id": "stand-to-sitCross",
+    "x": 618,
+    "y": 420,
+    "anim": "pack:move_stand_sitCross.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "sitCross"
+   },
+   {
+    "kind": "group",
+    "id": "stand-wait-sitCross",
+    "x": 412,
+    "y": 420,
+    "name": "Assise en tailleur",
+    "wait": [
+     180,
+     720
+    ],
+    "items": [],
+    "base": null,
+    "next": "stand-to-sitCross"
+   },
+   {
+    "kind": "group",
+    "id": "stand-greet",
+    "x": 412,
+    "y": 480,
+    "name": "Salut",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:greet01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:greet02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:greet03.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "stand-talk",
+    "x": 412,
+    "y": 540,
+    "name": "Parole",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:talk01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:talk02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:talk03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:talk04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:talk05.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "stand-joy",
+    "x": 412,
+    "y": 600,
+    "name": "Joie",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:joy01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "stand-laugh",
+    "x": 412,
+    "y": 660,
+    "name": "Rire",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:laugh01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "stand-excited",
+    "x": 412,
+    "y": 720,
+    "name": "Excitation",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:excited01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "stand-surprised",
+    "x": 412,
+    "y": 780,
+    "name": "Surprise",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:surprised01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "stand-shy",
+    "x": 412,
+    "y": 840,
+    "name": "Gêne, timidité",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:shy01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "stand-proud",
+    "x": 412,
+    "y": 900,
+    "name": "Fierté",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:proud01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "stand-think",
+    "x": 412,
+    "y": 960,
+    "name": "Réflexion",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:think01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "stand-sad",
+    "x": 412,
+    "y": 1020,
+    "name": "Tristesse",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:sad01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "stand-upset",
+    "x": 412,
+    "y": 1080,
+    "name": "Contrariété",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:upset01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "stand-nervous",
+    "x": 412,
+    "y": 1140,
+    "name": "Inquiétude",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:nervous01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "stand-tired",
+    "x": 412,
+    "y": 1200,
+    "name": "Fatigue",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:tired01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "loop",
+    "id": "kneelUp",
+    "x": 824,
+    "y": 180,
+    "name": "À genoux",
+    "folded": true,
+    "pose": {
+     "id": "pose:kneelUp",
+     "at": null
+    },
+    "ex": {
+     "x": 1030,
+     "y": 180
+    },
+    "outs": {
+     "idle": [
+      "kneelUp-idle",
+      "kneelUp-slow",
+      "kneelUp-phone",
+      "kneelUp-wait-stand",
+      "kneelUp-wait-kneel",
+      "kneelUp-wait-sit",
+      "kneelUp-wait-sitSide",
+      "kneelUp-wait-sitCross"
+     ],
+     "greet": [
+      "kneelUp-greet"
+     ],
+     "talk": [
+      "kneelUp-talk"
+     ],
+     "joy": [
+      "kneelUp-joy"
+     ],
+     "laugh": [
+      "kneelUp-laugh"
+     ],
+     "excited": [
+      "kneelUp-excited"
+     ],
+     "surprised": [
+      "kneelUp-surprised"
+     ],
+     "shy": [
+      "kneelUp-shy"
+     ],
+     "proud": [
+      "kneelUp-proud"
+     ],
+     "think": [
+      "kneelUp-think"
+     ],
+     "sad": [
+      "kneelUp-sad"
+     ],
+     "upset": [
+      "kneelUp-upset"
+     ],
+     "nervous": [
+      "kneelUp-nervous"
+     ],
+     "tired": [
+      "kneelUp-tired"
+     ]
+    }
+   },
+   {
+    "kind": "group",
+    "id": "kneelUp-idle",
+    "x": 1236,
+    "y": 180,
+    "name": "Petits gestes",
+    "wait": [
+     6,
+     16
+    ],
+    "items": [
+     {
+      "id": "pack:idle03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle10.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle12.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle14.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle15.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle16.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle19.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "kneelUp-slow",
+    "x": 1236,
+    "y": 240,
+    "name": "De temps en temps",
+    "wait": [
+     45,
+     120
+    ],
+    "items": [
+     {
+      "id": "pack:idle09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle18.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle20.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "kneelUp-phone",
+    "x": 1236,
+    "y": 300,
+    "name": "Téléphone",
+    "wait": [
+     90,
+     240
+    ],
+    "items": [
+     {
+      "id": "pack:phone01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone06.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "play",
+    "id": "kneelUp-to-stand",
+    "x": 1442,
+    "y": 360,
+    "anim": "pack:move_kneelUp_stand.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "stand"
+   },
+   {
+    "kind": "group",
+    "id": "kneelUp-wait-stand",
+    "x": 1236,
+    "y": 360,
+    "name": "Debout",
+    "wait": [
+     70,
+     250
+    ],
+    "items": [],
+    "base": null,
+    "next": "kneelUp-to-stand"
+   },
+   {
+    "kind": "play",
+    "id": "kneelUp-to-kneel",
+    "x": 1442,
+    "y": 420,
+    "anim": "pack:move_kneelUp_kneel.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "kneel"
+   },
+   {
+    "kind": "group",
+    "id": "kneelUp-wait-kneel",
+    "x": 1236,
+    "y": 420,
+    "name": "Assise sur les talons",
+    "wait": [
+     90,
+     420
+    ],
+    "items": [],
+    "base": null,
+    "next": "kneelUp-to-kneel"
+   },
+   {
+    "kind": "play",
+    "id": "kneelUp-to-sit",
+    "x": 1442,
+    "y": 480,
+    "anim": "pack:move_kneelUp_sit.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "sit"
+   },
+   {
+    "kind": "group",
+    "id": "kneelUp-wait-sit",
+    "x": 1236,
+    "y": 480,
+    "name": "Assise au sol",
+    "wait": [
+     90,
+     420
+    ],
+    "items": [],
+    "base": null,
+    "next": "kneelUp-to-sit"
+   },
+   {
+    "kind": "play",
+    "id": "kneelUp-to-sitSide",
+    "x": 1442,
+    "y": 540,
+    "anim": "pack:move_kneelUp_sitSide.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "sitSide"
+   },
+   {
+    "kind": "group",
+    "id": "kneelUp-wait-sitSide",
+    "x": 1236,
+    "y": 540,
+    "name": "Assise, jambes sur le côté",
+    "wait": [
+     90,
+     420
+    ],
+    "items": [],
+    "base": null,
+    "next": "kneelUp-to-sitSide"
+   },
+   {
+    "kind": "play",
+    "id": "kneelUp-to-sitCross",
+    "x": 1442,
+    "y": 600,
+    "anim": "pack:move_kneelUp_sitCross.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "sitCross"
+   },
+   {
+    "kind": "group",
+    "id": "kneelUp-wait-sitCross",
+    "x": 1236,
+    "y": 600,
+    "name": "Assise en tailleur",
+    "wait": [
+     90,
+     420
+    ],
+    "items": [],
+    "base": null,
+    "next": "kneelUp-to-sitCross"
+   },
+   {
+    "kind": "group",
+    "id": "kneelUp-greet",
+    "x": 1236,
+    "y": 660,
+    "name": "Salut",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:greet01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:greet02.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "kneelUp-talk",
+    "x": 1236,
+    "y": 720,
+    "name": "Parole",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:talk01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:talk02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:talk03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:talk04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:talk05.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "kneelUp-joy",
+    "x": 1236,
+    "y": 780,
+    "name": "Joie",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:joy01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "kneelUp-laugh",
+    "x": 1236,
+    "y": 840,
+    "name": "Rire",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:laugh01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "kneelUp-excited",
+    "x": 1236,
+    "y": 900,
+    "name": "Excitation",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:excited02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "kneelUp-surprised",
+    "x": 1236,
+    "y": 960,
+    "name": "Surprise",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:surprised01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "kneelUp-shy",
+    "x": 1236,
+    "y": 1020,
+    "name": "Gêne, timidité",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:shy01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "kneelUp-proud",
+    "x": 1236,
+    "y": 1080,
+    "name": "Fierté",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:proud01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "kneelUp-think",
+    "x": 1236,
+    "y": 1140,
+    "name": "Réflexion",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:think01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "kneelUp-sad",
+    "x": 1236,
+    "y": 1200,
+    "name": "Tristesse",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:sad01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad09.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "kneelUp-upset",
+    "x": 1236,
+    "y": 1260,
+    "name": "Contrariété",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:upset01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "kneelUp-nervous",
+    "x": 1236,
+    "y": 1320,
+    "name": "Inquiétude",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:nervous01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "kneelUp-tired",
+    "x": 1236,
+    "y": 1380,
+    "name": "Fatigue",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:tired01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "loop",
+    "id": "kneel",
+    "x": 824,
+    "y": 240,
+    "name": "Assise sur les talons",
+    "folded": true,
+    "pose": {
+     "id": "pose:kneel",
+     "at": null
+    },
+    "ex": {
+     "x": 1030,
+     "y": 240
+    },
+    "outs": {
+     "idle": [
+      "kneel-idle",
+      "kneel-slow",
+      "kneel-phone",
+      "kneel-wait-stand",
+      "kneel-wait-kneelUp",
+      "kneel-wait-sit",
+      "kneel-wait-sitSide",
+      "kneel-wait-sitCross"
+     ],
+     "greet": [
+      "kneel-greet"
+     ],
+     "talk": [
+      "kneel-talk"
+     ],
+     "joy": [
+      "kneel-joy"
+     ],
+     "laugh": [
+      "kneel-laugh"
+     ],
+     "excited": [
+      "kneel-excited"
+     ],
+     "surprised": [
+      "kneel-surprised"
+     ],
+     "shy": [
+      "kneel-shy"
+     ],
+     "proud": [
+      "kneel-proud"
+     ],
+     "think": [
+      "kneel-think"
+     ],
+     "sad": [
+      "kneel-sad"
+     ],
+     "upset": [
+      "kneel-upset"
+     ],
+     "nervous": [
+      "kneel-nervous"
+     ],
+     "tired": [
+      "kneel-tired"
+     ]
+    }
+   },
+   {
+    "kind": "group",
+    "id": "kneel-idle",
+    "x": 1236,
+    "y": 240,
+    "name": "Petits gestes",
+    "wait": [
+     6,
+     16
+    ],
+    "items": [
+     {
+      "id": "pack:idle03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle10.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle12.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle14.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle15.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle16.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle19.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "kneel-slow",
+    "x": 1236,
+    "y": 300,
+    "name": "De temps en temps",
+    "wait": [
+     45,
+     120
+    ],
+    "items": [
+     {
+      "id": "pack:idle09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle18.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle20.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "kneel-phone",
+    "x": 1236,
+    "y": 360,
+    "name": "Téléphone",
+    "wait": [
+     90,
+     240
+    ],
+    "items": [
+     {
+      "id": "pack:phone01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone06.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "play",
+    "id": "kneel-to-stand",
+    "x": 1442,
+    "y": 420,
+    "anim": "pack:move_kneel_stand.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "stand"
+   },
+   {
+    "kind": "group",
+    "id": "kneel-wait-stand",
+    "x": 1236,
+    "y": 420,
+    "name": "Debout",
+    "wait": [
+     70,
+     250
+    ],
+    "items": [],
+    "base": null,
+    "next": "kneel-to-stand"
+   },
+   {
+    "kind": "play",
+    "id": "kneel-to-kneelUp",
+    "x": 1442,
+    "y": 480,
+    "anim": "pack:move_kneel_kneelUp.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "kneelUp"
+   },
+   {
+    "kind": "group",
+    "id": "kneel-wait-kneelUp",
+    "x": 1236,
+    "y": 480,
+    "name": "À genoux",
+    "wait": [
+     90,
+     420
+    ],
+    "items": [],
+    "base": null,
+    "next": "kneel-to-kneelUp"
+   },
+   {
+    "kind": "play",
+    "id": "kneel-to-sit",
+    "x": 1442,
+    "y": 540,
+    "anim": "pack:move_kneel_sit.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "sit"
+   },
+   {
+    "kind": "group",
+    "id": "kneel-wait-sit",
+    "x": 1236,
+    "y": 540,
+    "name": "Assise au sol",
+    "wait": [
+     90,
+     420
+    ],
+    "items": [],
+    "base": null,
+    "next": "kneel-to-sit"
+   },
+   {
+    "kind": "play",
+    "id": "kneel-to-sitSide",
+    "x": 1442,
+    "y": 600,
+    "anim": "pack:move_kneel_sitSide.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "sitSide"
+   },
+   {
+    "kind": "group",
+    "id": "kneel-wait-sitSide",
+    "x": 1236,
+    "y": 600,
+    "name": "Assise, jambes sur le côté",
+    "wait": [
+     90,
+     420
+    ],
+    "items": [],
+    "base": null,
+    "next": "kneel-to-sitSide"
+   },
+   {
+    "kind": "play",
+    "id": "kneel-to-sitCross",
+    "x": 1442,
+    "y": 660,
+    "anim": "pack:move_kneel_sitCross.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "sitCross"
+   },
+   {
+    "kind": "group",
+    "id": "kneel-wait-sitCross",
+    "x": 1236,
+    "y": 660,
+    "name": "Assise en tailleur",
+    "wait": [
+     90,
+     420
+    ],
+    "items": [],
+    "base": null,
+    "next": "kneel-to-sitCross"
+   },
+   {
+    "kind": "group",
+    "id": "kneel-greet",
+    "x": 1236,
+    "y": 720,
+    "name": "Salut",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:greet01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:greet02.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "kneel-talk",
+    "x": 1236,
+    "y": 780,
+    "name": "Parole",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:talk01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:talk02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:talk03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:talk04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:talk05.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "kneel-joy",
+    "x": 1236,
+    "y": 840,
+    "name": "Joie",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:joy01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "kneel-laugh",
+    "x": 1236,
+    "y": 900,
+    "name": "Rire",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:laugh01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "kneel-excited",
+    "x": 1236,
+    "y": 960,
+    "name": "Excitation",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:excited02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "kneel-surprised",
+    "x": 1236,
+    "y": 1020,
+    "name": "Surprise",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:surprised01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "kneel-shy",
+    "x": 1236,
+    "y": 1080,
+    "name": "Gêne, timidité",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:shy01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "kneel-proud",
+    "x": 1236,
+    "y": 1140,
+    "name": "Fierté",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:proud01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "kneel-think",
+    "x": 1236,
+    "y": 1200,
+    "name": "Réflexion",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:think01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "kneel-sad",
+    "x": 1236,
+    "y": 1260,
+    "name": "Tristesse",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:sad01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad09.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "kneel-upset",
+    "x": 1236,
+    "y": 1320,
+    "name": "Contrariété",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:upset01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "kneel-nervous",
+    "x": 1236,
+    "y": 1380,
+    "name": "Inquiétude",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:nervous01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "kneel-tired",
+    "x": 1236,
+    "y": 1440,
+    "name": "Fatigue",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:tired01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "loop",
+    "id": "sit",
+    "x": 824,
+    "y": 300,
+    "name": "Assise au sol",
+    "folded": true,
+    "pose": {
+     "id": "pose:sit",
+     "at": null
+    },
+    "ex": {
+     "x": 1030,
+     "y": 300
+    },
+    "outs": {
+     "idle": [
+      "sit-idle",
+      "sit-slow",
+      "sit-phone",
+      "sit-wait-stand",
+      "sit-wait-kneelUp",
+      "sit-wait-kneel",
+      "sit-wait-sitSide",
+      "sit-wait-sitCross"
+     ],
+     "greet": [
+      "sit-greet"
+     ],
+     "talk": [
+      "sit-talk"
+     ],
+     "joy": [
+      "sit-joy"
+     ],
+     "laugh": [
+      "sit-laugh"
+     ],
+     "excited": [
+      "sit-excited"
+     ],
+     "surprised": [
+      "sit-surprised"
+     ],
+     "shy": [
+      "sit-shy"
+     ],
+     "proud": [
+      "sit-proud"
+     ],
+     "think": [
+      "sit-think"
+     ],
+     "sad": [
+      "sit-sad"
+     ],
+     "upset": [
+      "sit-upset"
+     ],
+     "nervous": [
+      "sit-nervous"
+     ],
+     "tired": [
+      "sit-tired"
+     ]
+    }
+   },
+   {
+    "kind": "group",
+    "id": "sit-idle",
+    "x": 1236,
+    "y": 300,
+    "name": "Petits gestes",
+    "wait": [
+     6,
+     16
+    ],
+    "items": [
+     {
+      "id": "pack:idle03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle10.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle12.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle14.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle15.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle16.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle19.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sit-slow",
+    "x": 1236,
+    "y": 360,
+    "name": "De temps en temps",
+    "wait": [
+     45,
+     120
+    ],
+    "items": [
+     {
+      "id": "pack:idle09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle18.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle20.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sit-phone",
+    "x": 1236,
+    "y": 420,
+    "name": "Téléphone",
+    "wait": [
+     90,
+     240
+    ],
+    "items": [
+     {
+      "id": "pack:phone01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone06.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "play",
+    "id": "sit-to-stand",
+    "x": 1442,
+    "y": 480,
+    "anim": "pack:move_sit_stand.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "stand"
+   },
+   {
+    "kind": "group",
+    "id": "sit-wait-stand",
+    "x": 1236,
+    "y": 480,
+    "name": "Debout",
+    "wait": [
+     70,
+     250
+    ],
+    "items": [],
+    "base": null,
+    "next": "sit-to-stand"
+   },
+   {
+    "kind": "play",
+    "id": "sit-to-kneelUp",
+    "x": 1442,
+    "y": 540,
+    "anim": "pack:move_sit_kneelUp.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "kneelUp"
+   },
+   {
+    "kind": "group",
+    "id": "sit-wait-kneelUp",
+    "x": 1236,
+    "y": 540,
+    "name": "À genoux",
+    "wait": [
+     90,
+     420
+    ],
+    "items": [],
+    "base": null,
+    "next": "sit-to-kneelUp"
+   },
+   {
+    "kind": "play",
+    "id": "sit-to-kneel",
+    "x": 1442,
+    "y": 600,
+    "anim": "pack:move_sit_kneel.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "kneel"
+   },
+   {
+    "kind": "group",
+    "id": "sit-wait-kneel",
+    "x": 1236,
+    "y": 600,
+    "name": "Assise sur les talons",
+    "wait": [
+     90,
+     420
+    ],
+    "items": [],
+    "base": null,
+    "next": "sit-to-kneel"
+   },
+   {
+    "kind": "play",
+    "id": "sit-to-sitSide",
+    "x": 1442,
+    "y": 660,
+    "anim": "pack:move_sit_sitSide.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "sitSide"
+   },
+   {
+    "kind": "group",
+    "id": "sit-wait-sitSide",
+    "x": 1236,
+    "y": 660,
+    "name": "Assise, jambes sur le côté",
+    "wait": [
+     90,
+     420
+    ],
+    "items": [],
+    "base": null,
+    "next": "sit-to-sitSide"
+   },
+   {
+    "kind": "play",
+    "id": "sit-to-sitCross",
+    "x": 1442,
+    "y": 720,
+    "anim": "pack:move_sit_sitCross.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "sitCross"
+   },
+   {
+    "kind": "group",
+    "id": "sit-wait-sitCross",
+    "x": 1236,
+    "y": 720,
+    "name": "Assise en tailleur",
+    "wait": [
+     90,
+     420
+    ],
+    "items": [],
+    "base": null,
+    "next": "sit-to-sitCross"
+   },
+   {
+    "kind": "group",
+    "id": "sit-greet",
+    "x": 1236,
+    "y": 780,
+    "name": "Salut",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:greet01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:greet02.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sit-talk",
+    "x": 1236,
+    "y": 840,
+    "name": "Parole",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:talk01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:talk02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:talk03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:talk04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:talk05.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sit-joy",
+    "x": 1236,
+    "y": 900,
+    "name": "Joie",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:joy01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sit-laugh",
+    "x": 1236,
+    "y": 960,
+    "name": "Rire",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:laugh01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sit-excited",
+    "x": 1236,
+    "y": 1020,
+    "name": "Excitation",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:excited02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sit-surprised",
+    "x": 1236,
+    "y": 1080,
+    "name": "Surprise",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:surprised01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sit-shy",
+    "x": 1236,
+    "y": 1140,
+    "name": "Gêne, timidité",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:shy01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sit-proud",
+    "x": 1236,
+    "y": 1200,
+    "name": "Fierté",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:proud01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sit-think",
+    "x": 1236,
+    "y": 1260,
+    "name": "Réflexion",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:think01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sit-sad",
+    "x": 1236,
+    "y": 1320,
+    "name": "Tristesse",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:sad01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad09.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sit-upset",
+    "x": 1236,
+    "y": 1380,
+    "name": "Contrariété",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:upset01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sit-nervous",
+    "x": 1236,
+    "y": 1440,
+    "name": "Inquiétude",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:nervous01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sit-tired",
+    "x": 1236,
+    "y": 1500,
+    "name": "Fatigue",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:tired01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "loop",
+    "id": "sitSide",
+    "x": 824,
+    "y": 360,
+    "name": "Assise, jambes sur le côté",
+    "folded": true,
+    "pose": {
+     "id": "pose:sitSide",
+     "at": null
+    },
+    "ex": {
+     "x": 1030,
+     "y": 360
+    },
+    "outs": {
+     "idle": [
+      "sitSide-idle",
+      "sitSide-slow",
+      "sitSide-phone",
+      "sitSide-wait-stand",
+      "sitSide-wait-kneelUp",
+      "sitSide-wait-kneel",
+      "sitSide-wait-sit",
+      "sitSide-wait-sitCross"
+     ],
+     "greet": [
+      "sitSide-greet"
+     ],
+     "talk": [
+      "sitSide-talk"
+     ],
+     "joy": [
+      "sitSide-joy"
+     ],
+     "laugh": [
+      "sitSide-laugh"
+     ],
+     "excited": [
+      "sitSide-excited"
+     ],
+     "surprised": [
+      "sitSide-surprised"
+     ],
+     "shy": [
+      "sitSide-shy"
+     ],
+     "proud": [
+      "sitSide-proud"
+     ],
+     "think": [
+      "sitSide-think"
+     ],
+     "sad": [
+      "sitSide-sad"
+     ],
+     "upset": [
+      "sitSide-upset"
+     ],
+     "nervous": [
+      "sitSide-nervous"
+     ],
+     "tired": [
+      "sitSide-tired"
+     ]
+    }
+   },
+   {
+    "kind": "group",
+    "id": "sitSide-idle",
+    "x": 1236,
+    "y": 360,
+    "name": "Petits gestes",
+    "wait": [
+     6,
+     16
+    ],
+    "items": [
+     {
+      "id": "pack:idle03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle10.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle12.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle14.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle15.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle16.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle19.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sitSide-slow",
+    "x": 1236,
+    "y": 420,
+    "name": "De temps en temps",
+    "wait": [
+     45,
+     120
+    ],
+    "items": [
+     {
+      "id": "pack:idle09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle18.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle20.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sitSide-phone",
+    "x": 1236,
+    "y": 480,
+    "name": "Téléphone",
+    "wait": [
+     90,
+     240
+    ],
+    "items": [
+     {
+      "id": "pack:phone01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone06.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "play",
+    "id": "sitSide-to-stand",
+    "x": 1442,
+    "y": 540,
+    "anim": "pack:move_sitSide_stand.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "stand"
+   },
+   {
+    "kind": "group",
+    "id": "sitSide-wait-stand",
+    "x": 1236,
+    "y": 540,
+    "name": "Debout",
+    "wait": [
+     70,
+     250
+    ],
+    "items": [],
+    "base": null,
+    "next": "sitSide-to-stand"
+   },
+   {
+    "kind": "play",
+    "id": "sitSide-to-kneelUp",
+    "x": 1442,
+    "y": 600,
+    "anim": "pack:move_sitSide_kneelUp.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "kneelUp"
+   },
+   {
+    "kind": "group",
+    "id": "sitSide-wait-kneelUp",
+    "x": 1236,
+    "y": 600,
+    "name": "À genoux",
+    "wait": [
+     90,
+     420
+    ],
+    "items": [],
+    "base": null,
+    "next": "sitSide-to-kneelUp"
+   },
+   {
+    "kind": "play",
+    "id": "sitSide-to-kneel",
+    "x": 1442,
+    "y": 660,
+    "anim": "pack:move_sitSide_kneel.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "kneel"
+   },
+   {
+    "kind": "group",
+    "id": "sitSide-wait-kneel",
+    "x": 1236,
+    "y": 660,
+    "name": "Assise sur les talons",
+    "wait": [
+     90,
+     420
+    ],
+    "items": [],
+    "base": null,
+    "next": "sitSide-to-kneel"
+   },
+   {
+    "kind": "play",
+    "id": "sitSide-to-sit",
+    "x": 1442,
+    "y": 720,
+    "anim": "pack:move_sitSide_sit.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "sit"
+   },
+   {
+    "kind": "group",
+    "id": "sitSide-wait-sit",
+    "x": 1236,
+    "y": 720,
+    "name": "Assise au sol",
+    "wait": [
+     90,
+     420
+    ],
+    "items": [],
+    "base": null,
+    "next": "sitSide-to-sit"
+   },
+   {
+    "kind": "play",
+    "id": "sitSide-to-sitCross",
+    "x": 1442,
+    "y": 780,
+    "anim": "pack:move_sitSide_sitCross.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "sitCross"
+   },
+   {
+    "kind": "group",
+    "id": "sitSide-wait-sitCross",
+    "x": 1236,
+    "y": 780,
+    "name": "Assise en tailleur",
+    "wait": [
+     90,
+     420
+    ],
+    "items": [],
+    "base": null,
+    "next": "sitSide-to-sitCross"
+   },
+   {
+    "kind": "group",
+    "id": "sitSide-greet",
+    "x": 1236,
+    "y": 840,
+    "name": "Salut",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:greet01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:greet02.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sitSide-talk",
+    "x": 1236,
+    "y": 900,
+    "name": "Parole",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:talk01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:talk02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:talk03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:talk04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:talk05.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sitSide-joy",
+    "x": 1236,
+    "y": 960,
+    "name": "Joie",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:joy01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sitSide-laugh",
+    "x": 1236,
+    "y": 1020,
+    "name": "Rire",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:laugh01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sitSide-excited",
+    "x": 1236,
+    "y": 1080,
+    "name": "Excitation",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:excited02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sitSide-surprised",
+    "x": 1236,
+    "y": 1140,
+    "name": "Surprise",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:surprised01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sitSide-shy",
+    "x": 1236,
+    "y": 1200,
+    "name": "Gêne, timidité",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:shy01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sitSide-proud",
+    "x": 1236,
+    "y": 1260,
+    "name": "Fierté",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:proud01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sitSide-think",
+    "x": 1236,
+    "y": 1320,
+    "name": "Réflexion",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:think01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sitSide-sad",
+    "x": 1236,
+    "y": 1380,
+    "name": "Tristesse",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:sad01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad09.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sitSide-upset",
+    "x": 1236,
+    "y": 1440,
+    "name": "Contrariété",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:upset01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sitSide-nervous",
+    "x": 1236,
+    "y": 1500,
+    "name": "Inquiétude",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:nervous01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sitSide-tired",
+    "x": 1236,
+    "y": 1560,
+    "name": "Fatigue",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:tired01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "loop",
+    "id": "sitCross",
+    "x": 824,
+    "y": 420,
+    "name": "Assise en tailleur",
+    "folded": true,
+    "pose": {
+     "id": "pose:sitCross",
+     "at": null
+    },
+    "ex": {
+     "x": 1030,
+     "y": 420
+    },
+    "outs": {
+     "idle": [
+      "sitCross-idle",
+      "sitCross-slow",
+      "sitCross-phone",
+      "sitCross-wait-stand",
+      "sitCross-wait-kneelUp",
+      "sitCross-wait-kneel",
+      "sitCross-wait-sit",
+      "sitCross-wait-sitSide"
+     ],
+     "greet": [
+      "sitCross-greet"
+     ],
+     "talk": [
+      "sitCross-talk"
+     ],
+     "joy": [
+      "sitCross-joy"
+     ],
+     "laugh": [
+      "sitCross-laugh"
+     ],
+     "excited": [
+      "sitCross-excited"
+     ],
+     "surprised": [
+      "sitCross-surprised"
+     ],
+     "shy": [
+      "sitCross-shy"
+     ],
+     "proud": [
+      "sitCross-proud"
+     ],
+     "think": [
+      "sitCross-think"
+     ],
+     "sad": [
+      "sitCross-sad"
+     ],
+     "upset": [
+      "sitCross-upset"
+     ],
+     "nervous": [
+      "sitCross-nervous"
+     ],
+     "tired": [
+      "sitCross-tired"
+     ]
+    }
+   },
+   {
+    "kind": "group",
+    "id": "sitCross-idle",
+    "x": 1236,
+    "y": 420,
+    "name": "Petits gestes",
+    "wait": [
+     6,
+     16
+    ],
+    "items": [
+     {
+      "id": "pack:idle03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle10.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle12.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle14.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle15.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle16.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle19.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sitCross-slow",
+    "x": 1236,
+    "y": 480,
+    "name": "De temps en temps",
+    "wait": [
+     45,
+     120
+    ],
+    "items": [
+     {
+      "id": "pack:idle09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle18.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:idle20.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sitCross-phone",
+    "x": 1236,
+    "y": 540,
+    "name": "Téléphone",
+    "wait": [
+     90,
+     240
+    ],
+    "items": [
+     {
+      "id": "pack:phone01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:phone06.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "play",
+    "id": "sitCross-to-stand",
+    "x": 1442,
+    "y": 600,
+    "anim": "pack:move_sitCross_stand.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "stand"
+   },
+   {
+    "kind": "group",
+    "id": "sitCross-wait-stand",
+    "x": 1236,
+    "y": 600,
+    "name": "Debout",
+    "wait": [
+     70,
+     250
+    ],
+    "items": [],
+    "base": null,
+    "next": "sitCross-to-stand"
+   },
+   {
+    "kind": "play",
+    "id": "sitCross-to-kneelUp",
+    "x": 1442,
+    "y": 660,
+    "anim": "pack:move_sitCross_kneelUp.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "kneelUp"
+   },
+   {
+    "kind": "group",
+    "id": "sitCross-wait-kneelUp",
+    "x": 1236,
+    "y": 660,
+    "name": "À genoux",
+    "wait": [
+     90,
+     420
+    ],
+    "items": [],
+    "base": null,
+    "next": "sitCross-to-kneelUp"
+   },
+   {
+    "kind": "play",
+    "id": "sitCross-to-kneel",
+    "x": 1442,
+    "y": 720,
+    "anim": "pack:move_sitCross_kneel.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "kneel"
+   },
+   {
+    "kind": "group",
+    "id": "sitCross-wait-kneel",
+    "x": 1236,
+    "y": 720,
+    "name": "Assise sur les talons",
+    "wait": [
+     90,
+     420
+    ],
+    "items": [],
+    "base": null,
+    "next": "sitCross-to-kneel"
+   },
+   {
+    "kind": "play",
+    "id": "sitCross-to-sit",
+    "x": 1442,
+    "y": 780,
+    "anim": "pack:move_sitCross_sit.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "sit"
+   },
+   {
+    "kind": "group",
+    "id": "sitCross-wait-sit",
+    "x": 1236,
+    "y": 780,
+    "name": "Assise au sol",
+    "wait": [
+     90,
+     420
+    ],
+    "items": [],
+    "base": null,
+    "next": "sitCross-to-sit"
+   },
+   {
+    "kind": "play",
+    "id": "sitCross-to-sitSide",
+    "x": 1442,
+    "y": 840,
+    "anim": "pack:move_sitCross_sitSide.vrma",
+    "upper": false,
+    "reversed": false,
+    "duration": 1.4,
+    "base": null,
+    "next": "sitSide"
+   },
+   {
+    "kind": "group",
+    "id": "sitCross-wait-sitSide",
+    "x": 1236,
+    "y": 840,
+    "name": "Assise, jambes sur le côté",
+    "wait": [
+     90,
+     420
+    ],
+    "items": [],
+    "base": null,
+    "next": "sitCross-to-sitSide"
+   },
+   {
+    "kind": "group",
+    "id": "sitCross-greet",
+    "x": 1236,
+    "y": 900,
+    "name": "Salut",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:greet01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:greet02.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sitCross-talk",
+    "x": 1236,
+    "y": 960,
+    "name": "Parole",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:talk01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:talk02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:talk03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:talk04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:talk05.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sitCross-joy",
+    "x": 1236,
+    "y": 1020,
+    "name": "Joie",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:joy01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:joy10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sitCross-laugh",
+    "x": 1236,
+    "y": 1080,
+    "name": "Rire",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:laugh01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:laugh10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sitCross-excited",
+    "x": 1236,
+    "y": 1140,
+    "name": "Excitation",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:excited02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:excited10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sitCross-surprised",
+    "x": 1236,
+    "y": 1200,
+    "name": "Surprise",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:surprised01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:surprised10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sitCross-shy",
+    "x": 1236,
+    "y": 1260,
+    "name": "Gêne, timidité",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:shy01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:shy10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sitCross-proud",
+    "x": 1236,
+    "y": 1320,
+    "name": "Fierté",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:proud01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:proud10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sitCross-think",
+    "x": 1236,
+    "y": 1380,
+    "name": "Réflexion",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:think01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:think10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sitCross-sad",
+    "x": 1236,
+    "y": 1440,
+    "name": "Tristesse",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:sad01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:sad09.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sitCross-upset",
+    "x": 1236,
+    "y": 1500,
+    "name": "Contrariété",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:upset01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:upset10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sitCross-nervous",
+    "x": 1236,
+    "y": 1560,
+    "name": "Inquiétude",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:nervous01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous09.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:nervous10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   },
+   {
+    "kind": "group",
+    "id": "sitCross-tired",
+    "x": 1236,
+    "y": 1620,
+    "name": "Fatigue",
+    "wait": [
+     5,
+     15
+    ],
+    "items": [
+     {
+      "id": "pack:tired01.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired02.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired03.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired04.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired05.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired06.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired07.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired08.vrma",
+      "weight": 1,
+      "upper": false
+     },
+     {
+      "id": "pack:tired10.vrma",
+      "weight": 1,
+      "upper": false
+     }
+    ],
+    "base": null,
+    "next": null
+   }
+  ]
+ }
+}

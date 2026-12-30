@@ -1,8 +1,12 @@
 import test from 'node:test';
 import * as THREE from 'three';
 import assert from 'node:assert/strict';
-import { defaultAlive, normalizeAlive, nodeOf, connect, disconnect, removeNode, layout, hiddenNodes, exHeight, GRID, Director } from '../src/shared/alive.mjs';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { defaultAlive, normalizeAlive, loopsOf, mapAnims, animsOf, nodeOf, connect, disconnect, removeNode, layout, hiddenNodes, exHeight, GRID, Director } from '../src/shared/alive.mjs';
 import { INCLUDED_LABELS, VARIANT_LABELS } from '../src/shared/gestures.mjs';
+import { AliveFile } from '../src/main/alive-file.mjs';
 import { VARIANTS } from '../src/renderer/motion.mjs';
 import { Rig, util, PARENT } from '../src/studio/rig.mjs';
 import { newAnimation, leadOf, fkAt } from '../src/studio/anim.mjs';
@@ -53,6 +57,36 @@ test('premier démarrage : reprend la bibliothèque et les gestes des réglages'
   assert.ok(idle.includes('lib:x.vrma')); assert.ok(!idle.includes('lib:g.vrma'));
   assert.equal(nodeOf(a, 'stand-sad').anim, 'lib:g.vrma');
   assert.deepEqual(normalizeAlive(JSON.parse(JSON.stringify(a))), a);
+});
+
+test('fichier du diagramme : ce qui est personnel est mis de côté, puis repris', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'codie-alive-')), at = path.join(home, 'alive.json'), dir = path.join(home, 'alive-sauvegardes');
+  const make = () => new AliveFile(at, { library: () => [], settings: () => ({}) }), kept = () => (fs.existsSync(dir) ? fs.readdirSync(dir).length : 0);
+  const named = name => { const a = defaultAlive(); nodeOf(a, 'kneel').name = name; return a; };
+  try {
+    make().load(); assert.deepEqual(make().status(), { kind: 'default', pack: null, backup: null });
+    // Pack over the basic diagram, then another pack: nothing personal, nothing to keep.
+    make().replace(named('Pack A'), 'A'); assert.deepEqual(make().status(), { kind: 'pack', pack: 'A', backup: null });
+    make().replace(named('Pack B'), 'B'); assert.equal(kept(), 0); assert.equal(make().status().pack, 'B');
+    // Tidied by hand only: still the pack. Changed: personal, and kept when replaced.
+    const moved = make().load(); moved.nodes[0].x += 40; make().save(moved); assert.equal(make().status().kind, 'pack');
+    const mine = make().load(); nodeOf(mine, 'stand-idle').wait = [5, 12]; make().save(mine); assert.equal(make().status().kind, 'own');
+    make().replace(named('Pack A'), 'A'); assert.equal(kept(), 1);
+    assert.deepEqual(make().restore(), mine); assert.equal(kept(), 0); assert.equal(make().status().kind, 'own');
+    // Back to the basic one, then two diagrams set aside: the last one comes back first.
+    make().reset(); assert.equal(make().status().kind, 'default');
+    make().save(named('Zen')); make().reset(); assert.equal(kept(), 2);
+    assert.equal(nodeOf(make().restore(), 'kneel').name, 'Zen'); fs.rmSync(at); make().load(); assert.deepEqual(make().restore(), mine);
+    assert.throws(() => make().restore()); assert.throws(() => make().replace({ nodes: [] }, 'vide')); assert.deepEqual(make().load(), mine);
+  } finally { fs.rmSync(home, { recursive: true, force: true }); }
+});
+
+test('animations d’un diagramme : liste et remplacement', () => {
+  const a = mini();
+  assert.deepEqual([...animsOf(a)].sort(), ['builtin:wave', 'builtin:yawn', 'lib:sit.vrma', 'pose:stand']);
+  const b = normalizeAlive(mapAnims(a, id => (id === 'builtin:wave' ? null : id === 'pose:stand' ? 'lib:p/stand.vrma' : id)));
+  assert.deepEqual([nodeOf(b, 'a').pose.id, nodeOf(b, 'g').items.map(x => x.id), nodeOf(b, 'up').anim, nodeOf(b, 'down').anim], ['lib:p/stand.vrma', ['builtin:yawn'], null, 'lib:sit.vrma']);
+  assert.equal(normalizeAlive(mapAnims(null, x => x)), null);
 });
 
 test('diagramme par défaut : debout et à genoux, reliés par les animations fournies', () => {
@@ -176,7 +210,7 @@ test('rangement : aucun chevauchement, ouvert ou replié', () => {
     return hidden.size;
   };
   assert.ok(check() > 0);
-  nodeOf(a, 'kneel').folded = false;
+  for (const l of loopsOf(a)) l.folded = false;
   assert.equal(check(), 0);
   nodeOf(a, 'stand').folded = true; check();
 });
@@ -271,4 +305,28 @@ test('fichier relu : un départ immobile garde sa pose, sans pose en T', () => {
   for (const t of [0, 0.1, 0.25, 0.4, 0.5]) { const p = k.poseAt(t); assert.ok(angle(p.fk.r.leftUpperArm, down) < 0.01, `bras à ${t} s`); assert.ok(Math.abs(p.fk.hp[1] - 0.8) < 0.01, `hanches à ${t} s`); assert.ok(Math.abs(p.expr.happy - 0.7) < 0.01, `visage à ${t} s`); }
   assert.ok(angle(k.poseAt(1).fk.r.leftUpperArm, up) < 0.01);
   assert.ok(angle(nodes.leftUpperArm.quaternion.toArray(), [0, 0, 0, 1]) < 1e-6, 'squelette rendu au repos');
+});
+
+test('geste fait debout, rejoué assise : jambes en place, bras au repos sur les genoux', () => {
+  const stand = poseTake('stand', rig), rest = stand.poseAt(0), up = structuredClone(rest);
+  up.fk.r.rightUpperArm = [0, 0, -0.38, 0.92]; up.fk.r.hips = [0.17, 0, 0, 0.985]; up.fk.r.leftUpperLeg = [-0.17, 0, 0, 0.985];
+  const wave = { duration: 2, loops: false, leadIn: 0, leadOut: 0, upper: true, poseAt: t => mixPose(rig, rest, up, Math.sin(Math.PI * t / 2)) };
+  assert.equal(layerTake(wave, stand, { rig }), wave, 'debout : le geste entier');
+  for (const id of ['kneel', 'sit', 'kneelUp', 'sitSide', 'sitCross']) {
+    const base = poseTake(id, rig), l = layerTake(wave, base, { rig }), b = base.poseAt(1), p = l.poseAt(1);
+    for (const k of ['hips', 'leftUpperLeg', 'leftLowerLeg', 'rightFoot']) assert.ok(angle(p.fk.r[k], b.fk.r[k]) < 1e-3, `${id} ${k}`);
+    assert.deepEqual(p.fk.hp, b.fk.hp);
+    assert.ok(angle(p.fk.r.leftUpperArm, b.fk.r.leftUpperArm) < 1e-3, `${id} : le bras immobile garde la posture`);
+    assert.ok(angle(p.fk.r.rightUpperArm, up.fk.r.rightUpperArm) < 1e-3, `${id} : le bras du geste`);
+    assert.ok(angle(p.fk.r.spine, b.fk.r.spine) > 0.2, `${id} : l’élan des hanches passe dans le dos`);
+    assert.ok(gap({ fk: l.poseAt(0).fk }, { fk: base.poseAt(0).fk }) < 0.35, `${id} : départ proche de la posture`);
+  }
+  // Pack stance: the left hand stays on the hip in the file, and rests on the knees here.
+  const hip = structuredClone(rest); hip.fk.r.leftUpperArm = [0, 0.4, -0.2, 0.894];
+  const both = structuredClone(up); both.fk.r.leftUpperArm = hip.fk.r.leftUpperArm;
+  const sit = poseTake('sit', rig), g = layerTake({ ...wave, poseAt: t => mixPose(rig, hip, both, Math.sin(Math.PI * t / 2)) }, sit, { rig });
+  assert.ok(angle(g.poseAt(1).fk.r.leftUpperArm, sit.poseAt(1).fk.r.leftUpperArm) < 1e-3, 'main sur la hanche : elle suit la posture');
+  assert.ok(angle(g.poseAt(1).fk.r.rightUpperArm, both.fk.r.rightUpperArm) < 1e-3);
+  const plain = { ...wave, upper: false };
+  assert.equal(layerTake(plain, poseTake('sit', rig), { rig }), plain, 'fichier non marqué : inchangé');
 });

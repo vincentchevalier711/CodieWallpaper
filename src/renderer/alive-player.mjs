@@ -13,6 +13,7 @@ export class AlivePlayer {
     this.broken = new Set();
   }
   get resting() { const s = this.director.step; return !s || s.type === 'rest'; }
+  get props() { return this.player?.props ?? []; } // objects held at this moment
   loop(id) { const n = nodeOf(this.director.alive, id); return n?.kind === 'loop' ? n : null; }
   keyOf(l) { return JSON.stringify([l.id, l.pose]); }
 
@@ -51,7 +52,7 @@ export class AlivePlayer {
           // Animation seen on its own that ends elsewhere (on her knees): time to get up.
           if (player.pose && !this.near(player.pose, base.poseAt(0))) opts.blend = Math.max(opts.blend, 1);
         }
-        else { take = await store.load(step.id); if (step.reversed) take = reverseTake(take); take = layerTake(take, base, { upper: step.upper }); }
+        else { take = await store.load(step.id); if (step.reversed) take = reverseTake(take); take = layerTake(take, base, { upper: step.upper, rig }); }
       }
       if (token !== this.token) return;
       this.travelled = !!step.travel;

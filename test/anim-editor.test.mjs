@@ -158,3 +158,60 @@ test('boucle : une clé à t = durée ne crée pas de démarrage brusque', () =>
   const start = v(0, 1 / 60), before = v(2 - 1 / 60, 2);
   assert.ok(Math.abs(start - before) < 0.05, `départ ${start} / fin ${before}`);
 });
+
+// The missing neighbour of the first and last keys was read as a T pose: with one key
+// per frame, the arms jumped by several degrees at the first frame.
+test('première et dernière clés : aucun sursaut vers la pose en T', () => {
+  const anim = { ...newAnimation(rig, { fps: 30, duration: 1, mode: 'fk' }), loop: false };
+  const arm = [0, 0, -0.573, 0.819];
+  anim.keys = Array.from({ length: 31 }, (_, i) => ({ t: i / 30, body: { hp: rig.restHips.slice(), r: { leftUpperArm: arm.slice() } }, fingers: { leftIndexProximal: [0, 0, -0.3, 0.954] }, expr: {} }));
+  for (const t of [1 / 60, 0.01, 0.5, 1 - 1 / 60]) {
+    const p = evaluate(anim, t);
+    assert.ok(angle(p.body.r.leftUpperArm, arm) < 0.01, `bras à ${t} s : ${angle(p.body.r.leftUpperArm, arm)}`);
+    assert.ok(angle(p.fingers.leftIndexProximal, [0, 0, -0.3, 0.954]) < 0.01, `doigt à ${t} s`);
+  }
+  // A bone missing from a neighbouring key that exists is still at rest.
+  delete anim.keys[4].body.r.leftUpperArm;
+  assert.ok(angle(evaluate(anim, 4 / 30).body.r.leftUpperArm ?? [0, 0, 0, 1], [0, 0, 0, 1]) < 0.01);
+});
+
+test('export allégé : même mouvement, moins de données, geste valable assise signalé', async () => {
+  const anim = { ...newAnimation(rig, { fps: 30, duration: 2, mode: 'fk' }), loop: false, upper: true };
+  const k = structuredClone(anim.keys[0]); k.t = 1; k.body.r.rightUpperArm = q(0, 0, -1.1); anim.keys.push(k, { ...structuredClone(anim.keys[0]), t: 2 });
+  const full = buildVrma(anim, rig), light = buildVrma(anim, rig, { tolerance: 0.004 });
+  assert.ok(light.length < full.length * 0.5, `${light.length} / ${full.length}`);
+  const loader = new GLTFLoader(); loader.register(p => new VRMAnimationLoaderPlugin(p));
+  const gltf = await loader.parseAsync(light.buffer.slice(light.byteOffset, light.byteOffset + light.byteLength), '');
+  assert.equal(gltf.parser.json.animations[0].extras.upper, true);
+  const tr = gltf.userData.vrmAnimations[0].humanoidTracks.rotation.get('rightUpperArm'), read = tr.createInterpolant ? tr.createInterpolant(new Float32Array(4)) : new THREE.QuaternionLinearInterpolant(tr.times, tr.values, 4, new Float32Array(4));
+  for (let t = 0; t <= 2; t += 0.05) assert.ok(angle(Array.from(read.evaluate(t)), fkAt(anim, rig, t).fk.r.rightUpperArm) < 0.012, `t=${t.toFixed(2)}`);
+});
+
+test('key reduction: every original frame stays within the tolerance, expressions included', () => {
+  const a = newAnimation(rig, { fps: 30, duration: 2, mode: 'fk' });
+  a.loop = false;
+  // Slow drift with a small tremble: removing keys one by one used to add up the errors.
+  a.keys = Array.from({ length: 61 }, (_, f) => {
+    const x = f / 30, fk = rig.restFk();
+    fk.r.head = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.4 * Math.sin(3 * x) + 0.03 * Math.sin(17 * x), 0.5 * x, 0)).toArray();
+    return { t: x, body: fk, fingers: {}, expr: f === 30 ? { blink: 1 } : {} };
+  });
+  const before = structuredClone(a.keys), removed = reduceKeys(a, rig, 3);
+  assert.ok(removed > 20, `${removed} keys removed`);
+  for (const k of before) {
+    const got = fkAt(a, rig, k.t), e = new THREE.Quaternion(...k.body.r.head).angleTo(new THREE.Quaternion(...(got.fk.r.head.toArray?.() ?? got.fk.r.head)));
+    assert.ok(THREE.MathUtils.radToDeg(e) <= 3.01, `${THREE.MathUtils.radToDeg(e)}° at ${k.t}`);
+  }
+  assert.ok(a.keys.some(k => k.expr.blink === 1), 'the blink is kept');
+});
+
+test('IK: a leg folding all the way does not turn around', () => {
+  const ik = rig.ikFromFk(rig.restFk()), hip = rig.world(rig.restFk()).pos.leftUpperLeg;
+  let last = null;
+  for (let d = 0.4; d >= 0.05; d -= 0.005) { // the ankle comes up to the hip
+    ik.leftFoot.p = [hip.x, hip.y - d, hip.z]; ik.leftKnee = [hip.x, hip.y, hip.z + 1];
+    const { rot } = rig.world(rig.solve(ik));
+    for (const b of ['leftUpperLeg', 'leftLowerLeg']) if (last) assert.ok(rot[b].angleTo(last[b]) < 0.2, `${b} turns by ${rot[b].angleTo(last[b])} at ${d}`);
+    last = rot;
+  }
+});

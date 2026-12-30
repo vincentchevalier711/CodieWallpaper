@@ -7,7 +7,7 @@ import { app, BrowserWindow, WebContentsView, ipcMain, nativeTheme } from 'elect
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(here, '..');
@@ -22,10 +22,12 @@ app.setPath('userData', path.join(process.env.CODIE_WALLPAPER_HOME, process.argv
 const { STORIES, DEFAULTS, BASE_SETTINGS } = await import('./stories.mjs');
 const { DemoDevice } = await import('../main/demo.mjs');
 const { defaultAlive } = await import('../shared/alive.mjs');
+const { NEWS } = await import('../shared/whats-new.mjs');
+const { shippedPacks } = await import('../main/packs.mjs');
 const { CharacterService } = await import('../main/character.mjs');
 const { ChatService } = await import('../main/chat.mjs');
 const { sanitizeScene } = await import('../main/scenes.mjs');
-const { setLanguage, LANGUAGES } = await import('../shared/i18n.mjs');
+const { setLanguage, LANGUAGES, t } = await import('../shared/i18n.mjs');
 
 const args = process.argv.slice(2);
 const captureDir = args.includes('--capture') ? path.resolve(args[args.indexOf('--capture') + 1] || 'storybook-shots') : null;
@@ -94,6 +96,18 @@ const handlers = {
   },
   'models:list': () => ({ remote: [], local: [{ character: 'Mon modèle', outfit: 'Fichier local', vrm: 'C:\\demo\\mon-modele.vrm' }], remoteError: null }),
   'alive:get': () => demoAlive(),
+  'alive:status': () => story.alive ?? { kind: 'default', pack: null, backup: null },
+  'alive:reset': () => ({ kind: 'default', pack: null, backup: Date.now() }),
+  'alive:restore': () => ({ kind: 'own', pack: null, backup: null }),
+  // The real shipped packs, and an imported one without a picture.
+  'packs:list': () => [
+    ...shippedPacks({ t }).map(p => ({ ...p, image: pathToFileURL(p.image).href, shipped: true, pack: story.alive?.pack === p.name ? p.name : null, update: story.packUpdate === p.name })),
+    { pack: 'idles', source: 'zip:demo-0001', name: 'Idles du quotidien', description: null, author: 'Communauté', license: 'CC-BY 4.0', count: 2, hasAlive: false, image: null },
+  ],
+  'packs:inspect': () => ({ name: 'Pack reçu', count: 12, hasAlive: true, image: null, file: 'C:\\demo\\pack.zip', plain: false }),
+  'packs:use': (which, o) => ({ name: 'Glamour', added: 2, updated: 3, removed: 1, kept: 1, alive: !!o.alive }),
+  'packs:exportInfo': () => ({ placed: 9, all: 14, fromPlaced: [], fromAll: ['Idles du quotidien'] }),
+  'packs:export': () => ({ file: 'C:\\demo\\Mon pack.zip', count: 9 }),
   'animations:list': () => [
     { id: 'pack:regarder-ciel', label: 'Regarder le ciel', category: 'idle', weight: 1.5, enabled: true, pack: 'idles', packInfo: { name: 'Idles du quotidien', author: 'Communauté', license: 'CC-BY 4.0' }, status: { ok: true } },
     { id: 'pack:coucou', label: 'Coucou', category: 'greeting', weight: 1, enabled: true, pack: 'idles', packInfo: { name: 'Idles du quotidien', author: 'Communauté', license: 'CC-BY 4.0' }, status: { ok: true } },
@@ -125,6 +139,7 @@ const handlers = {
   'updates:status': () => story.updates ?? { supported: true, state: 'none', version: null, error: null, lastCheck: 0 },
   'updates:check': () => story.updates ?? { supported: true, state: 'none', version: null, error: null, lastCheck: 0 },
   'updates:install': () => null,
+  'news:get': () => ({ version: NEWS[0].version, news: story.news ?? NEWS.slice(0, 1), covers: shippedPacks({ t }).map(p => ({ name: p.name, image: pathToFileURL(p.image).href })) }),
   'app:info': () => ({ version: JSON.parse(fs.readFileSync(path.join(SRC, '..', 'package.json'), 'utf8')).version, electron: process.versions.electron, home: '%APPDATA%\\codie-wallpaper', packaged: false }),
 };
 const channels = [...fs.readFileSync(PRELOAD, 'utf8').matchAll(/call\('([^']+)'/g)].map(m => m[1]);

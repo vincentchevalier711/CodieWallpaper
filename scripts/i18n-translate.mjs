@@ -24,7 +24,9 @@ const STYLE = {
   pt: 'Natural Brazilian Portuguese app UI wording, addressing the user with "você".',
   ko: 'Natural Korean app UI wording, concise, polite form for the user.',
 };
-const GLOSSARY = `Glossary (French → meaning): "Pod" = the user's CODE27 device, never translate; "Codie" = brand, never translate;
+// "Mode Vivant" as already written in the interface of each language.
+const ALIVE = { en: 'Alive mode', ja: 'ライブモード', 'zh-CN': '生动模式', es: 'modo Vivo', it: 'modalità Vivo', de: 'Lebendig-Modus', pt: 'modo Vivo', ko: '생동 모드' };
+const glossary = lang => `Glossary (French → meaning): "Pod" = the user's CODE27 device, never translate; "Codie" = brand, never translate;
 "appairer/appairé" = pair/paired (Bluetooth-like pairing); "fond d’écran" = desktop wallpaper; "personnage" = the AI character;
 "tenue" = outfit; "scène / mise en scène" = wallpaper scene (staging); "calque" = layer; "avant-plan / arrière-plan" = foreground / background;
 "discussion" = chat window; "souvenir / mémoire" = the character's memories; "journal" = the character's diary; "pose" = body pose;
@@ -32,11 +34,17 @@ const GLOSSARY = `Glossary (French → meaning): "Pod" = the user's CODE27 devic
 Card game "Le Jeu du Fou" (= "The Fool's Game", fou = jester): "partie" = game, "manche" = duel, "round" = round, "PV" = HP, "pioche/piocher" = draw,
 "faculté" = ability, "pique" = the spades suit, "défausse" = discard pile; poker hands: "Carte haute" = High card, "Paire" = Pair, "Double paire" = Two pair,
 "Brelan" = Three of a kind, "Suite" = Straight, "Flush" = Flush, "Full" = Full house, "Carré" = Four of a kind, "Quinte flush" = Straight flush.
+"pack" = a set of animations to import; "mode Vivant" = "${ALIVE[lang]}" (always this exact term); "diagramme" = the diagram (graph) of that mode. Short infinitive phrases such as "Bâiller", "Croiser les bras" or "Main sur la hanche" are names of character animations: translate them as short names, without a subject.
 Keep unchanged: Pod, Codie, CODE27, Twitch, OBS, VRM, Mixamo, CodieHub, Windows, Ctrl+Alt+C, file extensions (.vrma, .fbx, .zip, .codiescene), emojis and symbols (▶ ⏹ ✓ ● ⚙ 🔊 …).`;
+
+// English is translated first: the other languages get it as a reference, because many labels are ambiguous on their own.
+const enFile = path.join(root, 'src/locales/en.json');
+const reference = () => (fs.existsSync(enFile) ? JSON.parse(fs.readFileSync(enFile, 'utf8')) : {});
 
 const placeholders = s => (s.match(/\{\w+\}/g) ?? []).sort().join(',');
 
 async function ask(items, lang) {
+  const en = lang === 'en' ? {} : reference();
   const r = await fetch(`${OLLAMA}/api/chat`, {
     method: 'POST',
     body: JSON.stringify({
@@ -46,11 +54,11 @@ async function ask(items, lang) {
         {
           role: 'system',
           content: `You translate the user interface of "Codie Wallpaper", a Windows desktop app that shows a 3D AI companion character as an animated wallpaper and lets the user chat with it through their "Pod" device. Translate each French string into ${NAMES[lang]}. ${STYLE[lang]}
-${GLOSSARY}
+${glossary(lang)}
 Rules: keep every {placeholder} exactly as written (same name, braces included); keep line breaks (\\n), leading/trailing punctuation, ellipses (…) and quotes style appropriate to the language; translate labels as labels (no added words). Some strings are fragments of a longer sentence split around bold text: translate them as fragments.
-The input is a JSON object {"items": [...]} with numbered strings. Answer ONLY with a JSON object {"translations": [...]} containing exactly one translation per input item, in the same order.`,
+The input is a JSON object {"items": [...]} with numbered strings. When a string is followed by [meaning in English: …], use it to understand the French and never copy that bracket. Answer ONLY with a JSON object {"translations": [...]} containing exactly one translation per input item, in the same order.`,
         },
-        { role: 'user', content: JSON.stringify({ items: items.map((s, i) => `${i + 1}. ${s}`) }, null, 1) },
+        { role: 'user', content: JSON.stringify({ items: items.map((s, i) => `${i + 1}. ${s}${en[s] ? `  [meaning in English: ${en[s]}]` : ''}`) }, null, 1) },
       ],
     }),
   });
@@ -59,7 +67,7 @@ The input is a JSON object {"items": [...]} with numbered strings. Answer ONLY w
   const list = JSON.parse(j.message.content).translations;
   if (!Array.isArray(list) || list.length !== items.length) throw new Error(`réponse incomplète (${list?.length ?? 0}/${items.length})`);
   // The model sometimes copies the numbering: it is removed.
-  return Object.fromEntries(items.map((k, i) => [k, String(list[i] ?? '').replace(/^\s*\d+[.)]\s*/, '')]));
+  return Object.fromEntries(items.map((k, i) => [k, String(list[i] ?? '').replace(/^\s*\d+[.)]\s*/, '').replace(/\s*\[meaning in English:.*\]\s*$/s, '')]));
 }
 
 const source = JSON.parse(fs.readFileSync(path.join(root, 'src/locales/_source.json'), 'utf8'));

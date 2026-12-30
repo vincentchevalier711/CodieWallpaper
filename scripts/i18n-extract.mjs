@@ -20,10 +20,11 @@ function looksLikeText(s) {
   if (/[\u3040-\u30ff\u4e00-\u9fff]/.test(s) && !/\s/.test(s)) return false;   // 右肩P…
   if (/^[\w-]+:[\w:-]+$/.test(s)) return false;                // IPC channels, ids
   if (/^[.#/[]|^https?:|\.(m?js|css|html|json|png|jpe?g|vrm)$|=>|^--|^\w+\(|[{}]\s*$/.test(s) && !/\{\w+\}/.test(s)) return false;
+  if (/#(include|pragma)\b|\buniform \w|\[data-|^cover blank$/.test(s)) return false;   // shaders, selectors, class names
   if (/^[a-z0-9_-]+$/.test(s)) return false;                      // lowercase identifiers
   if (/^[A-Z0-9_]+$/.test(s)) return false;                       // constants
   if (/^[A-Z][a-z]+[A-Z]\w*$/.test(s)) return false;              // camelCase
-  if (/^(Idle|Thinking|Talking|Recording|Working|Error|Offline|SUCCESS|FAILED|Thumb|Index|Middle|Ring|Little|Left|Right|Toes|Foot|Enter|Escape)$/.test(s)) return false;
+  if (/^(Idle|Thinking|Talking|Recording|Working|Error|Offline|SUCCESS|FAILED|Thumb|Index|Middle|Ring|Little|Left|Right|Shoulder|Toes|Foot|Enter|Escape)$/.test(s)) return false;
   return /\s|[^\x00-\x7f]/u.test(s) || /^[A-ZÉÀ][a-zà-ÿ]+(-[a-zà-ÿ]+)*$/.test(s);
 }
 
@@ -55,6 +56,15 @@ for (const f of scripts) {
   for (const m of code.matchAll(/=\s*((?:'(?:[^'\\\n]|\\.)*'\s*\+\s*)+'(?:[^'\\\n]|\\.)*')/g)) {
     add(m[1].split(/'\s*\+\s*'/).map(x => x.replace(/^'|'$/g, '')).join(''));
   }
+}
+
+// Packs shipped with the app: their texts are translated when the pack is used.
+// The pack names (Young Lady, Glamour, Handsome) stay as they are.
+for (const dir of files('src/packs')) {
+  const pack = JSON.parse(fs.readFileSync(path.join(dir, 'pack.json'), 'utf8'));
+  add(pack.description);
+  for (const a of pack.animations) { add(a.label); add(a.group); }
+  for (const n of pack.alive?.nodes ?? []) if (n.name) add(n.name);
 }
 
 // Displayed texts that the rules above miss (lowercase words, skipped files, errors shown as is).

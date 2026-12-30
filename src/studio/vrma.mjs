@@ -7,12 +7,28 @@
 import { fkAt, leadOf } from './anim.mjs';
 import { EXPRESSIONS } from './anim.mjs';
 import { withBreath } from './breath.mjs';
+import { cleanProps } from '../renderer/props.mjs';
 
-export function buildVrma(anim, rig, { rate = 30 } = {}) {
+//
+// tolerance > 0 (radians, metres): drops the samples that a straight line between their
+// neighbours gives back. A bone that does not move only costs two keys.
+export function thin(times, values, size, tolerance) {
+  const n = times.length, keep = [0], at = i => values.subarray(i * size, i * size + size);
+  const fits = (a, b) => {
+    const A = at(a), B = at(b);
+    for (let i = a + 1; i < b; i++) { const w = (times[i] - times[a]) / (times[b] - times[a]), v = at(i); for (let k = 0; k < size; k++) if (Math.abs(A[k] + (B[k] - A[k]) * w - v[k]) > tolerance) return false; }
+    return true;
+  };
+  for (let a = 0; a < n - 1;) { let b = a + 1; while (b + 1 < n && fits(a, b + 1)) b++; keep.push(b); a = b; }
+  const T = new Float32Array(keep.length), V = new Float32Array(keep.length * size);
+  keep.forEach((k, i) => { T[i] = times[k]; V.set(at(k), i * size); });
+  return { times: T, values: V };
+}
+export function buildVrma(anim, rig, { rate = 30, tolerance = 0 } = {}) {
   const n = Math.max(2, Math.round(anim.duration * rate) + 1);
   const times = new Float32Array(n);
   for (let i = 0; i < n; i++) times[i] = Math.min(anim.duration, i / rate);
-  const frames = [], lead = leadOf(anim);
+  const frames = [], lead = leadOf(anim), props = cleanProps(anim.props, anim.duration);
   for (let i = 0; i < n; i++) {
     // The last sample of a loop repeats the first one exactly.
     const t = anim.loop && i === n - 1 ? 0 : times[i];
@@ -57,7 +73,12 @@ export function buildVrma(anim, rig, { rate = 30 } = {}) {
   const timeAcc = addAccessor(times, 'SCALAR', true);
   const channels = [], samplers = [];
   const addChannel = (node, path, values, type) => {
-    samplers.push({ input: timeAcc, output: addAccessor(values, type), interpolation: 'LINEAR' });
+    let input = timeAcc;
+    if (tolerance > 0) {
+      const t = thin(times, values, type === 'VEC4' ? 4 : 3, type === 'VEC4' ? tolerance / 2 : tolerance);
+      if (t.times.length < n) { input = addAccessor(t.times, 'SCALAR', true); values = t.values; }
+    }
+    samplers.push({ input, output: addAccessor(values, type), interpolation: 'LINEAR' });
     channels.push({ sampler: samplers.length - 1, target: { node, path } });
   };
 
@@ -94,8 +115,10 @@ export function buildVrma(anim, rig, { rate = 30 } = {}) {
     scenes: [{ nodes: [index.hips, ...usedExpr.map(e => exprIndex[e])] }],
     nodes,
     // extras.loop: the wallpaper knows whether it must loop or move on.
+    // extras.upper: also suits the other postures, upper body alone (layerTake).
+    // extras.props: objects held in the hand (see props.mjs).
     // extras.lead: free entry and exit, joined to the pose of the moment.
-    animations: [{ name: anim.name || 'animation', channels, samplers, extras: { loop: !!anim.loop, ...(lead.in || lead.out ? { lead } : {}) } }],
+    animations: [{ name: anim.name || 'animation', channels, samplers, extras: { loop: !!anim.loop, ...(anim.upper && !anim.loop ? { upper: true } : {}), ...(props.length ? { props } : {}), ...(lead.in || lead.out ? { lead } : {}) } }],
     accessors, bufferViews,
     buffers: [{ byteLength }],
   };
