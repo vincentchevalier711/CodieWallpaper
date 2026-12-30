@@ -144,7 +144,7 @@ export function setupStudio(options = {}) {
   }));
   ipcMain.handle('ae:library', ok(() => ({
     builtin: Object.entries({ ...INCLUDED_LABELS, ...VARIANT_LABELS }).map(([id, label]) => ({ id, label })),
-    items: library().list().map(({ id, file, label, category, enabled, project, pack }) => ({ id, file, label, category, enabled, pack, project: project && fs.existsSync(project) ? project : null, stamp: fs.statSync(file).mtimeMs })),
+    items: library().list().map(({ id, file, label, category, enabled, project, pack, packInfo, group }) => ({ id, file, label, category, enabled, pack, group: group ?? null, packName: packInfo?.name ?? pack, project: project && fs.existsSync(project) ? project : null, stamp: fs.statSync(file).mtimeMs })),
   })));
   ipcMain.handle('ae:importLibrary', ok(file => {
     const lib = library(), { added, skipped } = lib.import([file]);
@@ -155,7 +155,7 @@ export function setupStudio(options = {}) {
   }));
   // Alive mode: poses, transitions, rests and gestures (alive.json).
   ipcMain.handle('ae:alive', ok(() => aliveFile().load()));
-  ipcMain.handle('ae:defaultAlive', ok(() => aliveFile().defaults()));
+  ipcMain.handle('ae:resetAlive', ok(() => { const a = aliveFile().reset(); opts.onAliveChanged(); return a; }));
   ipcMain.handle('ae:saveAlive', ok(data => { const a = aliveFile().save(data); opts.onAliveChanged(); return a; }));
 }
 
@@ -192,6 +192,8 @@ export function openStudio() {
 }
 
 export const studioWindow = () => win;
+// Diagram replaced from the settings: the open studio must not write its own over it.
+export const aliveReplaced = () => win?.webContents.send('ae:aliveReplaced');
 
 function startBridge() {
   if (bridge) return;

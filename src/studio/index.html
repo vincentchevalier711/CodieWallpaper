@@ -33,6 +33,18 @@
       <button id="modelBtn" title="Changer le modèle d’édition (.vrm)">Changer de modèle…</button>
     </div>
   </div>
+  <div class="dd down only-anim" id="libDd">
+    <button class="dd-btn" title="Choisir une animation de la bibliothèque et la modifier">Bibliothèque ▾</button>
+    <div class="dd-panel pick" hidden>
+      <input id="pickSearch" type="text" placeholder="Rechercher…">
+      <div class="list" id="pickList"></div>
+      <p class="hint" id="pickEmpty" hidden>Aucune animation pour l’instant : enregistre la tienne ou importe un fichier.</p>
+    </div>
+  </div>
+  <div class="group only-anim">
+    <button id="pickPrev" title="Animation précédente de la bibliothèque">‹</button>
+    <button id="pickNext" title="Animation suivante de la bibliothèque">›</button>
+  </div>
   <div class="group">
     <button id="undoBtn" title="Annuler (Ctrl+Z)">↶</button>
     <button id="redoBtn" title="Rétablir (Ctrl+Y)">↷</button>
@@ -65,8 +77,18 @@
       <label class="link-row"><span>Arrive à</span><select id="refEnd"></select></label>
       <div class="lead" id="leadIn"><span></span><button></button></div>
       <div class="lead" id="leadOut"><span></span><button></button></div>
+      <label class="check" title="Assise ou à genoux, seuls le buste, la tête et les bras qui bougent sont animés. Les jambes gardent la posture."><input id="upperChk" type="checkbox"> Convient aussi assise ou à genoux</label>
       <button id="chainBtn" title="Pose de départ, animation, puis pose d’arrivée">▶ Tester l’enchaînement</button>
       <p class="hint" id="placeInfo" hidden></p>
+    </section>
+    <section>
+      <h3>Accessoire</h3>
+      <label class="link-row"><span>Objet</span><select id="propSel"></select></label>
+      <div id="propMore">
+        <label class="link-row"><span>Main</span><select id="propHand"><option value="right">Droite</option><option value="left">Gauche</option></select></label>
+        <label class="link-row" title="Secondes depuis le début de l’animation"><span>Apparaît à</span><input id="propFrom" type="number" min="0" step="0.05"></label>
+        <label class="link-row" title="Secondes depuis le début de l’animation"><span>Disparaît à</span><input id="propTo" type="number" min="0" step="0.05"></label>
+      </div>
     </section>
     <section>
       <h3>Mode du corps</h3>
@@ -218,7 +240,7 @@
     </div>
     <div class="graph-tools end">
       <button id="gTidy" title="Range les nœuds de gauche à droite">Ranger</button>
-      <button id="gReset" title="Remplace le diagramme par celui fourni avec l’application (annulable)">Par défaut</button>
+      <button id="gReset" title="Remplace le diagramme par celui fourni avec l’application. Le tien est mis de côté.">↺ Diagramme par défaut</button>
       <button id="gFit" title="Affiche tout le diagramme">Tout voir</button>
       <button id="gOut" title="Dézoomer (molette)">−</button>
       <button id="gIn" title="Zoomer (molette)">+</button>
@@ -291,6 +313,14 @@
     <p class="hint">Elle se joue une fois placée dans le diagramme du mode Vivant.</p>
     <p class="hint">Le fond d’écran recharge sa bibliothèque tout seul. Conseil : commencez et terminez près de la pose de repos, les transitions seront plus douces.</p>
     <div class="row end"><button id="libCancel">Annuler</button><button id="libOk" class="accent">Envoyer</button></div>
+  </div>
+</div>
+
+<div class="modal" id="leaveModal" hidden>
+  <div class="card">
+    <h3>Modifications non enregistrées</h3>
+    <p id="leaveText" translate="no"></p>
+    <div class="row end"><button id="leaveCancel">Annuler</button><button id="leaveDrop">Ne pas enregistrer</button><button id="leaveSave" class="accent">Enregistrer</button></div>
   </div>
 </div>
 

@@ -21,7 +21,8 @@ contextBridge.exposeInMainWorld('ae', {
   library: () => call('ae:library'),
   importLibrary: f => call('ae:importLibrary', f),
   alive: () => call('ae:alive'),
-  defaultAlive: () => call('ae:defaultAlive'),
+  resetAlive: () => call('ae:resetAlive'),
+  onAliveReplaced: fn => ipcRenderer.on('ae:aliveReplaced', () => fn()),
   saveAlive: data => call('ae:saveAlive', data),
 });
 // Interface translation (src/renderer/i18n.mjs).

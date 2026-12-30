@@ -1,8 +1,9 @@
-import { usesOf } from '../shared/alive.mjs';
+import { animsOf, usesOf } from '../shared/alive.mjs';
 import { t, tn } from './i18n.mjs';
 import { initStreaming, showStreaming, updateStreamingSettings } from './settings-streaming.mjs';
 import { loadPod, reloadPod } from './settings-pod.mjs';
 import { loadIntegrations } from './settings-integrations.mjs';
+import { importFiles, initPacks, renderPacks } from './settings-packs.mjs';
 
 const $ = id => document.getElementById(id);
 // Preview features (storybook): pages and sections marked data-preview.
@@ -87,13 +88,30 @@ $('updateMode').onchange = e => set({ updates: e.target.value });
 $('speech').onchange = e => set({ speech: e.target.value });
 $('animGreet').onchange = e => set({ animGreet: e.target.checked });
 $('studioBtn').onclick = () => api.openStudio().catch(e => status(e.message, true));
+// Diagram of the Alive mode: basic, from a pack or personal. A personal one is set aside
+// when it is replaced, never lost.
+function showAlive(s) {
+  $('aliveState').textContent = s.kind === 'pack' ? t('Mode Vivant actuel : le pack « {name} ».', { name: s.pack }) : s.kind === 'default' ? t('Mode Vivant actuel : le diagramme de base de l’application.') : t('Mode Vivant actuel : ton propre diagramme. Si tu en choisis un autre, il est mis de côté et tu peux le reprendre ici.');
+  $('aliveReset').hidden = s.kind === 'default';
+  $('aliveRestore').hidden = !s.backup;
+  if (s.backup) $('aliveRestore').title = t('Mis de côté le {date}', { date: new Date(s.backup).toLocaleString() });
+  return renderPacks(s);
+}
+const failed = e => status(e.message, true);
+const refreshAlive = () => api.aliveStatus().then(showAlive).catch(failed);
+$('aliveReset').onclick = () => api.aliveReset().then(showAlive).catch(failed);
+$('aliveRestore').onclick = () => api.aliveRestore().then(showAlive).catch(failed);
+initPacks({ status, changed: () => { refreshAlive(); refreshLibrary(); } });
+refreshAlive();
 $('animFolder').onclick = () => api.openAnimationsFolder();
 $('animImport').onclick = async () => {
-  const r = await api.pickAnimations().catch(e => status(e.message, true));
-  if (r) reportImport(r);
+  const files = await api.pickAnimations().catch(failed);
+  if (files) importAll(files);
 };
+const importAll = files => importFiles(files, async list => { const r = await api.importAnimations(list).catch(failed); if (r) reportImport(r); }).catch(failed);
 
 // ---- Library ----
+const unfolded = new Set(); // packs unfolded in the list
 let alive = null; // studio diagram, to tell where each animation is placed
 
 function reportImport({ added, skipped }) {
@@ -147,26 +165,32 @@ function renderLibrary(items) {
     groups.get(k).push(a);
   }
   for (const [pack, list] of groups) {
-    const g = document.createElement('div');
+    // A pack stays folded: it can hold more than a hundred animations.
+    const g = document.createElement(pack ? 'details' : 'div');
     g.className = 'pack';
-    const head = document.createElement('div');
+    const head = document.createElement(pack ? 'summary' : 'div');
     head.className = 'pack-head';
     const info = list[0].packInfo;
     const name = document.createElement('span');
     name.className = 'name';
     name.textContent = pack ? (info?.name ?? pack) : 'Fichiers seuls';
+    if (pack) name.translate = false;
     head.append(name);
-    if (info?.author || info?.license) {
+    if (pack) {
       const m = document.createElement('span');
       m.className = 'muted';
-      m.textContent = [info.author && t('par {author}', { author: info.author }), info.license].filter(Boolean).join(' · ');
-      head.append(m);
-    }
-    if (pack) {
+      m.textContent = [info?.author && t('par {author}', { author: info.author }), info?.license, tn(list.length, '{n} animation', '{n} animations')].filter(Boolean).join(' · ');
       const del = document.createElement('button');
       del.className = 'ghost'; del.textContent = 'Retirer le pack';
-      del.onclick = () => { if (confirm(t('Retirer le pack « {name} » ?', { name: name.textContent }))) api.removePack(pack); };
-      head.append(del);
+      del.onclick = e => {
+        e.preventDefault(); // does not unfold
+        const used = alive && [...animsOf(alive)].some(id => id.startsWith(`lib:${pack}/`));
+        const ask = [t('Retirer le pack « {name} » ?', { name: name.textContent }), used && t('Le mode Vivant actuel s’en sert : ces gestes ne se joueront plus.')].filter(Boolean).join('\n\n');
+        if (confirm(ask)) api.removePack(pack).then(refreshAlive).catch(failed);
+      };
+      head.append(m, del);
+      g.open = unfolded.has(pack);
+      g.ontoggle = () => { if (g.open) unfolded.add(pack); else unfolded.delete(pack); };
     }
     g.append(head, ...list.map(animRow));
     box.append(g);
@@ -177,7 +201,7 @@ async function refreshLibrary() {
   renderLibrary(await api.listAnimations());
 }
 api.on('animations:library', renderLibrary);
-api.on('alive:changed', refreshLibrary);
+api.on('alive:changed', () => { refreshLibrary(); refreshAlive(); });
 refreshLibrary();
 
 // Drag and drop over the whole window.
@@ -188,8 +212,7 @@ document.addEventListener('drop', async e => {
   $('library').classList.remove('drop');
   const files = [...e.dataTransfer.files].map(f => api.pathForFile(f)).filter(Boolean);
   if (!files.length) return;
-  const r = await api.importAnimations(files).catch(err => status(err.message, true));
-  if (r) reportImport(r);
+  importAll(files);
 });
 $('reset').onclick = () => set({ offsetX: 0.25, offsetY: 0, zoom: 1, rotationY: 0 });
 $('displayId').onchange = e => set({ displayId: e.target.value ? Number(e.target.value) : null });
@@ -508,6 +531,7 @@ api.appInfo().then(i => {
     return [dt, dd];
   }));
 }).catch(() => {});
+$('newsBtn').onclick = () => api.openNews();
 $('openFolder').onclick = () => api.openAppFolder();
 
 // ---- Updates ----

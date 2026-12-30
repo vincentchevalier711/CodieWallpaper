@@ -14,6 +14,9 @@ export class Body {
   }
   get wanted() { return !this.motion.fixed && !this.motion.hold && !!this.live; }
 
+  // Objects held at this moment.
+  get props() { return this.alive ? this.live.props : this.motion.props(); }
+
   // Advances the body. Returns the expressions of the Alive mode, or null if Motion is playing.
   update(dt, idle = dt) {
     if (this.wanted !== this.alive) this.#swap();

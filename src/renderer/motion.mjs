@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { vmdToClip } from './vmd.mjs';
+import { cleanProps, propsAt } from './props.mjs';
 import { VRMAnimationLoaderPlugin, createVRMAnimationClip } from '@pixiv/three-vrm-animation';
 
 // ---- Rest pose ----------------------------------------------------------
@@ -260,6 +261,11 @@ export async function loadExternalClip(file, buffer, vrm) {
   // The studio notes in the file whether the animation loops.
   const loop = gltf.parser.json.animations?.[0]?.extras?.loop;
   if (typeof loop === 'boolean') clip.userData = { ...clip.userData, loop };
+  // Gesture that also suits sitting and kneeling postures, with its upper body alone.
+  if (gltf.parser.json.animations?.[0]?.extras?.upper === true) clip.userData = { ...clip.userData, upper: true };
+  // Objects held in the hand (props.mjs).
+  const held = cleanProps(gltf.parser.json.animations?.[0]?.extras?.props, clip.duration);
+  if (held.length) clip.userData = { ...clip.userData, props: held };
   // Free entry and exit (seconds before the first key, after the last one).
   const lead = gltf.parser.json.animations?.[0]?.extras?.lead;
   if (lead) clip.userData = { ...clip.userData, lead: { in: Math.min(clip.duration, Math.max(0, Number(lead.in) || 0)), out: Math.min(clip.duration, Math.max(0, Number(lead.out) || 0)) } };
@@ -401,6 +407,9 @@ export class Motion {
     }
     this.external = [];
   }
+
+  // Objects held at this moment by the displayed animation.
+  props() { const a = this.#active(); return propsAt(a.getClip().userData?.props, a.time); }
 
   // An external animation in progress that closes the eyelids ("Eyes closed" key of
   // the studio, .vrma…): the automatic blink must leave it alone.

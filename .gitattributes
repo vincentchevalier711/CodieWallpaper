@@ -7,3 +7,5 @@
 *.ico binary
 *.task binary
 *.codiescene binary
+*.vrma binary
+*.webp binary

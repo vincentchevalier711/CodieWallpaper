@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { VRMLookAtQuaternionProxy } from '@pixiv/three-vrm-animation';
 import { Motion, loadExternalClip, BLEND } from './motion.mjs';
+import { PropRack } from './props.mjs';
 import { AlivePlayer } from './alive-player.mjs';
 import { Body } from './body.mjs';
 import { HeadTurn, screenTarget } from './gaze.mjs';
@@ -56,6 +57,7 @@ let motion = null;
 // Alive mode: diagram made in the studio (alive.json), played when no scene pose is
 // imposed.
 let live = null, body = null, rig = null, items = [];
+let rack = null; // objects held in the hand (props.mjs)
 let headTurn = null, headTarget = null; // head turned towards the point looked at (null: pose alone)
 const heads = new Map();              // height of the head in each loop
 const night = { next: 0 };
@@ -266,7 +268,8 @@ async function applyPose({ cut = false } = {}) {
   calm(pose.type === 'calm');
   let entry = null;
   try {
-    if (pose.type === 'builtin' || pose.type === 'library') entry = motion.find(pose.id);
+    if (pose.type === 'builtin') entry = motion.find(pose.id);
+    if (pose.type === 'library') entry = await libraryEntry(pose.id);
     if (pose.type === 'asset' && pose.file) {
       let e = stage.clips.get(pose.file);
       if (!e) {
@@ -414,8 +417,8 @@ function goToSpot(i, instant = false) {
 // Animation requested during a fade: played as soon as the character is back.
 function playNow(id) { if (role?.here === false) return; if (stage.fading) stage.pending = id; else playAnimation(id); }
 function playAnimation(id) {
-  if (!body?.alive) return motion?.play(id);
   const lib = items.some(a => a.id === id);
+  if (!body?.alive) { const m = motion; if (lib) libraryEntry(id).then(e => { if (e && m === motion) m.play(id); }); else m?.play(id); return; }
   live.preview(`${lib ? 'lib' : 'builtin'}:${id}`);
 }
 function playPending() {
@@ -503,6 +506,7 @@ async function loadModel(file, { quiet = false } = {}) {
     rig = Rig.fromVRM(vrm); // before any animation: reads the rest pose
     store.clear();
     headTurn = new HeadTurn(vrm);
+    rack = new PropRack(vrm, rig.legLength / 0.76);
     motion = new Motion(vrm, { log: m => console.log(m) });
     live = body = null;
     if (debugHold) { const [id, t] = debugHold.split('@'); motion.hold = { id, t: Number(t) || 1 }; }
@@ -542,7 +546,7 @@ function unloadModel() {
   for (const i of images) i?.close?.(); // decoded images: do not wait for the garbage collector
   renderer.renderLists.dispose();
   renderer.getContext().finish(); // nothing is drawn any more: without this, the driver keeps the deleted textures
-  vrm = motion = live = body = rig = headTurn = headTarget = null;
+  vrm = rack = motion = live = body = rig = headTurn = headTarget = null;
   loadedFile = externalKey = null;
   externalRun++;
   store.clear();
@@ -560,42 +564,64 @@ function checkRest() {
 setInterval(checkRest, 1000);
 
 
+// Library: a pack can bring more than a hundred animations, so each one is only read when
+// it is needed (scene pose, request, Alive mode through the store).
 let externalKey = null, externalRun = 0;
 async function loadExternalAnimations(force = false) {
   if (!motion) return;
-  // Only the animations enabled in the library are loaded.
   items = (await window.codie.listAnimations().catch(() => [])).filter(a => a.enabled);
-  // Animations are adapted to a model: another model reloads them.
+  // Animations are adapted to a model: another model reads them again.
   const key = JSON.stringify([loadedFile, items.map(a => a.id)]);
-  if (!force && key === externalKey) return;
+  if (!motion || (!force && key === externalKey)) return;
   externalKey = key;
-  const run = ++externalRun, m = motion, model = vrm;
+  const run = ++externalRun;
   store.setLibrary({ items, builtin: [] });
   store.clear();
   live?.broken.clear();
-  const stale = () => run !== externalRun || m !== motion;
-  m.clearExternal();
-  for (const a of items) {
+  motion.clearExternal();
+  reading.clear();
+  window.codie.reportAnimations([...motion.list(), ...items.map(a => ({ id: a.id, label: a.label, external: true }))]);
+  // Only a pose from the library depends on the list.
+  if (currentSpot()?.pose?.type === 'library') stage.poseKey = null;
+  applyPose();
+  checkLibrary(run);
+}
+// Library animation in the mixer, read the first time. null: absent or unreadable.
+const reading = new Map();
+function libraryEntry(id) {
+  const m = motion, model = vrm, a = items.find(x => x.id === id);
+  if (!a || m.find(id)) return Promise.resolve(m.find(id));
+  if (!reading.has(id)) reading.set(id, (async () => {
     try {
       const clip = await loadExternalClip(a.file, await window.codie.readModel(a.file), model);
-      if (stale()) return; // other model or new list: another loading has taken over
+      if (m !== motion || !items.includes(a)) return null; // other model or new list
       m.addExternal(clip, a);
-      console.log(`animation ajoutée : ${a.id}`);
       window.codie.animationStatus(a.id, { ok: true });
+      return m.find(id);
     } catch (e) {
       console.error(`animation illisible : ${a.id} : ${e.message}`);
       window.codie.animationStatus(a.id, { ok: false, error: e.message });
+      return null;
     }
+  })());
+  return reading.get(id);
+}
+// The settings tell which files are unreadable: those received from outside are read once,
+// one after the other and without keeping them.
+async function checkLibrary(run) {
+  if (window.codie.obs || PREVIEW) return;
+  for (const a of items.filter(x => !x.status && !x.packInfo?.source?.startsWith('app:'))) {
+    await new Promise(r => setTimeout(r, 250));
+    if (run !== externalRun || !vrm) return;
+    let status = { ok: true };
+    try { await loadExternalClip(a.file, await window.codie.readModel(a.file), vrm); } catch (e) { status = { ok: false, error: e.message }; console.error(`animation illisible : ${a.id} : ${e.message}`); }
+    if (run !== externalRun) return;
+    window.codie.animationStatus(a.id, status);
   }
-  if (stale()) return;
-  window.codie.reportAnimations(m.list());
-  // Only a pose from the library depends on this loading.
-  if (currentSpot()?.pose?.type === 'library') stage.poseKey = null;
-  applyPose();
 }
 
 // Position of the head on screen (0..1), to react to the cursor.
-const _head = new THREE.Vector3();
+const _head = new THREE.Vector3(), _held = new THREE.Vector3();
 function headOnScreen() {
   vrm.humanoid.getNormalizedBoneNode('head')?.getWorldPosition(_head);
   _head.project(camera);
@@ -620,6 +646,9 @@ function animate(t, dt) {
   if (!vrm) return;
   const posed = body ? body.update(dt, dt * (settings?.animLiveliness ?? 1)) : (motion.update(dt), null);
   const { expressions, closeEyes } = posed ? { expressions: Object.fromEntries(EXPRESSIONS.map(k => [k, posed[k] ?? 0])), closeEyes: false } : motion.face();
+
+  const held = body ? body.props : motion.props();
+  rack.update(held, dt);
 
   const em = vrm.expressionManager;
   if (em) {
@@ -674,6 +703,9 @@ function animate(t, dt) {
   } else {
     lookTarget.position.lerp(new THREE.Vector3(sway.x, sway.y + modelHeight * 0.9, 3), 0.1);
   }
+  // Object in her hand: her eyes go to it, whatever the gaze setting; the pose turns the head.
+  const onto = picking ? null : rack.focus(held, _held);
+  if (onto && vrm?.lookAt) { vrm.lookAt.target = lookTarget; lookTarget.position.lerp(onto, 1 - Math.exp(-dt * 10)); headTarget = null; }
   if (PREVIEW) showGazeMarker(picking ? cursor : gaze === 'point' ? pl.gazePoint : null);
   presenceCheck(performance.now());
   nightCheck(performance.now());

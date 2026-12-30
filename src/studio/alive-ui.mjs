@@ -35,9 +35,24 @@ const svg = (tag, attrs = {}, ...kids) => {
 const text = (s, x, y, cls = '') => svg('text', { x, y, class: cls }, s);
 function select(options, value, onchange, props = {}) {
   const s = el('select', props);
-  for (const [v, label] of options) s.append(el('option', { value: v, textContent: label }));
+  let at = s, title = null;
+  for (const [v, label, group = null] of options) {
+    if (group !== title) { title = group; at = group ? s.appendChild(el('optgroup', { label: group })) : s; }
+    at.append(el('option', { value: v, textContent: label }));
+  }
   s.value = value; s.onchange = () => onchange(s.value);
   return s;
+}
+
+// Library list in foldable groups. groups: [title, rows]; open: titles unfolded; all: search in progress.
+export function foldList(box, groups, open, all) {
+  const top = box.scrollTop;
+  box.replaceChildren(...groups.filter(([, rows]) => rows.length).map(([title, rows]) => {
+    const d = el('details', { open: all || open.has(title) }, el('summary', { className: 'group-title' }, el('span', { textContent: title }), el('small', { textContent: rows.length })), ...rows);
+    if (!all) d.ontoggle = () => { if (d.open) open.add(title); else open.delete(title); };
+    return d;
+  }));
+  box.scrollTop = top;
 }
 
 // ctx: { store, model(), toast, create(infos), edit(item) }
@@ -69,6 +84,10 @@ export class AliveUI {
     const l = this.ctx.store.label(id);
     return l ? (id.startsWith('builtin:') ? t(l) : l) : `⚠ ${String(id).replace(/^\w+:/, '')}`;
   }
+  // Animation that can be opened in the Animation mode, or null (movement written in code).
+  fileOf(id) {
+    return id?.startsWith('lib:') ? this.ctx.store.items.find(x => `lib:${x.id}` === id) ?? null : null;
+  }
   owner(n) { return (n.kind !== 'loop' && this.loop(n.base)) || ownerOf(this.alive, n.id) || this.loop(this.alive.start); }
 
   async load() {
@@ -99,6 +118,13 @@ export class AliveUI {
     if (!a.length) return false;
     b.push(JSON.stringify(this.alive)); this.alive = JSON.parse(a.pop());
     this.changed(); return true;
+  }
+  // Other diagram, already saved; undoing goes back to the previous one.
+  replace(a) {
+    if (!this.alive) return;
+    this.undoStack.push(JSON.stringify(this.alive)); this.redoStack = [];
+    this.alive = a; this.live.setAlive(a); this.sel = { id: a.start };
+    this.render(); this.fit();
   }
   changed() {
     this.live.setAlive(this.alive);
@@ -194,7 +220,12 @@ export class AliveUI {
     $('libSearch').oninput = () => this.renderLibrary();
     for (const b of document.querySelectorAll('.graph-tools [data-add]')) b.onclick = () => this.add(b.dataset.add);
     $('gTidy').onclick = () => { this.change(a => layout(a)); this.fit(); };
-    $('gReset').onclick = async () => { const a = await window.ae.defaultAlive(); this.undoStack.push(JSON.stringify(this.alive)); this.redoStack = []; this.alive = a; this.changed(); this.fit(); this.ctx.toast(t('Diagramme par défaut rétabli. Ctrl+Z pour revenir au tien.'), 5000); };
+    $('gReset').onclick = async () => {
+      await this.save(); // the file is what is set aside
+      try { this.replace(await window.ae.resetAlive()); } catch (e) { this.ctx.toast(t('Erreur : {error}', { error: e.message }), 5000); return; }
+      this.ctx.toast(t('Diagramme par défaut en place. Ctrl+Z pour revenir au tien : il est aussi gardé dans les réglages, page Animations.'), 7000);
+    };
+    window.ae.onAliveReplaced(async () => { clearTimeout(this.saveTimer); this.replace(await window.ae.alive()); });
     $('gFit').onclick = () => this.fit();
     $('gIn').onclick = () => this.zoom(1.25);
     $('gOut').onclick = () => this.zoom(0.8);
@@ -214,22 +245,18 @@ export class AliveUI {
   }
   renderLibrary() {
     const q = $('libSearch').value.trim().toLowerCase(), { store } = this.ctx;
-    const rows = [...store.items.map(a => ({ id: `lib:${a.id}`, label: a.label, item: a })), ...store.builtin.map(a => ({ id: `builtin:${a.id}`, label: t(a.label) }))]
-      .filter(r => !q || r.label.toLowerCase().includes(q));
-    const list = [];
-    let group = null;
-    for (const r of rows) {
-      const g = r.item ? t('Mes animations') : t('Mouvements intégrés');
-      if (g !== group) { group = g; list.push(el('div', { className: 'group-title', textContent: g })); }
+    this.unfolded ??= new Set([t('Mes animations'), t('Mouvements intégrés')]);
+    const make = r => {
       const used = usesOf(this.alive, r.id), where = [...new Set(used.map(x => x ?? t('nœud non relié')))];
       const row = el('div', { className: 'item', draggable: true, title: used.length ? t('Utilisée : {list}', { list: where.join(', ') }) : t('Pas encore placée') },
         el('span', { textContent: r.label, translate: false }), used.length ? el('small', { className: 'muted', textContent: used.length }) : null,
         r.item ? el('button', { textContent: '✎', title: t('Modifier dans le mode Animation'), onclick: () => this.ctx.edit(r.item) }) : null,
         el('button', { textContent: '▶', title: t('Voir dans la pose affichée'), onclick: () => this.preview(r.id) }));
       row.ondragstart = e => { e.dataTransfer.setData(DRAG, r.id); e.dataTransfer.effectAllowed = 'copy'; };
-      list.push(row);
-    }
-    $('libList').replaceChildren(...list);
+      return row;
+    };
+    const groups = [...store.groups().map(([g, list]) => [g, list.map(a => ({ id: `lib:${a.id}`, label: a.label, item: a }))]), [t('Mouvements intégrés'), store.builtin.map(a => ({ id: `builtin:${a.id}`, label: t(a.label) }))]];
+    foldList($('libList'), groups.map(([g, rows]) => [g, rows.filter(r => !q || r.label.toLowerCase().includes(q)).map(make)]), this.unfolded, !!q);
   }
   // Area where a library animation can be dropped.
   drop(node, add) {
@@ -241,8 +268,8 @@ export class AliveUI {
   }
   animOptions({ poses = false, keep = null } = {}) {
     const { store } = this.ctx, list = [
-      ...(poses ? Object.entries(POSES).map(([id, p]) => [`pose:${id}`, t(p.label)]) : []),
-      ...store.items.map(a => [`lib:${a.id}`, a.label]), ...store.builtin.map(a => [`builtin:${a.id}`, t(a.label)]),
+      ...(poses ? Object.entries(POSES).map(([id, p]) => [`pose:${id}`, t(p.label), t('Poses de base')]) : []),
+      ...store.groups().flatMap(([g, own]) => own.map(a => [`lib:${a.id}`, a.label, g])), ...store.builtin.map(a => [`builtin:${a.id}`, t(a.label), t('Mouvements intégrés')]),
     ];
     return keep && !list.some(([v]) => v === keep) ? [...list, [keep, this.labelOf(keep)]] : list;
   }
@@ -252,12 +279,14 @@ export class AliveUI {
   animList(n) {
     const box = el('div'), get = a => nodeOf(a, n.id).items, l = this.owner(n), standing = l.pose.id === 'pose:stand';
     n.items.forEach((x, i) => {
+      const file = this.fileOf(x.id);
       const chip = el('div', { className: 'chip' },
         el('button', { textContent: '▶', title: t('Voir'), onclick: async () => { if (this.director.loop !== l.id) await this.apply(this.director.begin(l.id)); this.preview(x.id, x.upper); } }),
         el('span', { textContent: this.labelOf(x.id), title: this.labelOf(x.id), translate: false }),
         select(FREQ.map(([v, f]) => [v, t(f)]), nearest(x.weight), v => this.change(a => { get(a)[i].weight = Number(v); }), { title: t('Fréquence') }),
+        file ? el('button', { textContent: '✎', title: t('Modifier dans le mode Animation'), onclick: () => this.ctx.edit(file) }) : null,
         el('button', { textContent: '×', title: t('Retirer'), onclick: () => this.change(a => { get(a).splice(i, 1); }) }));
-      if (!standing && x.id.startsWith('lib:')) {
+      if (!standing && file) {
         const c = this.check(x.upper, t('Haut du corps seulement'), v => this.change(a => { get(a)[i].upper = v; }), t('Les hanches et les jambes gardent la pose de la boucle'));
         c.classList.add('legs'); chip.append(c);
       }
@@ -267,7 +296,7 @@ export class AliveUI {
     return this.drop(box, id => this.addItem(n.id, id));
   }
   addItem(node, id) {
-    const n = this.node(node), upper = id.startsWith('lib:') && this.owner(n).pose.id !== 'pose:stand';
+    const n = this.node(node), upper = !!this.fileOf(id) && this.owner(n).pose.id !== 'pose:stand';
     if (!n.items.some(x => x.id === id)) this.change(a => { nodeOf(a, node).items.push({ id, weight: 1, upper }); });
   }
   pair(get, set) {
@@ -333,7 +362,7 @@ export class AliveUI {
     const at = a => nodeOf(a, n.id), setAnim = id => this.change(a => { at(a).anim = id || null; at(a).reversed = false; });
     const d = el('input', { type: 'number', min: 0.2, max: 10, step: 0.1, value: n.duration, onchange: () => this.change(a => { at(a).duration = Math.min(10, Math.max(0.2, Number(d.value) || 1.4)); }) });
     const nowhere = !n.anim && (!n.next || this.node(n.next) === this.owner(n));
-    const file = n.anim?.startsWith('lib:') ? this.ctx.store.items.find(x => `lib:${x.id}` === n.anim) : null;
+    const file = this.fileOf(n.anim);
     return this.drop(el('section', {}, el('h3', { textContent: t('Lecture seule') }), el('div', { className: 'fields' },
       ...this.field(t('Animation'), select([['', t('Passage automatique')], ...this.animOptions({ keep: n.anim })], n.anim ?? '', setAnim)),
       ...(n.anim ? [] : this.field(t('Durée'), el('div', { className: 'pair' }, d, 's'))),

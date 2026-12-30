@@ -38,7 +38,8 @@ Code original de CVincent, voir [CodieHub](https://codiehub.com/en/workshop/work
   - **Personnage pour OBS** : le personnage seul, sur **fond transparent** et avec un éclairage neutre, en *Source navigateur* (pas de chroma key ni de module à installer). Cadrage propre à OBS, bouche synchronisée sur la voix, voix jouée dans OBS en option.
 - **Pause automatique** (réglages › Performances) : l’animation s’arrête quand un jeu ou une vidéo est en plein écran sur l’écran du fond, qu’une fenêtre agrandie le cache, que la session est verrouillée, qu’une application de ta liste tourne (ouverte, au premier plan ou **quand elle utilise le GPU**, pratique pour Ollama ou ComfyUI) ou que les autres programmes dépassent un seuil de charge GPU. La mesure passe par les compteurs de Windows : NVIDIA, AMD et Intel. Le fond d’écran ne se compte pas lui-même, et la reprise attend 15 s de calme pour ignorer les creux entre deux étapes de génération.
 - **Interface moderne** : fenêtres sans barre de titre classique, boutons natifs de Windows, effet Mica de Windows 11, et thème clair ou sombre qui suit Windows.
-- **Mode Vivant** (studio d’animation) : un diagramme décide de ce que fait le personnage au repos, quand il change de pose (debout, à genoux) et quels gestes vont avec chaque émotion, le salut et la parole.
+- **Mode Vivant** (studio d’animation) : un diagramme décide de ce que fait le personnage au repos, quand il change de pose et quels gestes vont avec chaque émotion, le salut et la parole.
+- **Packs d’animations** : trois personnalités fournies, **Young Lady** (vive et expressive), **Glamour** (élégante et sûre d’elle) et **Handsome** (jeune homme décontracté), chacune avec 150 à 175 animations et son mode Vivant. Tu peux aussi exporter ton propre pack et importer ceux des autres.
 - **Animations de repos intégrées** : regarder autour, pencher la tête, s’étirer, mains dans le dos, changer d’appui, petit sourire, coucou, et bâiller ou somnoler la nuit. Plus une respiration permanente, le clignement des yeux et le regard qui suit la souris.
 - **Présence** : elle suit ta souris des yeux, en tournant un peu la tête (30° au plus, réglable), et te salue quand la souris revient près d’elle.
 - **Bibliothèque d’animations de la communauté** : fichiers `.vrma`, `.fbx` (Mixamo), `.vmd` (MikuMikuDance) et packs `.zip`.
@@ -96,14 +97,25 @@ L’icône de la barre des tâches rouvre les réglages : clic droit, puis **Ré
 
 ## Ajouter des animations
 
-Les animations s’ajoutent dans **Réglages › Animations › Mes animations** : glisse-dépose des fichiers dans la fenêtre, ou utilise **Importer…**.
+### Choisir un pack
+
+En haut de **Réglages › Animations**, clique sur un pack, puis choisis :
+
+- **Animations seulement** : elles rejoignent ta bibliothèque, et ton mode Vivant ne change pas.
+- **Animations et mode Vivant** : le personnage vit tout de suite avec ce pack, debout environ la moitié du temps. Ton diagramme est mis de côté (dossier `alive-sauvegardes`) et tu peux le reprendre sur la même page.
+
+Rien n’est installé sans ton accord. Reprendre un pack ajoute ce qui manque et garde les animations que tu as modifiées. Les animations des trois packs fournis (`src/packs`) sont sous licence CC0.
+
+### Ajouter des fichiers
+
+Glisse-dépose tes fichiers dans la page **Réglages › Animations**, ou utilise **Importer…**.
 
 | Format | Origine | Remarque |
 |---|---|---|
 | `.vrma` | VRM Animation (VRoid, BOOTH, etc.) | Le format natif VRM : le meilleur choix. |
 | `.fbx` | [Mixamo](https://www.mixamo.com) | Télécharge-les en « FBX Binary », **Without Skin**. Elles sont adaptées automatiquement au squelette VRM. |
 | `.vmd` | MikuMikuDance (MMD) | Mouvements de danse MMD, convertis à l’import vers le squelette VRM : pose A des bras ramenée en pose T, IK des jambes (pieds plantés), translations de センター mises à l’échelle du personnage, voyelles et clignements vers les expressions VRM. Seules les expressions contenues dans le fichier du mouvement sont reprises : les fichiers d’expressions séparés (`face.vmd`, `lip.vmd`) ne s’importent pas seuls. |
-| `.zip` | Pack partagé par la communauté | Contient des `.vrma`, `.fbx` ou `.vmd`, et un `pack.json` facultatif. |
+| `.zip` | Pack partagé par la communauté | Contient des `.vrma`, `.fbx` ou `.vmd`, et un `pack.json` facultatif (image, mode Vivant). |
 
 Une animation ajoutée se joue une fois placée dans le diagramme du mode **Vivant** (**Réglages › Animations › Ouvrir le studio d’animation**). Chacune peut aussi être désactivée.
 
@@ -111,7 +123,9 @@ La catégorie d’un pack (`idle`, `greeting`, `sleepy`, `talk` ou `gesture`) se
 
 ### Créer un pack
 
-Mets tes fichiers dans un `.zip`, avec un `pack.json` à la racine. Un modèle se trouve dans [`examples/pack-exemple/pack.json`](examples/pack-exemple/pack.json) :
+Le plus simple : **Réglages › Animations › Exporter mon pack…**. Donne-lui un nom et une image, choisis les animations, et ajoute ton mode Vivant si tu veux. Tu obtiens un `.zip` à partager.
+
+À la main : mets tes fichiers dans un `.zip`, avec un `pack.json` à la racine. Un modèle se trouve dans [`examples/pack-exemple/pack.json`](examples/pack-exemple/pack.json) :
 
 ```json
 {
@@ -119,6 +133,8 @@ Mets tes fichiers dans un `.zip`, avec un `pack.json` à la racine. Un modèle s
   "author": "TonPseudo",
   "license": "CC-BY 4.0",
   "url": "https://lien-vers-ta-page",
+  "description": "Des petits gestes de tous les jours.",
+  "image": "cover.webp",
   "animations": [
     { "file": "regarder_le_ciel.vrma", "label": "Regarder le ciel", "category": "idle", "weight": 1.5 },
     { "file": "coucou.fbx", "label": "Coucou", "category": "greeting" },
@@ -127,7 +143,7 @@ Mets tes fichiers dans un `.zip`, avec un `pack.json` à la racine. Un modèle s
 }
 ```
 
-`weight` vaut entre 0,2 et 3 et sert de la même façon. Tous les champs sont facultatifs.
+`weight` vaut entre 0,2 et 3 et sert de la même façon. Tous les champs sont facultatifs. L’image peut être en PNG, JPEG ou WebP. Le champ `alive` contient le diagramme du mode Vivant : l’export le remplit pour toi.
 
 **Avant de partager un pack, vérifie que tu as le droit de redistribuer ses animations.** Les animations Mixamo peuvent être utilisées dans tes projets, mais pas forcément redistribuées telles quelles. Le plus sûr est de partager des animations que tu as créées toi-même, ou dont la licence le permet.
 
@@ -139,7 +155,7 @@ Ouvre le studio par **Réglages › Animations › Ouvrir le studio d’animatio
 - **Lecture seule** : une animation jouée une fois, puis retour à la boucle, ou passage vers une autre boucle pour changer de pose.
 - **Groupe aléatoire** : plusieurs animations au choix. Sur la sortie du repos, un nouveau délai est tiré au hasard à chaque fois.
 
-Glisse une animation de la bibliothèque dans le diagramme, puis relie-la à une sortie. Une émotion sans lien ne change que le visage. Le fond d’écran, les scènes avec la pose « Vivante » et la page OBS suivent tous ce diagramme. **Par défaut** remet celui d’origine (Ctrl+Z pour annuler).
+Glisse une animation de la bibliothèque dans le diagramme, puis relie-la à une sortie. Une émotion sans lien ne change que le visage. Le fond d’écran, les scènes avec la pose « Vivante » et la page OBS suivent tous ce diagramme. **↺ Diagramme par défaut** remet celui de base (Ctrl+Z pour annuler).
 
 Dans le mode **Animation**, une animation peut partir de la pose du moment au lieu d’une pose fixe : laisse les premières images sans clé.
 
@@ -225,6 +241,7 @@ Les règles du projet sont dans [`CONTRIBUTING.md`](CONTRIBUTING.md). Les notes 
 | `src/main/` | Processus principal Electron : `main.mjs` (fenêtres, réglages, IPC, barre des tâches), `desktop.mjs` (intégration au bureau WorkerW, via koffi), `chat.mjs` et `turn-audio.mjs` (discussion et voix), `character.mjs` (personnages et tenues du Pod), `animations.mjs` (bibliothèque), `scenes.mjs` (mises en scène), `screen-share.mjs` et `twitch.mjs` (mode streaming), `overlay.mjs` (serveur local des sous-titres), `obs-character.mjs` (personnage pour OBS), `perf-native.mjs`, `perf-rules.mjs` et `performance.mjs` (pause automatique), `studio.mjs` (studio d’animation), `mic.mjs` (micro du PC), `game-companion.mjs` (compagnon de jeu), `tool-host.mjs` (outils déclarés au Pod, sessions contaminées), `mcp-host.mjs`, `mcp-auth.mjs` (connexion par compte) et `agents.mjs` (serveurs MCP et agents de code ; lecture des configurations collées dans `shared/mcp-config.mjs`), `platforms.mjs` (bot Twitch, YouTube, Kick, Streamer.bot), `lights-bridge.mjs` et `lights-mcp.mjs` (lumières du Pod), `demo.mjs` (faux Pod pour les captures). |
 | `src/storybook/` | Storybook (hors installateur) : navigation, histoires, galerie de composants. |
 | `src/renderer/` | Pages des fenêtres. Les réglages sont dans `control.html` / `control.mjs`, avec un module par page complexe (`settings-streaming.mjs`, `settings-pod.mjs`, `settings-integrations.mjs`). `wallpaper.mjs` fait le rendu 3D du fond d’écran ; il sert aussi à l’aperçu de l’éditeur de scène et à la page OBS. `motion.mjs` est le moteur d’animation, `vmd.mjs` l’import MikuMikuDance. |
+| `src/packs/` | Packs d’animations fournis avec l’application (CC0) : un dossier par pack, avec son `pack.json`, son image et ses `.vrma`. |
 | `src/studio/` | Studio d’animation : éditeur, squelette de travail, IK, capture de pose, export `.vrma`, serveur MCP. |
 | `src/shared/` | Client signé de l’API du Pod, découverte mDNS, modèles, traductions. |
 | `src/preload/preload.cjs` | Pont `window.codie` entre les pages et le processus principal. |

@@ -1,0 +1,17 @@
+body { display: flex; flex-direction: column; height: 100vh; margin: 0; }
+main { flex: 1; overflow-y: auto; padding: calc(var(--titlebar) + 6px) 26px 18px; }
+h1 { font: 600 24px var(--font-display); margin: 6px 0 2px; }
+#version { margin: 0 0 16px; }
+h2.release { font: 600 13px var(--font); color: var(--muted); margin: 22px 0 10px; }
+.item { display: grid; grid-template-columns: 34px 1fr; gap: 4px 12px; padding: 14px 16px; margin-bottom: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.item .icon { font-size: 22px; line-height: 1.2; }
+.item h3 { font: 600 15px var(--font-display); margin: 3px 0 0; }
+.item p { grid-column: 2; margin: 0; line-height: 1.5; color: var(--muted); }
+.item .packs, .item .act { grid-column: 2; }
+.item .packs { display: grid; grid-template-columns: repeat(3, minmax(0, 150px)); gap: 12px; margin-top: 10px; }
+.item figure { margin: 0; }
+.item img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 10px; }
+.item figcaption { font-size: 13px; font-weight: 600; text-align: center; margin-top: 6px; }
+.item .act { justify-self: start; margin-top: 10px; }
+footer { display: flex; gap: 8px; align-items: center; padding: 12px 26px 16px; border-top: 1px solid var(--line); }
+.spacer { flex: 1; }
