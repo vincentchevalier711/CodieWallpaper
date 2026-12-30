@@ -1,7 +1,8 @@
-// Takes ready to play, read once then kept as long as the file and the model do not
-// change. Identifiers: see shared/alive.mjs.
+// Takes ready to play, read when needed, for the current file and model (take-cache.mjs
+// says how long they are kept). Identifiers: see shared/alive.mjs.
 import { loadExternalClip } from './motion.mjs';
 import { clipTake, poseTake, stillTake, variantTake } from './takes.mjs';
+import { TakeCache } from './take-cache.mjs';
 import { propsAt } from './props.mjs';
 import { INCLUDED, includedBytes } from './included.mjs';
 import { EXPRESSIONS } from '../studio/anim.mjs';
@@ -9,7 +10,7 @@ import { t } from './i18n.mjs';
 
 export class TakeStore {
   // clip(id): library clip already loaded for this model, if there is one.
-  constructor({ model, read, clip = () => null }) { this.model = model; this.read = read; this.clip = clip; this.cache = new Map(); this.items = []; this.builtin = []; }
+  constructor({ model, read, clip = () => null }) { this.model = model; this.read = read; this.clip = clip; this.takes = new TakeCache(); this.stills = new Map(); this.items = []; this.builtin = []; }
   setLibrary({ items, builtin }) { this.items = items; this.builtin = builtin; }
   // Library sorted for the lists: [title, animations]; own ones first, then one group per
   // pack, or several when the pack sorts its animations (joy, rests…).
@@ -22,7 +23,7 @@ export class TakeStore {
     }
     return [...out].filter(([, list]) => list.length);
   }
-  clear() { this.cache.clear(); } // other model: other proportions
+  clear() { this.takes.clear(); this.stills.clear(); } // other model: other proportions
   label(id) {
     const [kind, ...rest] = String(id).split(':'), key = rest.join(':');
     const it = (kind === 'lib' ? this.items : this.builtin).find(a => a.id === key);
@@ -33,10 +34,9 @@ export class TakeStore {
     const [kind, ...rest] = String(id).split(':'), key = rest.join(':');
     const file = kind === 'lib' ? this.items.find(a => a.id === key) : null;
     if (kind === 'lib' && !file) return Promise.reject(new Error(t('animation absente de la bibliothèque : {name}', { name: key })));
-    const at = `${id}@${file?.stamp ?? ''}`;
-    if (!this.cache.has(at)) this.cache.set(at, this.#make(kind, key, file).catch(e => { this.cache.delete(at); throw e; }));
-    return this.cache.get(at);
+    return this.takes.get(this.#key(id, file), () => this.#make(kind, key, file));
   }
+  #key(id, file = this.items.find(a => `lib:${a.id}` === id)) { return `${id}@${file?.stamp ?? ''}`; }
   async #make(kind, key, file) {
     const { vrm, rig } = this.model();
     if (kind === 'pose') return poseTake(key, rig);
@@ -48,10 +48,11 @@ export class TakeStore {
   }
   // Base pose: the looping animation, or one of its frames frozen and breathing.
   async stance(s) {
+    this.takes.pin(this.#key(s.pose.id)); // always on screen or about to be
     const k = await this.load(s.pose.id);
     if (s.pose.at === null) return k.duration < 0.1 ? stillTake(k.poseAt(0), this.model().rig) : k;
-    const at = `still:${s.pose.id}@${s.pose.at}`;
-    if (this.cache.get(at)?.source !== k) this.cache.set(at, stillTake(k.poseAt(Math.min(s.pose.at, k.duration)), this.model().rig, { source: k, props: propsAt(k.props, Math.min(s.pose.at, k.duration)).map(p => ({ ...p, from: 0, to: Infinity })) }));
-    return this.cache.get(at);
+    const at = `${s.pose.id}@${s.pose.at}`;
+    if (this.stills.get(at)?.source !== k) this.stills.set(at, stillTake(k.poseAt(Math.min(s.pose.at, k.duration)), this.model().rig, { source: k, props: propsAt(k.props, Math.min(s.pose.at, k.duration)).map(p => ({ ...p, from: 0, to: Infinity })) }));
+    return this.stills.get(at);
   }
 }

@@ -15,3 +15,4 @@
 
 ## Nouveautés
 - **Une fenêtre « Quoi de neuf ? »** s’affiche une fois après une mise à jour. Tu peux la rouvrir dans **Réglages › Général**.
+- **Moins de mémoire utilisée** : les animations sont lues au moment de les jouer, et seules les plus récentes restent en mémoire.

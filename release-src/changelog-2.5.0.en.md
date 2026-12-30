@@ -15,3 +15,4 @@
 
 ## News
 - **A “What's new?” window** appears once after an update. You can open it again from **Settings › General**.
+- **Less memory used**: animations are read when they are played, and only the most recent ones stay in memory.
