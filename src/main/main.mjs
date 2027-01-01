@@ -557,8 +557,9 @@ function placeWallpaper() {
   if (!chosenDisplay()) waitForChosenDisplay();
 }
 
-// Cursor position relative to the window (0..1), for the gaze.
-setInterval(() => {
+// Cursor position relative to the window (0..1), for the gaze. Only once Electron is ready:
+// on a slow start, reading the screen before that crashes the app.
+app.whenReady().then(() => setInterval(() => {
   // KWin: the mouse position arrives through the script (Wayland does not give it).
   if (KWIN || !wantsCursor()) return;
   const p = screen.getCursorScreenPoint();
@@ -568,7 +569,7 @@ setInterval(() => {
     const w = extraWalls.get(d.id);
     if (w && !w.win.isDestroyed() && !w.pause.paused) sendCursor(p, d.bounds, w.win);
   }
-}, 50);
+}, 50));
 
 // Settings: central point, one page per topic (page = connection, streaming…).
 function createControl(page = null) {
